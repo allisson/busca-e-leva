@@ -13,7 +13,7 @@ export function criarRelevo(mapa, planos = []) {
   const g = bruto.map((l, j) => l.map((_, i) => { let s = 0; for (const [b, q] of [[-1, 1], [0, 2], [1, 1]]) for (const [a, p] of [[-1, 1], [0, 2], [1, 1]]) s += bruto[lim(j + b)][lim(i + a)] * p * q; return s / 16; }));
   const aplainar = (p, nivel, folga) => {
     const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2), de = v => lim(Math.ceil((Math.min(...v) - folga + borda) / lado)), ate = v => lim(Math.floor((Math.max(...v) + folga + borda) / lado)), dentroDela = [];
-    for (let j = de(zs); j <= ate(zs); j++) for (let i = de(xs); i <= ate(xs); i++) { const x = i * lado - borda, z = j * lado - borda; if (dentro(p, x, z) || distancia(p, x, z) < folga) dentroDela.push([i, j]); }
+    for (let j = de(zs); j <= ate(zs); j++) for (let i = de(xs); i <= ate(xs); i++) { const x = i * lado - borda, z = j * lado - borda; if (dentro(p, x, z) || distancia(p, x, z, true) < folga) dentroDela.push([i, j]); }
     if (!dentroDela.length) return;
     nivel ??= xs.map((x, i) => em(x, zs[i])).sort((a, b) => a - b)[xs.length >> 2];
     for (const [i, j] of dentroDela) g[j][i] = nivel;
@@ -32,14 +32,17 @@ export function criarRelevo(mapa, planos = []) {
   for (const p of planos) aplainar(p, undefined, BEIRA / 2);
   // Quanto o chão sobe, por metro, para leste e para o sul
   const rampa = (x, z) => [ler(x, z, 1), ler(x, z, 2)];
-  // Inclinação de quem está no chão virado para `h`: o giro em x (o nariz) e em z (o lado), para a ordem YXZ
-  const giro = (x, z, h) => { const [a, b] = rampa(x, z), s = Math.sin(h), c = Math.cos(h); return [-Math.atan(a * s + b * c), Math.atan(a * c - b * s)]; };
+  const giro = (x, z, h) => inclinar(rampa(x, z), h);
   return { em, rampa, giro };
 }
 
-function distancia(p, x, z) {
+// Inclinação de quem está numa rampa virado para `h`: o giro em x (o nariz) e em z (o lado), para a ordem YXZ
+export const inclinar = ([a, b], h) => { const s = Math.sin(h), c = Math.cos(h); return [-Math.atan(a * s + b * c), Math.atan(a * c - b * s)]; };
+
+// Do ponto à linha `p`; com `fecha`, a linha volta ao começo, como a beira de um açude
+export function distancia(p, x, z, fecha) {
   let d = Infinity;
-  for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) {
+  for (let i = fecha ? 0 : 2, k = fecha ? p.length - 2 : 0; i < p.length; k = i, i += 2) {
     const ax = p[k], az = p[k + 1], dx = p[i] - ax, dz = p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z));
   }

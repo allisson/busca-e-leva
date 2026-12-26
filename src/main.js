@@ -10,6 +10,7 @@ import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, raspar } from
 import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
+import { inclinar } from './relevo.js';
 import { texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
@@ -75,7 +76,7 @@ async function jogar(id, cidade, app) {
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio, planosDosMarcos(marcos, projetar)), { relevo } = terreno, casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
   $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.relevo ? ', OpenLandMap' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Põe um objeto no chão, virado para `h`. Veículo deita na ladeira; gente fica em pé.
-  const pousarEm = (o, x, z, h, deita) => { const [a, b] = deita ? relevo.giro(x, z, h) : [0, 0]; o.position.set(x, relevo.em(x, z), z); o.rotation.set(a, h, b, 'YXZ'); };
+  const pousarEm = (o, x, z, h, deita, y) => { const p = terreno.viadutos.piso(x, z, y), [a, b] = deita ? inclinar(p.rampa, h) : [0, 0]; o.position.set(x, p.y, z); o.rotation.set(a, h, b, 'YXZ'); return p; };
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {
@@ -85,6 +86,7 @@ async function jogar(id, cidade, app) {
     c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
     return c;
   };
+  terreno.viadutos.marcar(malha);
   const transito = criarTransito(malha, mapa);
   const mundo = criarMundo(cena, { paradas: transito.paradas, corDoSinal, render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
   refletir(mundo.ceu);
@@ -105,8 +107,8 @@ async function jogar(id, cidade, app) {
   // Quem não achar lugar fica longe e tenta de novo a cada quadro, em vez de surgir no centro da cidade
   const nascer = a => {
     for (let i = 0; i < 40; i++) {
-      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz[0], d = Math.hypot(n.x - eu.x, n.z - eu.z);
-      if (d < 15 || d > 170) continue;
+      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz.find(v => !v.sobe), d = Math.hypot(n.x - eu.x, n.z - eu.z);
+      if (!v || d < 15 || d > 170) continue;
       Object.assign(a, { de: no, para: v.no, via: v, x: n.x, z: n.z, h: Math.atan2(malha[v.no].x - n.x, malha[v.no].z - n.z), v: 0 });
       const o = beirada(a); a.x += o[0]; a.z += o[1];
       return;
@@ -118,7 +120,8 @@ async function jogar(id, cidade, app) {
   for (const a of andantes) cena.add(a.objeto);
   for (const a of pessoas) nascer(a);
 
-  function mostrar(a, t) { pousarEm(a.objeto, a.x, a.z, a.h, !a.pe); a.objeto.userData.animar(t, a.v); }
+  // O carro do trânsito está no nível da rua por onde ele vai
+  function mostrar(a, t) { a.y = pousarEm(a.objeto, a.x, a.z, a.h, !a.pe, a.pe || !terreno.viadutos.altas.has(a.vias?.[0].rua) ? undefined : 1e4).y; a.objeto.userData.animar(t, a.v); }
   let cabem = transito.lotacao(eu);
   function dirigir(dt, t) {
     if (quadros % 60 === 0) cabem = transito.lotacao(eu); // avenida enche, rua de bairro fica calma
@@ -135,7 +138,7 @@ async function jogar(id, cidade, app) {
     if (Math.hypot(a.x - eu.x, a.z - eu.z) > 200) nascer(a);
     const [ox, oz] = beirada(a), B = malha[a.para], dx = B.x + ox - a.x, dz = B.z + oz - a.z;
     if (Math.hypot(dx, dz) < 0.6) {
-      const saidas = B.viz.filter(v => v.no !== a.de), via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz[0];
+      const saidas = B.viz.filter(v => v.no !== a.de && !v.sobe), via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz[0];
       a.de = a.para; a.para = via.no; a.via = via;
       return;
     }
@@ -150,17 +153,17 @@ async function jogar(id, cidade, app) {
   }
 
   const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
-  const contatos = criarContatos(andantes.length + 4 + MAX_VAGAS, relevo);
+  const contatos = criarContatos(andantes.length + 4 + MAX_VAGAS, terreno.viadutos.piso);
   cena.add(contatos);
   const pousar = () => contatos.userData.pousar([
-    { x: eu.x, z: eu.z, h: eu.h, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
+    { x: eu.x, z: eu.z, h: eu.h, y: eu.y, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5, y: a.y })),
     ...fila.filter(f => f.visible).map(f => ({ x: f.position.x, z: f.position.z, h: 0, larg: 0.75, comp: 0.75 })),
   ]);
 
   // ---- Trabalhos ----
   const barraca = criarBarraca(), fila = NOMES.map(n => criarPessoa(sorte, true, 28, CLIENTES[n])), feixe = criarFeixe();
   for (const o of [barraca, ...fila, feixe]) { o.visible = false; cena.add(o); }
-  const setas = new T.InstancedMesh(formaSeta(), new T.MeshBasicMaterial({ color: '#19c3ae', transparent: true, opacity: 0.9, depthWrite: false }), 40);
+  const setas = new T.InstancedMesh(formaSeta(), new T.MeshBasicMaterial({ color: '#19c3ae', transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), 40);
   setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);
   const placar = guardado();
   modelo.pintar(placar.veiculos[meu].cor);
@@ -350,6 +353,9 @@ async function jogar(id, cidade, app) {
 
   const vago = (x, z) => cabe(terreno, eu.pe ? PESSOA : V, { x, z, h: eu.h });
   let susto = 0, vaga = null;
+  // Guarda em que nível o jogador está: no chão ou na pista do viaduto
+  const nivelar = p => { eu.y = terreno.y = p.y; eu.sobe = terreno.sobe = p.sobe; };
+  nivelar(terreno.viadutos.piso(eu.x, eu.z));
 
   // ---- Descer e subir ----
   function descer() {
@@ -403,7 +409,7 @@ async function jogar(id, cidade, app) {
       a.v = 0; // o carro para na hora, e ninguém se machuca
       if (susto <= 0) { susto = 2.5; som.buzina(); avisar('Opa! 😅', 'Olhe antes de atravessar', 1300); }
     }
-    pousarEm(jogador, eu.x, eu.z, eu.h);
+    nivelar(pousarEm(jogador, eu.x, eu.z, eu.h, false, eu.y));
     jogador.userData.animar(relogio, eu.v);
     // O veículo desliza até a beira da rua, e a moto fica apoiada no pé
     const o = modelo.objeto, k = Math.min(1, dt * 9);
@@ -411,7 +417,7 @@ async function jogar(id, cidade, app) {
     modelo.casco.rotation.z += (V.apoio - modelo.casco.rotation.z) * k;
   }
   function pilotar(dt) {
-    const ch = terreno.em(eu.x, eu.z), sobe = -Math.tan(relevo.giro(eu.x, eu.z, eu.h)[0]), max = (ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9) * naSubida(sobe), acelera = tecla.cima ? 1 : 0;
+    const ch = eu.sobe > 0.5 ? RUA : terreno.em(eu.x, eu.z), rampa = terreno.viadutos.piso(eu.x, eu.z, eu.y).rampa, sobe = rampa[0] * Math.sin(eu.h) + rampa[1] * Math.cos(eu.h), max = (ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9) * naSubida(sobe), acelera = tecla.cima ? 1 : 0;
     if (pedido.passeio?.espera) eu.v = 0; // o passageiro está entrando
     else if (tecla.baixo) eu.v = Math.max(-3.5, eu.v - (eu.v > 0 ? 20 : 6) * dt);
     else if (acelera && eu.v < max) eu.v = Math.min(max, eu.v + (eu.v < 0 ? 20 : V.acelera * naSubida(sobe)) * dt);
@@ -431,7 +437,7 @@ async function jogar(id, cidade, app) {
     }
     susto -= dt;
     for (const a of andantes) {
-      const b = batida(V, eu, a);
+      const b = Math.abs(a.y - eu.y) < 3 && batida(V, eu, a);
       if (!b) continue;
       if (a.pe) { a.x -= b.x * b.falta; a.z -= b.z * b.falta; eu.v *= 1 - 4 * dt; continue; } // a pessoa dá um passo para o lado
       const px = eu.x + b.x * b.falta, pz = eu.z + b.z * b.falta;
@@ -439,7 +445,7 @@ async function jogar(id, cidade, app) {
       eu.v *= 0.4;
       if (susto <= 0) { susto = 2.5; som.buzina(); avisar('Opa! 😅', 'Cuidado com os carros', 1300); }
     }
-    pousarEm(modelo.objeto, eu.x, eu.z, eu.h, true);
+    nivelar(pousarEm(modelo.objeto, eu.x, eu.z, eu.h, true, eu.y));
     modelo.casco.rotation.z = -eu.giro * Math.min(1, Math.abs(eu.v) / 10) * V.inclina;
     for (const r of modelo.rodas) r.rotation.x += eu.v * dt / 0.34;
     som.motor(1 + Math.abs(eu.v));
@@ -457,13 +463,13 @@ async function jogar(id, cidade, app) {
     if (c.alto) filmarDeCima(c, dt); else filmarDaRua(corte ? 0 : dt);
     corte = false;
     const passo = 170 / sol.shadow.mapSize.x * 8, s = c.alto ? 0 : 40; // anda em degraus para a sombra não tremer
-    sol.target.position.set(Math.round((eu.x + Math.sin(hCam) * s) / passo) * passo, relevo.em(eu.x, eu.z), Math.round((eu.z + Math.cos(hCam) * s) / passo) * passo);
+    sol.target.position.set(Math.round((eu.x + Math.sin(hCam) * s) / passo) * passo, eu.y, Math.round((eu.z + Math.cos(hCam) * s) / passo) * passo);
     sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
   }
   function filmarDeCima(c, dt) {
     const sx = Math.sin(hCam), sz = Math.cos(hCam), adiante = c.frente * Math.max(0, eu.v) / 15;
     const zoom = (camera.aspect < 1 ? c.emPe : 1) * (eu.pe ? 0.55 : V.camera.zoom) * (1 + Math.abs(eu.v) / 15 * 0.18); // corre mais, vê mais longe
-    olho.set(eu.x + Math.sin(eu.h) * adiante, relevo.em(eu.x, eu.z), eu.z + Math.cos(eu.h) * adiante);
+    olho.set(eu.x + Math.sin(eu.h) * adiante, eu.y, eu.z + Math.cos(eu.h) * adiante);
     const baixo = (camera.aspect < 1 ? 7 : 4) * (eu.pe ? 0.55 : 1); // moto abaixo do meio da tela: em pé, mais, para ver o semáforo a tempo
     if (c.atras) olho.set(olho.x + sx * baixo, olho.y, olho.z + sz * baixo);
     mira.lerp(olho, corte ? 1 : Math.min(1, dt * 6));
@@ -471,7 +477,7 @@ async function jogar(id, cidade, app) {
     camera.position.set(mira.x - sx * c.atras * altura, mira.y + c.alto * altura, mira.z - sz * c.atras * altura);
     camera.up.set(sx, 0, sz); camera.lookAt(mira);
     camera.fov = c.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    MOTO_VISTA.value.set(eu.x, relevo.em(eu.x, eu.z) + 0.8, eu.z).applyMatrix4(camera.matrixWorldInverse);
+    MOTO_VISTA.value.set(eu.x, eu.y + 0.8, eu.z).applyMatrix4(camera.matrixWorldInverse);
   }
   let altura = 1;
   function filmarDaRua(dt) {
@@ -479,11 +485,11 @@ async function jogar(id, cidade, app) {
     const sx = Math.sin(hCam), sz = Math.cos(hCam);
     let d = 2;
     const max = eu.pe ? 4.2 : V.camera.longe;
-    while (d < max && !(terreno.em(eu.x - sx * (d + 0.6), eu.z - sz * (d + 0.6)) & 8)) d += 0.3; // não entra em parede
+    while (d < max && (eu.sobe > 0.5 || !(terreno.em(eu.x - sx * (d + 0.6), eu.z - sz * (d + 0.6)) & 8))) d += 0.3; // não entra em parede
     const x = eu.x - sx * d, z = eu.z - sz * d, acima = (eu.pe ? 2.5 : V.camera.alto) + (max - d) * 0.25;
-    olho.set(x, Math.max(relevo.em(eu.x, eu.z) + acima * 0.6, relevo.em(x, z) + acima), z); // atrás da crista, sobe o bastante para ver o veículo
+    olho.set(x, Math.max(eu.y + acima * 0.6, terreno.viadutos.piso(x, z, eu.y).y + acima), z); // atrás da crista, sobe o bastante para ver o veículo
     camera.position.lerp(olho, dt ? Math.min(1, dt * 9) : 1);
-    camera.lookAt(mira.set(eu.x + sx * 5, relevo.em(eu.x + sx * 5, eu.z + sz * 5) + 1.5, eu.z + sz * 5));
+    camera.lookAt(mira.set(eu.x + sx * 5, terreno.viadutos.piso(eu.x + sx * 5, eu.z + sz * 5, eu.y).y + 1.5, eu.z + sz * 5));
     camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   }
 
@@ -497,15 +503,16 @@ async function jogar(id, cidade, app) {
       cartao();
     }
     const d = Math.hypot(alvo.x - eu.x, alvo.z - eu.z), reto = d < (eu.pe ? 25 : 18) && caminhoLivre(terreno, eu, alvo);
-    rota = reto ? [[eu.x, eu.z], [alvo.x, alvo.z]] : ateAPorta(trajeto(malha, guia.campo, eu.x, eu.z), alvo);
+    rota = reto ? [[eu.x, eu.z], [alvo.x, alvo.z]] : ateAPorta(trajeto(malha, guia.campo, eu.x, eu.z, eu.sobe), alvo);
     if (reto && !eu.pe && !pedido.dica) { pedido.dica = true; if (corrida) avisar('✋ Pare perto', pedido.etapa === 'buscar' ? fone.trabalho.segundo ? 'Os 2 passageiros vão entrar' : `${pedido.cliente} vai entrar` : `${pedido.cliente} vai descer`, 2200); else avisar('🚶 Pare e desça', toque ? 'Toque em Descer' : 'Aperte E', 2200); }
     let n = 0, total = 0;
     for (let i = 1; i < rota.length; i++) total += Math.hypot(rota[i][0] - rota[i - 1][0], rota[i][1] - rota[i - 1][1]);
     const vao = eu.pe ? 2.4 : 7; // a pé, setas menores e mais juntas
     let resto = (eu.pe ? 0.8 : 3) + (total + t * (eu.pe ? 2 : 5)) % vao; // contado do destino: as setas não andam junto com a moto
+    let y = eu.y; // a rota pode subir no viaduto
     for (let i = 1; i < rota.length && n < 14; i++) {
       const [ax, az] = rota[i - 1], [bx, bz] = rota[i], l = Math.hypot(bx - ax, bz - az);
-      for (; resto < l && n < 14; resto += vao) if (resto >= 0) { const x = ax + (bx - ax) * resto / l, z = az + (bz - az) * resto / l, h = Math.atan2(bx - ax, bz - az), [a, b] = relevo.giro(x, z, h); setas.setMatrixAt(n++, m4.compose(new T.Vector3(x, relevo.em(x, z), z), q4.setFromEuler(r4.set(a, h, b, 'YXZ')), eu.pe ? MEIO : UM)); }
+      for (; resto < l && n < 14; resto += vao) if (resto >= 0) { const x = ax + (bx - ax) * resto / l, z = az + (bz - az) * resto / l, h = Math.atan2(bx - ax, bz - az), p = terreno.viadutos.piso(x, z, y), [a, b] = inclinar(p.rampa, h); y = p.y; setas.setMatrixAt(n++, m4.compose(new T.Vector3(x, y + 0.03, z), q4.setFromEuler(r4.set(a, h, b, 'YXZ')), eu.pe ? MEIO : UM)); }
       resto -= l;
     }
     setas.count = n; setas.instanceMatrix.needsUpdate = true;
@@ -515,7 +522,7 @@ async function jogar(id, cidade, app) {
   // Contramão não é punida: depois de um instante aparece uma placa com o sentido certo
   let contra = 0;
   function conferirMao(dt) {
-    const certo = !eu.pe && Math.abs(eu.v) > 1 ? rumoCerto(malha, eu.x, eu.z, eu.v < 0 ? eu.h + Math.PI : eu.h) : null;
+    const certo = !eu.pe && Math.abs(eu.v) > 1 ? rumoCerto(malha, eu.x, eu.z, eu.v < 0 ? eu.h + Math.PI : eu.h, eu.sobe) : null;
     contra = certo === null ? Math.max(0, contra - dt * 2) : Math.min(1.6, contra + dt);
     if (certo !== null && contra > 1) { $('mao').hidden = false; $('sentido').style.transform = `rotate(${hCam - certo}rad)`; }
     if (!contra) $('mao').hidden = true;

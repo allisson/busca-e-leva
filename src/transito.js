@@ -231,6 +231,7 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
     const sx = Math.sin(a.h), sz = Math.cos(a.h);
     let trava = false;
     const ver = (q, folga, sempre, larg = 1.7) => {
+      if (Math.abs((q.y ?? 0) - (a.y ?? 0)) > 3) return; // está no viaduto, ou embaixo dele
       const x = q.x - a.x, z = q.z - a.z, f = x * sx + z * sz;
       if (f <= 0 || f > 10 + a.v * 1.6 || Math.abs(x * sz - z * sx) > larg) return;
       const junto = Math.max(0, q.v * (Math.sin(q.h) * sx + Math.cos(q.h) * sz));

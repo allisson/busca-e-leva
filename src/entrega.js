@@ -26,7 +26,7 @@ export function lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte 
   malha.forEach((n, no) => { if (circula.has(no) && Math.max(Math.abs(n.x), Math.abs(n.z)) < cidade.raio - 40) for (const { rua } of n.viz) nosDaRua.set(rua, (nosDaRua.get(rua) ?? new Set()).add(no)); });
   const frente = ({ porta, fora, rua }) => {
     const x = porta[0] + fora[0] * 0.9, z = porta[1] + fora[1] * 0.9, longe = i => Math.hypot(malha[i].x - x, malha[i].z - z), nos = [...nosDaRua.get(rua) ?? []];
-    if (!nos.length) return null;
+    if (!nos.length || terreno.viadutos?.altas.has(rua)) return null;
     const no = nos.reduce((a, b) => longe(b) < longe(a) ? b : a), n = malha[no];
     let meio = n; // ponto da rua em frente à porta
     for (const v of n.viz) if (v.rua === rua) { const b = malha[v.no], t = Math.max(0, Math.min(1, ((x - n.x) * (b.x - n.x) + (z - n.z) * (b.z - n.z)) / v.d ** 2)), p = { x: n.x + (b.x - n.x) * t, z: n.z + (b.z - n.z) * t }; if (Math.hypot(p.x - x, p.z - z) < Math.hypot(meio.x - x, meio.z - z)) meio = p; }
@@ -38,7 +38,7 @@ export function lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte 
   // Sem porta por perto, como na beira do açude, a barraca fica na calçada
   const naCalcada = no => {
     const n = malha[no];
-    for (const v of n.viz) if (nosDaRua.get(v.rua)?.has(no)) for (const s of [1, -1]) {
+    for (const v of n.viz) if (nosDaRua.get(v.rua)?.has(no) && !terreno.viadutos?.altas.has(v.rua)) for (const s of [1, -1]) {
       const b = malha[v.no], o = (v.rua.l / 2 + 1.5) * s, p = { x: n.x - (b.z - n.z) / v.d * o, z: n.z + (b.x - n.x) / v.d * o };
       if (!(terreno.em(p.x, p.z) & RUA) && livre(terreno, p.x, p.z, 0.35) && caminhoLivre(terreno, n, p)) return { no, ...p, h: Math.atan2(n.x - p.x, n.z - p.z) };
     }

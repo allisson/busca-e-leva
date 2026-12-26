@@ -197,7 +197,7 @@ for (const e of elementos.values()) {
     const pts = e.geometry.map(metros);
     if (t.oneway === '-1') pts.reverse();
     const m = t.oneway === 'yes' || t.oneway === '-1' || t.junction === 'roundabout' ? 1 : 0;
-    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, v: numero(t.maxspeed) || undefined, f: faixas || undefined, s: PISO[t.surface], r: t.junction === 'roundabout' ? 1 : undefined, e: t.service === 'parking_aisle' ? 1 : undefined, p: plano(p) });
+    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, v: numero(t.maxspeed) || undefined, f: faixas || undefined, s: PISO[t.surface], r: t.junction === 'roundabout' ? 1 : undefined, e: t.service === 'parking_aisle' ? 1 : undefined, k: t.bridge && t.bridge !== 'no' && numero(t.layer) ? 1 : undefined, p: plano(p) });
     continue;
   }
   const verde = [t.leisure, t.landuse, t.natural].find(v => VERDE.has(v));

@@ -6,6 +6,7 @@ import { malha as malhaDe } from './personagens.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
+import { distancia } from './relevo.js';
 import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
@@ -274,7 +275,8 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
     if (!quadras.has(k)) quadras.set(k, { i, j, x: (i + 0.5) * QUADRA, z: (j + 0.5) * QUADRA, ruas: [], predios: [], casas: [], muros: [], canteiros: [], arvores: [], faixas: [], vagas: [], paradas: [] });
     return quadras.get(k);
   };
-  const trechos = mapa.ruas.flatMap((r, i) => repartir({ ...r, lado: i % 2 ? 1 : -1 }));
+  const trechos = mapa.ruas.flatMap((r, i) => terreno.viadutos.altas.has(r) ? [] : repartir({ ...r, lado: i % 2 ? 1 : -1 }));
+  erguer(cena, terreno, mats, mapa.ruas);
   for (const r of trechos) { const v = pares(r.p), [x, z] = v[v.length >> 1]; r.quadra = quadra(x, z); r.quadra.ruas.push(r); }
   const trechosDeCarro = trechos.filter(deCarro);
   for (const [x, z] of pares(mapa.faixas)) { // a faixa vai com o trecho de rua que ela atravessa
@@ -832,12 +834,14 @@ function modelosDeArvore(sorte) {
 // Onde a moto está, visto da câmera de cima. Zero na câmera da rua.
 export const MOTO_VISTA = { value: new T.Vector3() };
 
+// O que está entre a câmera e a moto se desfaz em pontinhos, para não tapar o caminho
+const ABRIR = 'float some = smoothstep(5., 9., length(vViewPosition)), ateMoto = length(motoVista);\nif (ateMoto > 0.) { vec3 r = motoVista / ateMoto; float k = dot(-vViewPosition, r); if (k < ateMoto - RENTE) some = min(some, smoothstep(2.5, 5.5, length(-vViewPosition - r * k))); }\nif (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > some) discard;';
+
 const FOLHAS = () => {
   const m = new T.MeshLambertMaterial({ map: texturaPlantas(), vertexColors: true, side: T.DoubleSide, alphaTest: 0.4 });
   // As duas faces do ramo recebem a mesma luz: sem isto metade das folhas fica preta
   m.onBeforeCompile = s => { s.uniforms.motoVista = MOTO_VISTA; s.fragmentShader = ('uniform vec3 motoVista;\n' + s.fragmentShader).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
-    // Copa e tronco entre a câmera e a moto se desfazem em pontinhos, para não tapar o caminho
-    .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nfloat some = smoothstep(5., 9., length(vViewPosition)), ateMoto = length(motoVista);\nif (ateMoto > 0.) { vec3 r = motoVista / ateMoto; float k = dot(-vViewPosition, r); if (k < ateMoto - .3) some = min(some, smoothstep(2.5, 5.5, length(-vViewPosition - r * k))); }\nif (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > some) discard;'); };
+    .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${ABRIR.replace('RENTE', '.3')}`); };
   return m;
 };
 
@@ -973,6 +977,56 @@ function mobiliar({ cena, mapa, moveis: { mat, matFio, modelos }, terreno, malha
   }
   for (const [k, l] of Object.entries(por)) if (l.length) espalhar(cena, modelos[k], l, mat, terreno.relevo, /^(poste|semaforo)/.test(k) ? null : somem, perto);
   if (fios.length) cena.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(fios, 3)), matFio));
+}
+
+// Viadutos: pista, laje, mureta, faixas e pilares. Têm espessura de verdade, porque se passa por cima e por baixo.
+function erguer(cena, terreno, mats, ruas) {
+  const { trechos, pista, altas } = terreno.viadutos;
+  if (!trechos.length) return;
+  const asfalto = new Malha(), concreto = new Malha(), tinta = new Malha(), c = rgb('#b7b3aa'), escuro = rgb('#8a867d'), baixo = rgb('#a9b6cf'), k4 = [c, c, c, c], branca = rgb('#dcdad0');
+  // `baixo` é azulado para sair cinza: a luz que vem do chão é laranja.
+  // Direção para o lado em cada ponto, esticada na curva para a pista não abrir. Trecho seguinte é o que começa onde este acaba, na mesma rua.
+  const lado = t => { const l = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]); return [-(t.b[1] - t.a[1]) / l, (t.b[0] - t.a[0]) / l]; };
+  const entre = (n, m) => { if (!m) return n; const k = 1 / Math.max(0.6, 1 + n[0] * m[0] + n[1] * m[1]); return [(n[0] + m[0]) * k, (n[1] + m[1]) * k]; };
+  const embaixo = ruas.filter(r => deCarro(r) && !altas.has(r));
+  let metros = 0;
+  trechos.forEach((t, i) => {
+    const l = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]), ant = trechos[i - 1], prox = trechos[i + 1], n = lado(t), A = entre(n, ant?.b === t.a ? lado(ant) : null), B = entre(n, prox?.a === t.b ? lado(prox) : null);
+    if (ant?.b !== t.a) metros = 0;
+    metros += l;
+    if (!t.ponte && Math.max(t.ha - t.ga, t.hb - t.gb) < 0.05) return; // na rua que continua a ponte, o chão já está pintado
+    const em = (ponta, o, y) => ponta ? [t.b[0] + B[0] * o, t.hb + y, t.b[1] + B[1] * o] : [t.a[0] + A[0] * o, t.ha + y, t.a[1] + A[1] * o], m = t.meia;
+    const uv = q => [q[0] / 11, q[2] / 11], topo = [em(0, m, 0), em(1, m, 0), em(1, -m, 0), em(0, -m, 0)];
+    asfalto.quad(topo, CIMA, topo.map(uv), [BRANCO, BRANCO, BRANCO, BRANCO]);
+    const alto = Math.min(t.ha - t.ga, t.hb - t.gb) > 3, fundo = ponta => alto ? -0.9 : (ponta ? t.gb - t.hb : t.ga - t.ha) - 0.5;
+    for (const s of [1, -1]) {
+      const fora = [n[0] * s, 0, n[1] * s];
+      concreto.quad([em(0, m * s, fundo(0)), em(1, m * s, fundo(1)), em(1, m * s, 0), em(0, m * s, 0)], fora, NADA, [escuro, escuro, c, c]);
+      // Mureta, aberta onde outra pista se junta a esta
+      const meio = [0, 1].map(k => (t.a[k] + t.b[k]) / 2 + n[k] * (m + 0.6) * s);
+      if (Math.max(t.ha - t.ga, t.hb - t.gb) < 0.5 || pista(...meio)) continue;
+      const d = 0.22, dentro = fora.map(v => -v);
+      concreto.quad([em(0, m * s, 0), em(1, m * s, 0), em(1, m * s, 0.8), em(0, m * s, 0.8)], fora, NADA, k4);
+      concreto.quad([em(0, (m - d) * s, 0), em(1, (m - d) * s, 0), em(1, (m - d) * s, 0.8), em(0, (m - d) * s, 0.8)], dentro, NADA, k4);
+      concreto.quad([em(0, m * s, 0.8), em(1, m * s, 0.8), em(1, (m - d) * s, 0.8), em(0, (m - d) * s, 0.8)], CIMA, NADA, k4);
+    }
+    if (alto) {
+      concreto.quad([em(0, m, -0.9), em(1, m, -0.9), em(1, -m, -0.9), em(0, -m, -0.9)], [0, -1, 0], NADA, [baixo, baixo, baixo, baixo]);
+      if (metros > 24 && !(terreno.em(...t.a) & AGUA) && embaixo.every(r => r.l / 2 + 1.5 < distancia(r.p, ...t.a))) { // pilar, fora da rua de baixo
+        metros = 0;
+        const [x, z] = t.a, r = 0.7, q = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+        q.forEach((p, k) => { const w = q[(k + 1) % 4]; concreto.quad([[p[0], t.ga - 0.5, p[1]], [w[0], t.ga - 0.5, w[1]], [w[0], t.ha - 0.9, w[1]], [p[0], t.ha - 0.9, p[1]]], [(p[0] + w[0]) / 2 - x, 0, (p[1] + w[1]) / 2 - z], NADA, [escuro, escuro, c, c]); });
+        terreno.poligono(q.flat(), SOLIDO);
+      }
+    }
+    if (i % 2) for (const [o, larg] of [[m - 0.5, 0.12], [0.5 - m, 0.12], [0, 0.13]]) if (o || l > 2) tinta.quad([em(0, o - larg / 2, 0.02), em(1, o - larg / 2, 0.02), em(1, o + larg / 2, 0.02), em(0, o + larg / 2, 0.02)], CIMA, NADA, [branca, branca, branca, branca]);
+  });
+  const abrir = mat => { const antes = mat.onBeforeCompile; mat.onBeforeCompile = s => { antes?.call(mat, s); s.uniforms.motoVista = MOTO_VISTA; s.fragmentShader = ('uniform vec3 motoVista;\n' + s.fragmentShader).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${ABRIR.replace('smoothstep(5., 9., length(vViewPosition))', '1.').replace('RENTE', '2.5')}`); }; mat.customProgramCacheKey = () => 'viaduto'; return mat; };
+  for (const [m, mat, ordem] of [[asfalto, mats.asfalto.clone(), 0], [concreto, new T.MeshLambertMaterial({ vertexColors: true }), 0], [tinta, new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), 1]]) {
+    if (!m.n) continue;
+    const o = new T.Mesh(m.geometria(m === asfalto), abrir(mat));
+    o.renderOrder = ordem; o.receiveShadow = true; o.castShadow = m !== tinta; cena.add(o);
+  }
 }
 
 // Prédios distantes fora da área jogável, para a cidade não acabar no vazio.
