@@ -209,6 +209,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - Fotos de rua do Mapillary só servem para melhorar o OpenStreetMap, nunca direto no jogo. As anotações de Campina Grande estão em [fotos-campina-grande.md](fotos-campina-grande.md).
 - As regras e os controles são os mesmos em todas as cidades.
 - Com `"relevo": "gedtm30"`, o gerador acrescenta a altitude do chão pela OpenLandMap GEDTM30 v1.2, com um ponto a cada 30 m, sem prédios nem árvores. Fica numa camada separada (CC BY 4.0). O jogo a suaviza e deixa planos a água, a margem e o chão dos marcos grandes. Cidade sem relevo é plana.
+- A ponte do OpenStreetMap que passa por cima de outra rua vira viaduto, com trânsito em cima e embaixo. As outras ficam no chão. Onde a rampa não cabe, a rua também fica no chão, como na Avenida José Américo, na Orla. No viaduto não se desce do veículo, e a borda segura.
 - Na subida o veículo perde até um quarto da velocidade 🎚️ e nunca para. Na descida nada muda.
 - O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover, à OpenLandMap e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
 
@@ -261,7 +262,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | seis aprovados; falta refazer o letreiro, por falta de foto |
-| Ladeiras | prontas; faltam os viadutos, que ainda são ruas no chão |
+| Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | a fazer |
 
 ## 8. Fora do escopo
