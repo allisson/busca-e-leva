@@ -1,4 +1,4 @@
-# Especificação do Trampos
+# Especificação do Busca e Leva
 
 O que o jogo é e quais regras ele segue. A ordem de construção está em [roadmap.md](roadmap.md).
 
@@ -6,12 +6,12 @@ Quando uma decisão mudar, altere este arquivo no mesmo commit do código. Os n�
 
 ## 1. Visão
 
-Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. O jogador escolhe entre fazer entregas de comida, de moto, e fazer corridas com passageiros, de carro. Os trabalhos chegam pelo celular, e o dinheiro ganho melhora os veículos.
+Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. O jogador escolhe entre fazer entregas de comida, de moto, e fazer corridas com passageiros, de carro. Os trabalhos chegam pelo celular, e o dinheiro ganho melhora os veículos.
 
 - **Público:** crianças de 6 a 10 anos.
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
 - **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
-- **Endereço previsto:** `trampos.allisson.dev`.
+- **Endereço previsto:** `buscaeleva.allisson.dev`, no Cloudflare Pages, que publica a `main` a cada merge.
 - **Primeira cidade:** Campina Grande (PB), num quadrado de 3 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas: o Centro e a Orla. As outras chegam por pull request.
 
 ### Princípios
@@ -239,7 +239,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Nenhuma chamada a serviço externo durante o jogo.
 - Botões com nome acessível, foco visível e área de toque de pelo menos 44 px.
 
-**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 3 km, um Mac M1 e um Galaxy A54 ficam em 60. No A54, o jogo abre em cerca de 4 s, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
+**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 3 km, um Mac M1 e um Galaxy A54 ficam em 60. No A54, a cidade abre em 6 a 8 s, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
 
 ## 7. Situação
 
@@ -271,5 +271,5 @@ Multijogador, bicicleta, comprar veículo, entrar em prédio, usar veículo dos 
 
 ## 9. Em aberto
 
-- **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
+- **Nome:** o jogo se chamava Trampos e mudou em 2026-12-26, porque a Trampos.co tem a marca "TRAMPOS" em vigor no INPI, inclusive na classe 41, de educação e entretenimento. A busca do INPI, por palavra e por som, não achou marca "Busca e Leva". O código ainda usa `trampos` no console e na chave do `localStorage`, que o jogador não vê. O jogo não pediu registro de marca.
 - **Fidelidade:** alguém de Campina Grande precisa conferir os marcos. A sessão V3 refez todos a partir de fotos; o tamanho do letreiro "Eu ❤️ CG" é estimado.

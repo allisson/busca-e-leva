@@ -8,7 +8,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 
 #inicio { position: fixed; inset: 0; overflow: auto; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 24px; text-align: center;
   background: radial-gradient(circle at 50% 108%, #ffe9ad 0 24%, #ffc956 24.3% 38%, #f79a4b 38.3% 54%, #e2603f 54.3% 72%, #0f8f83 72.3%); }
-#inicio h1 { margin: 0; font-size: clamp(64px, 15vw, 132px); line-height: 0.9; letter-spacing: -0.05em; color: var(--creme); text-shadow: 0 6px 0 var(--tinta); }
+#inicio h1 { margin: 0; font-size: clamp(48px, 13vw, 120px); line-height: 0.9; letter-spacing: -0.05em; color: var(--creme); text-shadow: 0 6px 0 var(--tinta); }
 #inicio p { margin: 0; font-size: 20px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px #0008; max-width: 32ch; }
 #inicio h2 { margin: 14px 0 0; font-size: 20px; }
 #cidades { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
