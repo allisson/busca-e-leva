@@ -261,7 +261,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
-| Visual dos marcos | seis aprovados; falta refazer o letreiro, por falta de foto |
+| Visual dos marcos | os sete aprovados; falta alguém da cidade conferir |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | a fazer |
 
@@ -272,4 +272,4 @@ Multijogador, bicicleta, comprar veículo, entrar em prédio, usar veículo dos 
 ## 9. Em aberto
 
 - **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
-- **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência, e a sessão V3 os refaz a partir de fotos.
+- **Fidelidade:** alguém de Campina Grande precisa conferir os marcos. A sessão V3 refez todos a partir de fotos; o tamanho do letreiro "Eu ❤️ CG" é estimado.

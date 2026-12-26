@@ -26,4 +26,27 @@ O que as fotos mostram e o OpenStreetMap ainda não tem. Serve para uma pessoa c
 
 São amostras: um ou dois pontos por avenida, não a avenida inteira. A posição de cada árvore não dá para tirar de uma foto só. Nas avenidas Prefeito Severino Cabral e Marechal Floriano Peixoto, o canteiro foi seguido de ponta a ponta na imagem aérea da Bing, que o OpenStreetMap pode usar.
 
+## Canteiros seguidos pela imagem aérea
+
+As ruas de duas pistas com mais de 300 m que não tinham árvore no mapa, mais o trecho da João Florentino de Carvalho, vistas de ponta a ponta na imagem da Bing. As árvores entraram sem a espécie. A imagem está uns 2 m deslocada das ruas do mapa, e por isso cada árvore foi posta no meio do canteiro ou na margem do canal.
+
+| Rua | Árvores marcadas | Edição |
+|---|---|---|
+| Luiza Bezerra Motta | 50 | [193844650](https://www.openstreetmap.org/changeset/193844650) |
+| Conselheiro Joseph Noujaim, nas margens do canal | 38 | 193844650 |
+| Raimundo Nonato de Araújo | 31 | 193844650 |
+| Severino Trindade | 27 | 193844650 |
+| Pedro Leal | 19 | 193844650 |
+| Basílio Araújo | 16 | 193844650 |
+| Dom Pedro I | 31 | [193844761](https://www.openstreetmap.org/changeset/193844761) |
+| Giló Guedes, nas margens do canal | 19 | 193844761 |
+| Ministro José Américo de Almeida | 15 | 193844761 |
+| João Florentino de Carvalho | 8 | 193844761 |
+| Miguel Couto | 1 | 193844761 |
+
+- **Sem árvore no canteiro, e o jogo já está certo:** Doutor Elpídio de Almeida e João Quirino, vistas em parte.
+- **Félix Araújo:** poucas árvores, só na ponta sul; não marcadas.
+- **João da Mata:** há umas 18 árvores no canteiro, mas o mapa desenha as duas pistas a 6 m uma da outra, e elas cairiam no asfalto do jogo. Não marcadas.
+- **Joseph Noujaim e Giló Guedes:** 36 árvores não marcadas, porque o canal e as pistas do mapa não deixam lugar para elas. Antes seria preciso acertar o traçado do canal.
+
 O Viaduto Elpídio de Almeida está no jogo com a pista elevada, a torre e os cabos. O lugar e as medidas da torre saíram desta foto, por estimativa.
