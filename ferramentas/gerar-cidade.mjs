@@ -221,8 +221,8 @@ for (const e of elementos.values()) {
 }
 
 if (costa.length) mapa.mar = marDe(costa, LONGE);
-// O rio largo costuma ter a linha do meio e também o contorno: fica o contorno
-for (const [l, largura] of correntes) if (!l.every(q => mapa.agua.some(a => noContorno(a, ...q)))) mapa.canais.push(plano(faixa(l, largura)));
+// O rio largo costuma ter a linha do meio e também o contorno: fica o contorno. Vale o meio de cada trecho, porque a ponta pode cair na margem
+for (const [l, largura] of correntes) if (!l.slice(1).every(([x, z], i) => mapa.agua.some(a => noContorno(a, (x + l[i][0]) / 2, (z + l[i][1]) / 2)))) mapa.canais.push(plano(faixa(l, largura)));
 for (const { t, h, v } of muros) for (const linha of cortarLinha(v)) for (const p of abrir(linha, portoes, mapa.ruas)) mapa.muros.push({ t, h, p: plano(p) });
 // Fileira desenhada como linha: só onde ninguém marcou as árvores uma a uma
 const soltas = mapa.arvores.flatMap((x, i) => i % 2 ? [] : [[x, mapa.arvores[i + 1]]]);
