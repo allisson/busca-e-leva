@@ -291,16 +291,16 @@ export function criarCarro(sorte, longe = 45) {
 }
 
 // Sombra de contato: escurece o chão embaixo de cada um. Uma chamada de desenho para todos.
-export function criarContatos(max) {
+export function criarContatos(max, relevo) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const x = c.getContext('2d'), d = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   d.addColorStop(0, 'rgba(0,0,0,.6)'); d.addColorStop(0.55, 'rgba(0,0,0,.4)'); d.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = d; x.fillRect(0, 0, 64, 64);
   const o = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }), max);
   o.frustumCulled = false; o.renderOrder = -28;
-  const m = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Vector3();
+  const m = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Vector3(), r = new T.Euler();
   o.userData.pousar = lista => {
-    lista.forEach(({ x, z, h, larg, comp }, i) => o.setMatrixAt(i, m.compose(p.set(x, 0.005, z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, h), e.set(larg, 1, comp))));
+    lista.forEach(({ x, z, h, larg, comp }, i) => { const [a, b] = relevo.giro(x, z, h); o.setMatrixAt(i, m.compose(p.set(x, relevo.em(x, z) + 0.005, z), q.setFromEuler(r.set(a, h, b, 'YXZ')), e.set(larg, 1, comp))); });
     o.count = lista.length; o.instanceMatrix.needsUpdate = true;
   };
   return o;

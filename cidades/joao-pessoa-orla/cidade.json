@@ -3,7 +3,7 @@
   "uf": "PB",
   "raio": 1500,
   "construcoes": "overture",
-  "cobertura": "worldcover",
+  "cobertura": "worldcover", "relevo": "gedtm30",
   "foto": "CBERS_4A_WPM_20241019_192_122_L2",
   "fotoEncaixe": [35, 37],
   "fotoErros": [

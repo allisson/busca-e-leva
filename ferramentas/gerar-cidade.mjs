@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { acrescentar } from './overture.mjs';
 import { cobertura } from './worldcover.mjs';
+import { altitudes } from './relevo.mjs';
 import { olhar } from './cbers.mjs';
 import { dentro as noContorno } from '../src/terreno.js';
 import { abrir, especieDe, faixa, fileira } from './plantas-e-muros.mjs';
@@ -13,7 +14,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoEncaixe, fotoErros = [], fotoNuvens = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, relevo, foto, fotoEncaixe, fotoErros = [], fotoNuvens = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const LONGE = R + 1400; // o mar e a praia seguem além da borda, até onde o jogo desenha o chão
 const arred = v => Math.round(v * 10) / 10;
@@ -237,6 +238,12 @@ const coordenada = (x, z) => [LAT - z / M_LAT, LON + x / M_LON];
 if (solo === 'worldcover') {
   mapa.chao = { lado: 10, linhas: await cobertura(R, 10, coordenada) };
   mapa.fonte += '; chao: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0';
+}
+
+// A altitude também fica pura: é o jogo que alisa e aplaina a beira da água. Vai até onde ele desenha o chão.
+if (relevo === 'gedtm30') {
+  mapa.relevo = { lado: 30, borda: LONGE + 10, linhas: await altitudes(LONGE + 10, 30, coordenada) };
+  mapa.fonte += '; relevo: © OpenLandMap GEDTM30 v1.2, CC BY 4.0';
 }
 
 // O mesmo vale para o que se leu na foto do INPE: um algarismo por prédio, por casa e por quadrado de chão.

@@ -7,7 +7,8 @@ import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { PERTO, criarConversa, tempoDeLer } from '../src/curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
-import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
+import { VEICULOS, ajeitar, batida, cabe, naSubida, raspar } from '../src/veiculos.js';
+import { criarRelevo } from '../src/relevo.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { sorteDaCasa } from '../ferramentas/overture.mjs';
@@ -491,4 +492,24 @@ test('cada casa sorteia pelo próprio lugar, e a cidade fica na proporção pedi
   let altas = 0, lojas = 0;
   for (let x = 0; x < 100; x++) for (let z = 0; z < 100; z++) { const s = sorteDaCasa(x * 8 - 400, z * 11 - 550); altas += s() < 0.22; lojas += s() < 0.75; }
   assert.ok(Math.abs(altas / 10000 - 0.22) < 0.02 && Math.abs(lojas / 10000 - 0.75) < 0.02, `${altas} casas de dois andares e ${lojas} lojas em 10 mil`);
+});
+
+test('o relevo acompanha a grade, deixa a água plana e nivela o chão do marco', () => {
+  const lado = 30, borda = 300, n = 21, linhas = Array.from({ length: n }, () => Array.from({ length: n }, (_, i) => 5000 + i * 15)); // sobe 5% para leste
+  const mapa = { relevo: { lado, borda, linhas }, agua: [[-40, -40, 40, -40, 40, 40, -40, 40]] }, r = criarRelevo(mapa);
+  assert.ok(Math.abs(r.em(180, 0) - r.em(150, 0) - 1.5) < 1e-9);
+  assert.ok(Math.abs(r.rampa(200, 100)[0] - 0.05) < 1e-9 && Math.abs(r.rampa(200, 100)[1]) < 1e-9);
+  const agua = [[-40, -40], [0, 0], [40, 40], [40, -40]].map(p => r.em(...p));
+  assert.ok(Math.max(...agua) - Math.min(...agua) < 0.05, 'o açude não pode ficar inclinado');
+  // Virado para leste (h = 90°) o nariz sobe; virado para o sul, o lado esquerdo, que é o leste, fica mais alto
+  const [nariz, lado1] = r.giro(200, 0, Math.PI / 2), [nariz2, lado2] = r.giro(200, 0, 0);
+  assert.ok(nariz < -0.04 && Math.abs(lado1) < 1e-9 && Math.abs(nariz2) < 1e-9 && lado2 > 0.04);
+  const plano = criarRelevo(mapa, [[150, 150, 210, 150, 210, 210, 150, 210]]);
+  assert.ok(Math.abs(plano.em(155, 180) - plano.em(205, 180)) < 0.5, 'sem nivelar seriam 2,5 m');
+  assert.equal(criarRelevo({ agua: [] }).em(10, 10), 0, 'cidade sem relevo é plana');
+});
+
+test('a subida pesa um pouco e nunca para o veículo', () => {
+  assert.equal(naSubida(0), 1); assert.equal(naSubida(-0.2), 1, 'a descida não muda a velocidade');
+  assert.ok(naSubida(0.05) < 1 && naSubida(0.05) > naSubida(0.1)); assert.equal(naSubida(5), 0.75);
 });
