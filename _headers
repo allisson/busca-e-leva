@@ -1,0 +1,5 @@
+# no-transform impede o Cloudflare de injetar o script de estatística: o jogo não coleta dados nem chama serviço externo.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
