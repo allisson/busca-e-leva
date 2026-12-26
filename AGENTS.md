@@ -14,7 +14,7 @@ Jogo 3D de navegador, para crianças de 6 a 10 anos, sobre trabalhar com o próp
 ```sh
 npm start                # abre o jogo em http://localhost:8000
 npm test                 # regras do jogo e validação de todas as cidades
-npm run cidade -- <id>   # gera cidades/<id>/mapa.json a partir do OpenStreetMap, da Overture, da ESA WorldCover e do INPE
+npm run cidade -- <id>   # gera cidades/<id>/mapa.json a partir do OpenStreetMap, da Overture, da ESA WorldCover, da OpenLandMap e do INPE
 ```
 
 Não há `npm install`, build ou linter.
@@ -23,7 +23,7 @@ Não há `npm install`, build ou linter.
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/rotas.js`, `src/transito.js`, `src/entrega.js`, `src/pessoa.js`, `src/ofertas.js`, `src/curiosidades.js`, `src/ganhos.js`, `src/veiculos.js`, `src/terreno.js`, `src/fachadas.js` | regras, sem tela |
+| `src/rotas.js`, `src/transito.js`, `src/entrega.js`, `src/pessoa.js`, `src/ofertas.js`, `src/curiosidades.js`, `src/ganhos.js`, `src/veiculos.js`, `src/terreno.js`, `src/relevo.js`, `src/fachadas.js` | regras, sem tela |
 | `src/mundo.js`, `src/texturas.js`, `src/personagens.js`, `src/formas.js` | visual, todo gerado por código |
 | `src/main.js` | o jogo: controles, câmera, trânsito, trabalhos e placar |
 | `cidades/<id>/` | dados de cada cidade |
@@ -40,7 +40,7 @@ Não há `npm install`, build ou linter.
 - **Não edite `mapa.json` à mão.** Corrija o gerador ou o OpenStreetMap e gere de novo.
 - **Não copie nada do Gêteá:** código, arte, vozes ou nome. Ele é só referência de clima.
 - **Não invente fatos sobre uma cidade.** Curiosidade precisa de fonte conferida, e marco precisa de foto de referência.
-- **Mantenha o crédito ao OpenStreetMap** visível no jogo, e à Overture, ao Google e à Microsoft quando o mapa usa construções da Overture. Vale o mesmo para a ESA WorldCover, quando o mapa usa o chão visto por satélite, e para o INPE, quando usa a foto do CBERS-4A.
+- **Mantenha o crédito ao OpenStreetMap** visível no jogo, e à Overture, ao Google e à Microsoft quando o mapa usa construções da Overture. Vale o mesmo para a ESA WorldCover, quando o mapa usa o chão visto por satélite, para a OpenLandMap, quando usa o relevo, e para o INPE, quando usa a foto do CBERS-4A.
 - **Não copie mapa ou foto do Google Maps nem da Esri.** As licenças não permitem. Dado novo de mapa só entra com a licença conferida.
 
 ## Código

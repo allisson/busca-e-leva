@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, partida, projecao, rumoCerto, trajeto } from '../src/rotas.js';
+import { criarRelevo } from '../src/relevo.js';
 import { criarTransito } from '../src/transito.js';
 import { caminhoLivre, encostar, desembarque, chegou, parouPerto, podeSubir } from '../src/pessoa.js';
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
@@ -64,6 +65,13 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   }
   if (mapa.especies !== undefined) assert.ok(/^[0-8]*$/.test(mapa.especies) && mapa.especies.length === mapa.arvores.length / 2, 'uma espécie por árvore');
   for (const { t, h, p } of mapa.muros ?? []) assert.ok(['muro', 'grade'].includes(t) && (h === undefined || h > 0 && h < 10) && p.length >= 4 && naCidade(p), 'muro');
+  if (mapa.relevo) { // vai até onde o jogo desenha o chão, e nenhuma rua vira parede
+    const { lado, borda, linhas } = mapa.relevo, n = Math.ceil(borda * 2 / lado) + 1, r = criarRelevo(mapa);
+    assert.match(mapa.fonte, /GEDTM30/);
+    assert.ok(borda >= c.raio + 1400 && linhas.length === n && linhas.every(l => l.length === n && l.every(v => Number.isInteger(v) && v > -500 && v < 30000)), 'relevo');
+    for (const a of mapa.agua) { const h = a.flatMap((x, i) => i % 2 ? [] : [r.em(x, a[i + 1])]); assert.ok(Math.max(...h) - Math.min(...h) < 0.2, 'água inclinada'); }
+    for (const q of mapa.ruas) if (deCarro(q)) for (let i = 0; i < q.p.length; i += 2) assert.ok(Math.hypot(...r.rampa(q.p[i], q.p[i + 1])) < 0.6, `ladeira impossível em ${q.n}`);
+  }
   for (const p of mapa.canais ?? []) assert.ok(p.length >= 8 && naCidade(p), 'canal');
   // O canal é uma faixa: vai por uma margem e volta pela outra. O centro dos quatro cantos de cada trecho cai no meio dele
   for (const p of mapa.canais ?? []) {

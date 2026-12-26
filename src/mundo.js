@@ -566,11 +566,8 @@ function vagas(mapa, malha, terreno, sorte) {
   return l;
 }
 
-function mureta(parte, v, terreno) {
-  v.forEach((a, i) => {
-    const b = v[(i + 1) % v.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (l >= 0.3 && !(terreno.em((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) & RUA)) bloco(parte('tinta', a[0], a[1]), a, b, 0, 0.5, 0.17);
-  });
+function mureta(parte, v, terreno) { // em pedaços curtos: acompanha o morro e abre onde a rua passa
+  for (const [a, b] of pedacos([...v, v[0]], 3)) if (![a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].some(p => terreno.em(...p) & RUA)) bloco(parte('tinta', a[0], a[1]), a, b, 0, 0.5, 0.17);
 }
 // Caixa comprida de `a` a `b`, do chão ou de `y0` até `y1`, sem as pontas
 const Z4 = [[0, 0], [1, 0], [1, 1], [0, 1]];

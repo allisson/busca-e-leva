@@ -208,7 +208,9 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões e onde uma rua os atravessa. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas. Na beira de um açude ou lagoa, o chão entre a ciclovia, o calçadão e a água é todo de piso.
 - Fotos de rua do Mapillary só servem para melhorar o OpenStreetMap, nunca direto no jogo. As anotações de Campina Grande estão em [fotos-campina-grande.md](fotos-campina-grande.md).
 - As regras e os controles são os mesmos em todas as cidades.
-- O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
+- Com `"relevo": "gedtm30"`, o gerador acrescenta a altitude do chão pela OpenLandMap GEDTM30 v1.2, com um ponto a cada 30 m, sem prédios nem árvores. Fica numa camada separada (CC BY 4.0). O jogo a suaviza e deixa planos a água, a margem e o chão dos marcos grandes. Cidade sem relevo é plana.
+- Na subida o veículo perde até um quarto da velocidade 🎚️ e nunca para. Na descida nada muda.
+- O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover, à OpenLandMap e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
 
 Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude e longitude) é opcional:
 
@@ -259,7 +261,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | seis aprovados; falta refazer o letreiro, por falta de foto |
-| Ladeiras | a fazer: hoje a cidade é plana |
+| Ladeiras | prontas; faltam os viadutos, que ainda são ruas no chão |
 | Publicação | a fazer |
 
 ## 8. Fora do escopo
@@ -269,5 +271,4 @@ Multijogador, bicicleta, comprar veículo, entrar em prédio, usar veículo dos 
 ## 9. Em aberto
 
 - **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
-- **Relevo:** escolher uma fonte de altitude com licença compatível (sessão 9).
 - **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência, e a sessão V3 os refaz a partir de fotos.
