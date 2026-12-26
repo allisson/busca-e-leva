@@ -97,9 +97,12 @@ function caixa(v) {
   return melhor;
 }
 
+// Cada casa sorteia pelo próprio lugar: se uma rua muda no OpenStreetMap, o resto da cidade fica igual.
+export const sorteDaCasa = (x, z) => sorteio(Math.imul(Math.round(x * 10), 73856093) ^ Math.imul(Math.round(z * 10), 19349663));
+
 // Põe em `mapa` as construções que o OpenStreetMap não tem: casa retangular com a frente para a rua, o resto com o contorno certo.
 export async function acrescentar(mapa, centro, raio, projetar) {
-  const recebidas = (await construcoes(centro, raio, projetar)).filter(p => !p.osm), terreno = criarTerreno(mapa, raio), sorte = sorteio(7);
+  const recebidas = (await construcoes(centro, raio, projetar)).filter(p => !p.osm), terreno = criarTerreno(mapa, raio);
   mapa.casas = [];
   // Trechos de rua por quadrado de 60 m, para não olhar a cidade toda a cada pergunta
   const LADO = 60, grade = new Map(), casa = (x, z) => `${Math.floor(x / LADO)},${Math.floor(z / LADO)}`;
@@ -121,7 +124,7 @@ export async function acrescentar(mapa, centro, raio, projetar) {
   const beirada = v => v.flatMap((a, i) => { const b = v[(i + 1) % v.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5)); return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
   const arred = v => v.flat().map(q => Math.round(q * 10) / 10);
   for (const p of recebidas.sort((a, b) => area(b.v) - area(a.v))) {
-    let v = p.v; const A = area(v), cx = v.reduce((s, q) => s + q[0], 0) / v.length, cz = v.reduce((s, q) => s + q[1], 0) / v.length;
+    let v = p.v; const A = area(v), cx = v.reduce((s, q) => s + q[0], 0) / v.length, cz = v.reduce((s, q) => s + q[1], 0) / v.length, sorte = sorteDaCasa(cx, cz);
     if (A < 18 || v.some(q => Math.max(Math.abs(q[0]), Math.abs(q[1])) > raio - 3)) continue;
     const pontos = [[cx, cz], ...beirada(v).map(q => [(q[0] + cx) / 2, (q[1] + cz) / 2])];
     if (pontos.filter(q => terreno.em(...q) & (SOLIDO | AGUA)).length > pontos.length * 0.3) continue;
