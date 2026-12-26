@@ -6,7 +6,7 @@ import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, p
 import { criarTransito } from '../src/transito.js';
 import { caminhoLivre, encostar, desembarque, chegou, parouPerto, podeSubir } from '../src/pessoa.js';
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
-import { criarTerreno, casasDoMapa, semMarco, preencherLotes, livre, SOLIDO, RUA, AGUA } from '../src/terreno.js';
+import { criarTerreno, casasDoMapa, semMarco, preencherLotes, livre, dentro, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { VEICULOS, cabe } from '../src/veiculos.js';
 import { PERTO } from '../src/curiosidades.js';
 import { FORMAS } from '../src/formas.js';
@@ -65,6 +65,11 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   if (mapa.especies !== undefined) assert.ok(/^[0-8]*$/.test(mapa.especies) && mapa.especies.length === mapa.arvores.length / 2, 'uma espécie por árvore');
   for (const { t, h, p } of mapa.muros ?? []) assert.ok(['muro', 'grade'].includes(t) && (h === undefined || h > 0 && h < 10) && p.length >= 4 && naCidade(p), 'muro');
   for (const p of mapa.canais ?? []) assert.ok(p.length >= 8 && naCidade(p), 'canal');
+  // O canal é uma faixa: vai por uma margem e volta pela outra. O centro dos quatro cantos de cada trecho cai no meio dele
+  for (const p of mapa.canais ?? []) {
+    const n = p.length / 2, meio = (i, e) => (p[2 * i + e] + p[2 * i + 2 + e] + p[2 * (n - 1 - i) + e] + p[2 * (n - 2 - i) + e]) / 4;
+    assert.ok(Array.from({ length: n / 2 - 1 }, (_, i) => i).some(i => !mapa.agua.some(a => dentro(a, meio(i, 0), meio(i, 1)))), 'canal por dentro do açude');
+  }
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
   assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));
