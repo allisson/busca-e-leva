@@ -842,7 +842,7 @@ function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares,
     const c = terreno.chaoEm(mapa.x + a, mapa.z + b);
     if (c !== '1' && c !== '2') continue;
     if (terreno.naPraia(mapa.x + a, mapa.z + b)) { // mato rasteiro da praia
-      for (let i = 0; i < 4; i++) { const x = mapa.x + a + (sorte() - 0.5) * lado, z = mapa.z + b + (sorte() - 0.5) * lado; if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => terreno.em(x + i, z + j) === VERDE)) por[MOITA].push({ x, z, g: sorte() * 6.3, s: 0.45 + sorte() * 0.5 }); }
+      for (let i = 0; i < 2; i++) { const x = mapa.x + a + (sorte() - 0.5) * lado, z = mapa.z + b + (sorte() - 0.5) * lado; if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => terreno.em(x + i, z + j) === VERDE)) por[MOITA].push({ x, z, g: sorte() * 6.3, s: 0.45 + sorte() * 0.5 }); }
       continue;
     }
     if (sorte() < 0.4) continue;
