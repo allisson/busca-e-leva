@@ -52,8 +52,9 @@ Conferidos em 26/12/2026, no editor iD, com as placas que o Mapillary reconhece 
 | Rua Nina Lemos com Avenida Rodrigues Chaves | [2026](https://www.mapillary.com/app/?pKey=28845217058420717&focus=photo) | semáforo, um por pista |
 | Rua Dom Carlos Gouveia Coelho, a oeste da Rodrigues Chaves | [2026](https://www.mapillary.com/app/?pKey=1127034963127979&focus=photo) | mão única virou mão dupla: linha amarela, "DEVAGAR" para quem vem e PARE com seta à esquerda |
 
-- **Falta decidir ou provar:**
-  - Avenida Sanhauá com Rua General Lima Mindelo: [a foto de 2026](https://www.mapillary.com/app/?pKey=1168580238841714&focus=photo) mostra semáforos, mas não em qual das pistas cada um fica.
-  - Avenida Princesa Isabel com Avenida Camilo de Holanda ([2018](https://www.mapillary.com/app/?pKey=485763342844932&focus=photo)) e Avenida Dom Pedro I com Avenida Eurípedes Tavares ([2016](https://www.mapillary.com/app/?pKey=116922320432249&focus=photo)): há semáforo, mas a foto é antiga.
-  - Lado norte da Lagoa, na Rua Desembargador Souto Maior: o Mapillary reconhece semáforos em 2025 e 2026, e a foto aberta não os mostra.
-  - Orla: quase sem placa recente. Só 9 das 117 placas são de lá, então as mãos dependem de um morador.
+- **Enviado depois, com aprovação** ([edição 193830750](https://www.openstreetmap.org/changeset/193830750)): semáforo na faixa de pedestres da Avenida Sanhauá, na pista que desce, logo depois da Rua General Lima Mindelo ([foto de 2026](https://www.mapillary.com/app/?pKey=1516884946931736&focus=photo)), e na da pista de carros ao norte da Lagoa ([foto de 2026](https://www.mapillary.com/app/?pKey=993858209769720&focus=photo)).
+- **Orla:** das 427 placas de conversão perto de cruzamento, 319 combinam com as mãos do mapa e 108 não. Nenhuma das 108 é recente: são de 2016 a 2019. Nos sete cruzamentos com mais placas que não combinam, quase todas as ruas foram editadas no OpenStreetMap depois das fotos, de 2020 a 2026. As 11 placas de 2026 ficam perto da Epitácio e do Cabo Branco, e nenhuma contraria o mapa. Nenhuma mão foi mudada.
+- **Falta provar, por falta de foto recente:**
+  - Avenida Princesa Isabel com Avenida Camilo de Holanda ([2018](https://www.mapillary.com/app/?pKey=485763342844932&focus=photo)) e Avenida Dom Pedro I com Avenida Eurípedes Tavares ([2016](https://www.mapillary.com/app/?pKey=116922320432249&focus=photo)): há semáforo nas fotos antigas.
+  - A pista da Sanhauá que sobe e o corredor de ônibus ao norte da Lagoa: as fotos não mostram com clareza se há semáforo para elas.
+  - Mãos da Orla: só com um morador.

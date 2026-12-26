@@ -176,7 +176,10 @@ for (const e of elementos.values()) {
     if (t.natural === 'tree') { mapa.arvores.push(...plano([p])); mapa.especies += especieDe(t); }
     else if (SINAL[t.highway]) mapa.sinais.push({ t: SINAL[t.highway], p: plano([p]) });
     else if (t.highway === 'bus_stop') mapa.onibus.push(...plano([p]));
-    else if (t.highway === 'crossing') mapa.faixas.push(...plano([p]));
+    else if (t.highway === 'crossing') {
+      mapa.faixas.push(...plano([p]));
+      if (t.crossing === 'traffic_signals') mapa.sinais.push({ t: 'semaforo', p: plano([p]) });
+    }
     else if (COMIDA.has(t.amenity) || t.shop === 'bakery') mapa.comidas.push(...plano([p]));
     continue;
   }
