@@ -63,6 +63,8 @@ function gastar(mat, forca) {
 }
 
 // Chão aberto: o que o satélite e o mapa dizem de cada quadrado, com a divisa desmanchada para não virar escadinha.
+// Na praia, do que o satélite vê só o mato aparece por cima da areia, no verde fechado da mata
+const AREIA = -54.5, soMato = ({ lado, linhas }) => ({ lado, linhas: linhas.map(l => l.map(v => v === '1' || v === '2' ? '2' : '0')) });
 function misturarChao(mat, { lado, linhas }, grama) {
   const n = linhas.length, d = new Uint8Array(n * n * 4), base = mat.onBeforeCompile;
   linhas.forEach((l, j) => l.forEach((v, i) => { if (v !== '0') d[(j * n + i) * 4 + Number(v) - 1] = 255; }));
@@ -136,7 +138,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   const pousarEm = function* (grupo) {
     for (const [ordem, { m, mat }] of chao) {
       if (!m.n) continue;
-      if (!matsChao.has(ordem)) { const n = gastar(mats[mat].clone(), ordem > -42 ? 0.25 : 0.34); n.depthWrite = false; if (ordem === -60) misturarChao(n, terreno.chao, tex.grama); matsChao.set(ordem, n); }
+      if (!matsChao.has(ordem)) { const n = gastar(mats[mat].clone(), ordem > -42 ? 0.25 : 0.34); n.depthWrite = false; if (ordem === -60) misturarChao(n, terreno.chao, tex.grama); if (ordem === AREIA) misturarChao(n, soMato(terreno.chao), tex.grama); matsChao.set(ordem, n); }
       const o = new T.Mesh(m.geometria(), matsChao.get(ordem));
       o.renderOrder = ordem; o.receiveShadow = true;
       grupo.add(o);
@@ -147,7 +149,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   };
   const fixo = chaoNovo(), G = raio + 1400;
   fixo.camada(-60, 'piso', 9).quad([-G, -G], [G, -G], [G, G], [-G, G]);
-  const grama = fixo.camada(-55, 'grama', 7), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52'), areia = fixo.camada(-54.5, 'tinta', 1, '#d9c08c');
+  const grama = fixo.camada(-55, 'grama', 7), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52'), areia = fixo.camada(AREIA, 'tinta', 1, '#d9c08c');
   for (const v of mapa.verde) ({ quadra: quadraDeEsporte, areia }[v.t] ?? grama).poligono(v.p);
   const patio = fixo.camada(-52, 'asfalto', 11), risco = fixo.camada(-51, 'tinta', 1, '#dcdad0'), noPatio = [];
   for (const { t, p } of mapa.patios ?? []) if (t === 'vagas') patio.poligono(p);
@@ -838,10 +840,15 @@ function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares,
   const { lado } = terreno.chao, meia = QUADRA / 2;
   for (let a = lado / 2 - meia; a < meia; a += lado) for (let b = lado / 2 - meia; b < meia; b += lado) {
     const c = terreno.chaoEm(mapa.x + a, mapa.z + b);
-    if (c !== '1' && c !== '2' || sorte() < 0.4) continue;
+    if (c !== '1' && c !== '2') continue;
+    if (terreno.naPraia(mapa.x + a, mapa.z + b)) { // mato rasteiro da praia
+      for (let i = 0; i < 2; i++) { const x = mapa.x + a + (sorte() - 0.5) * lado, z = mapa.z + b + (sorte() - 0.5) * lado; if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => terreno.em(x + i, z + j) === VERDE)) por[MOITA].push({ x, z, g: sorte() * 6.3, s: 0.45 + sorte() * 0.5 }); }
+      continue;
+    }
+    if (sorte() < 0.4) continue;
     const x = mapa.x + a + (sorte() - 0.5) * lado, z = mapa.z + b + (sorte() - 0.5) * lado;
     // A mata que o satélite vê fica também dentro de parque e bosque, menos onde o mapa já marca as árvores
-    const chao = c === '2' && !terreno.naPraia(x, z) && !mapa.arvores.some(o => Math.hypot(o[0] - x, o[1] - z) < 7) ? VERDE : 0;
+    const chao = c === '2' && !mapa.arvores.some(o => Math.hypot(o[0] - x, o[1] - z) < 7) ? VERDE : 0;
     if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => !(terreno.em(x + i, z + j) & ~chao))) por[c === '1' ? MOITA : chao ? DA_MATA : sorte() < 0.6 ? 0 : 1].push({ x, z, g: sorte() * 6.3, s: (0.7 + sorte() * 0.6) * (chao ? 1.5 : 1) });
   }
   por.forEach((l, i) => l.length && espalhar(cena, modelos[i], l, folhas, i === MOITA ? somem : null, perto));
@@ -849,6 +856,9 @@ function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares,
 
 // Postes com fios, lixeiras, bancos, jardineiras, orelhões, placas e caixas-d'água.
 function modelosDeMoveis() {
+  // Mesa de plástico com quatro cadeiras
+  const mesa = cor => juntar([peca('caixa', [0.75, 0.05, 0.75], [0, 0.72, 0], cor), peca('caixa', [0.1, 0.7, 0.1], [0, 0.35, 0], cor), peca('caixa', [0.5, 0.04, 0.5], [0, 0.02, 0], cor),
+    ...[0, 90, 180, 270].flatMap(g => [peca('caixa', [0.44, 0.05, 0.42], [0, 0.44, 0.75], cor), peca('caixa', [0.44, 0.42, 0.05], [0, 0.68, 0.96], cor), ...[-0.19, 0.19].map(x => peca('caixa', [0.05, 0.44, 0.4], [x, 0.22, 0.75], cor))].map(q => q.rotateY(g * Math.PI / 180)))]);
   const CONCRETO = '#a5a39c', FERRO = '#4a5054', MADEIRA = '#8a5f3c';
   const fustes = [barra([0, 0, 0], [0, 8.4, 0], 0.16, CONCRETO, 0.1), peca('caixa', [1.9, 0.12, 0.1], [0, 7.9, 0.1], '#7d6a55'), ...[-0.85, 0.35, 0.85].map(x => peca('cilindro', [0.04, 0.05, 0.16], [x, 8.03, 0.1], '#c9c4b8')), peca('caixa', [0.2, 0.3, 0.12], [0, 3.1, 0.18], '#8f9499')].map((g, i) => i && i < 5 ? g.rotateY(Math.PI / 2) : g);
   // Chapa de placa com `n` lados: 8 no "pare", 3 (de ponta para baixo) na preferência
@@ -858,6 +868,7 @@ function modelosDeMoveis() {
   const luminaria = [barra([0, 6.6, 0], [0, 7.2, 1.7], 0.04, '#8b8f92'), peca('caixa', [0.24, 0.09, 0.6], [0, 7.22, 1.9], '#dfe2e2')];
   const transformador = [peca('cilindro', [0.28, 0.28, 0.8], [0, 6.9, 0.45], '#8d9598'), ...[-0.12, 0.12].map(x => peca('cilindro', [0.03, 0.04, 0.2], [x, 7.4, 0.45], '#6b4a35'))];
   return { mat: new T.MeshLambertMaterial({ vertexColors: true }), matFio: new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }), modelos: {
+    mesaVermelha: mesa('#c8322b'), mesaPreta: mesa('#4d4844'),
     poste: juntar([...fustes, ...luminaria]), posteCarregado: juntar([...fustes, ...luminaria, ...transformador]),
     lixeira: juntar([barra([0, 0, 0], [0, 1.05, 0], 0.03, FERRO), peca('cilindro', [0.2, 0.16, 0.5], [0, 0.72, 0.2], '#3f7d52'), peca('cilindro', [0.215, 0.215, 0.04], [0, 0.98, 0.2], '#2f5f3e')]),
     banco: juntar([...[-0.18, 0, 0.18].map(z => peca('caixa', [1.6, 0.045, 0.13], [0, 0.46, z], MADEIRA)), ...[0.66, 0.84].map(y => peca('caixa', [1.6, 0.13, 0.04], [0, y, -0.29], MADEIRA)), ...[-0.65, 0.65].flatMap(x => [peca('caixa', [0.06, 0.44, 0.42], [x, 0.22, 0], FERRO), peca('caixa', [0.05, 0.55, 0.04], [x, 0.7, -0.26], FERRO)])]),
@@ -908,6 +919,18 @@ function mobiliar({ cena, mapa, moveis: { mat, matFio, modelos }, terreno, malha
     }
   }
   for (const p of mapa.paradas) { const b = posteDe(p, terreno); if (b) por[p.tipo === 'semaforo' && b.lado < 0 ? 'semaforoEsquerdo' : p.tipo].push(b); }
+  // Mesas do quiosque, na areia entre ele e o calçadão
+  for (const { p, quiosque } of mapa.predios) if (quiosque) {
+    const v = orientar(pares(p)), cor = sorte() < 0.5 ? 'mesaVermelha' : 'mesaPreta';
+    v.forEach((a, i) => {
+      const { l, n: [nx, , nz] } = plano(a, v[(i + 1) % v.length]), b = v[(i + 1) % v.length], em = (s, d) => [a[0] + (b[0] - a[0]) * s / l + nx * d, a[1] + (b[1] - a[1]) * s / l + nz * d];
+      let ate = 3; while (ate < 15 && !(terreno.em(...em(l / 2, ate)) & RUA)) ate += 0.5;
+      if (ate < 15) for (let s = 1.4; s < l - 1; s += 2.8) for (let d = 2.4; d < Math.min(9, ate - 3); d += 2.8) {
+        const [x, z] = em(s + sorte() * 0.5, d + sorte() * 0.4);
+        if (terreno.em(x, z) === VERDE && !mapa.arvores.some(o => Math.hypot(o[0] - x, o[1] - z) < 1.6)) por[cor].push({ x, z, g: sorte() * 6.3 });
+      }
+    });
+  }
   // Placa de pedestre em cada faixa, na calçada mais próxima
   for (const [x, z] of faixas) for (let d = 3; d < 9; d += 0.5) {
     const i = [0, 1, 2, 3, 4, 5, 6, 7].find(i => terreno.em(x + Math.cos(i * 0.785) * d, z + Math.sin(i * 0.785) * d) === CALCADA);
