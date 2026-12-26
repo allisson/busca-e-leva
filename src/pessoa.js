@@ -18,6 +18,7 @@ export function caminhoLivre(terreno, a, b) {
 // Onde o veículo encosta: na beira da rua, virado para a mão dela, fora do caminho do trânsito e de `evita`.
 // Fora da rua ele fica onde está. Sem beira livre por perto, como numa ponte, devolve null e não se desce.
 export function encostar(nos, terreno, eu, evita = [], V = VEICULOS.moto) {
+  if (eu.sobe > 0.5) return null; // no viaduto não se desce
   const ruas = ruaEm(nos, eu.x, eu.z), sx = Math.sin(eu.h), sz = Math.cos(eu.h);
   const q = ruas.filter(r => r.d < ruas[0].d + 0.5).sort((a, b) => b.ux * sx + b.uz * sz - a.ux * sx - a.uz * sz)[0];
   const serve = p => cabe(terreno, V, p) && corpo(V, p).every(c => evita.every(e => longe(e, c) > V.raio + 1.2));

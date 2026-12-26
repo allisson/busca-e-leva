@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta } from '../src/rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta, ruaEm } from '../src/rotas.js';
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
@@ -9,6 +9,7 @@ import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntre
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
 import { VEICULOS, ajeitar, batida, cabe, naSubida, raspar } from '../src/veiculos.js';
 import { criarRelevo } from '../src/relevo.js';
+import { criarViadutos } from '../src/viadutos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { sorteDaCasa } from '../ferramentas/overture.mjs';
@@ -512,4 +513,49 @@ test('o relevo acompanha a grade, deixa a água plana e nivela o chão do marco'
 test('a subida pesa um pouco e nunca para o veículo', () => {
   assert.equal(naSubida(0), 1); assert.equal(naSubida(-0.2), 1, 'a descida não muda a velocidade');
   assert.ok(naSubida(0.05) < 1 && naSubida(0.05) > naSubida(0.1)); assert.equal(naSubida(5), 0.75);
+});
+
+// Uma avenida que passa por cima de uma rua: rampa, ponte de 200 m e rampa
+const comViaduto = (ponta = 300) => ({ agua: [], verde: [], predios: [], ruas: [
+  { c: 'primary', n: 'Alta', l: 8, m: 0, p: [-ponta, 0, -100, 0] }, { c: 'primary', n: 'Alta', l: 8, m: 0, k: 1, p: [-100, 0, 100, 0] }, { c: 'primary', n: 'Alta', l: 8, m: 0, p: [100, 0, ponta, 0] },
+  { c: 'residential', n: 'Baixa', l: 7, m: 0, p: [0, -200, 0, 200] }] });
+
+test('o viaduto passa por cima da outra rua e chega ao chão nas pontas', () => {
+  const { ruas } = comViaduto(), v = criarViadutos(ruas, criarRelevo({ agua: [] }));
+  assert.deepEqual([...v.altas], [ruas[1]]);
+  assert.ok(v.piso(0, 0, 5).y > 4.2, 'cabe um carro embaixo');
+  assert.equal(v.piso(0, 0, 0).y, 0, 'quem vem por baixo continua embaixo');
+  let y = 0; // quem segue pela avenida sobe e desce sem degrau
+  for (let x = -290; x <= 290; x += 1) { const p = v.piso(x, 0, y); assert.ok(Math.abs(p.y - y) < 0.2, `degrau em ${x}`); y = p.y; if (x === 0) assert.ok(y > 4.2); }
+  assert.equal(y, 0);
+  // Ponte que não cruza rua, como a do canal, fica no chão
+  assert.equal(criarViadutos(ruas.slice(0, 3), criarRelevo({ agua: [] })).altas.size, 0);
+  // Esquina perto demais: a rampa não cabe
+  const curto = [{ ...ruas[1], p: [-15, 0, 15, 0] }, { ...ruas[0], p: [-100, 0, -15, 0] }, { ...ruas[2], p: [15, 0, 100, 0] }, ruas[3], { ...ruas[3], p: [-15, -50, -15, 0] }, { ...ruas[3], p: [15, 0, 15, 50] }];
+  assert.equal(criarViadutos(curto, criarRelevo({ agua: [] })).altas.size, 0);
+});
+
+test('ao lado da rampa, carro e pedestre não entram na parede dela', () => {
+  const mapa = comViaduto();
+  mapa.ruas.push({ c: 'primary', n: 'Marginal', l: 7, m: 1, p: [-300, 0, -90, 3, 90, 3, 300, 0] }); // corre colada: a rampa entra 4,5 m nela, até a faixa dos carros
+  const v = criarViadutos(mapa.ruas, criarRelevo({ agua: [] })), malha = criarMalha(mapa.ruas);
+  v.marcar(malha);
+  const naMarginal = (de, ate) => malha.filter(n => n.x >= de && n.x <= ate).flatMap(n => n.viz).filter(q => q.rua.n === 'Marginal' && q.livre && malha[q.no].x <= ate), marginal = naMarginal(-90, -50);
+  assert.equal(marginal.length, 2);
+  for (const q of marginal) { assert.ok(!q.aPe, 'a calçada do lado da rampa fica sem gente'); for (const o of q.mao) assert.ok(3 + o - 1 > 4 && o <= 3.5, `faixa a ${o} m do eixo`); }
+  assert.ok(naMarginal(-10, 10).every(q => q.aPe && q.mao[0] === 1.75), 'debaixo da parte alta, tudo volta ao normal');
+  assert.ok(v.porCima(mapa.ruas[0]) && v.porCima(mapa.ruas[1]) && !v.porCima(mapa.ruas[3]), 'a rua que sobe para a ponte também anda por cima');
+});
+
+test('no viaduto a borda segura, embaixo se passa, e a rota não troca de nível', () => {
+  const mapa = comViaduto(), t = criarTerreno(mapa, 320), malha = criarMalha(mapa.ruas);
+  t.viadutos.marcar(malha);
+  Object.assign(t, { y: 5, sobe: 5 });
+  assert.ok(!t.barrado(0, 2) && t.barrado(0, 5), 'em cima: pista livre e borda fechada');
+  Object.assign(t, { y: 0, sobe: 0 });
+  assert.ok(!t.barrado(0, 5) && !t.barrado(0, 0), 'embaixo passa');
+  const baixo = t.viadutos.trechos.find(q => q.ha > 1.5 && q.ha < 2.5);
+  assert.ok(t.barrado(baixo.a[0], 0), 'a rampa baixa barra quem vem do lado');
+  assert.equal(ruaEm(malha, 1, 1, false, 0)[0].v.rua.n, 'Baixa');
+  assert.ok(ruaEm(malha, 1, 1, false, 5).every(q => q.v.rua.n === 'Alta'));
 });

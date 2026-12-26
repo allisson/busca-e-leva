@@ -123,14 +123,15 @@ export function partida(nos, circula, px, pz) {
 }
 
 // Ligações da rua em que o ponto está, só nos sentidos permitidos: a que distância, e em que lugar delas.
-export function ruaEm(nos, x, z, aPe) {
+// `sobe`: quanto quem pergunta está acima do chão. A rua do viaduto não vale para quem passa embaixo, nem a de baixo para quem está nele.
+export function ruaEm(nos, x, z, aPe, sobe = 0) {
   for (const raio of [30, 120, Infinity]) {
     const l = [];
     let menor = Infinity;
     for (const n of nos) {
       if (Math.abs(n.x - x) > raio || Math.abs(n.z - z) > raio) continue;
       for (const v of n.viz) {
-        if (!v.livre && !aPe) continue;
+        if (!v.livre && !aPe || Math.abs((v.sobe ?? 0) - sobe) > 2.6) continue;
         const b = nos[v.no], ux = (b.x - n.x) / v.d, uz = (b.z - n.z) / v.d, t = Math.max(0, Math.min(v.d, (x - n.x) * ux + (z - n.z) * uz)), px = n.x + ux * t, pz = n.z + uz * t, d = Math.hypot(px - x, pz - z);
         if (d < menor) menor = d;
         l.push({ v, d, t, px, pz, ux, uz });
@@ -141,9 +142,9 @@ export function ruaEm(nos, x, z, aPe) {
   return [];
 }
 
-export function trajeto(nos, campo, x, z) {
+export function trajeto(nos, campo, x, z, sobe) {
   let inicio, melhor = Infinity;
-  for (const q of ruaEm(nos, x, z, campo.aPe)) {
+  for (const q of ruaEm(nos, x, z, campo.aPe, sobe)) {
     const c = q.d * 1.2 + q.v.d - q.t + campo.custo[q.v.no];
     if (c < melhor) { melhor = c; inicio = q; }
   }
@@ -164,8 +165,8 @@ export function ateAPorta(rota, { x, z }) {
 }
 
 // Quem anda na contramão recebe o rumo certo da rua; os outros, null.
-export function rumoCerto(nos, x, z, h) {
-  const [q] = ruaEm(nos, x, z);
+export function rumoCerto(nos, x, z, h, sobe) {
+  const [q] = ruaEm(nos, x, z, false, sobe);
   return q && q.v.rua.m && q.d < q.v.rua.l / 2 + 1 && q.ux * Math.sin(h) + q.uz * Math.cos(h) < -0.5 ? Math.atan2(q.ux, q.uz) : null;
 }
 

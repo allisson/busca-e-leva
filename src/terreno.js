@@ -1,6 +1,7 @@
 // Grade de ocupação do chão (células de 0,5 m): serve para colisão e para achar lote vazio.
 import { deCarro } from './rotas.js';
 import { criarRelevo } from './relevo.js';
+import { criarViadutos } from './viadutos.js';
 
 export const RUA = 1, AGUA = 2, VERDE = 4, SOLIDO = 8, CALCADA = 16, PATIO = 32;
 const CEL = 0.5;
@@ -20,8 +21,14 @@ export class Terreno {
     return i < 0 || j < 0 || i >= this.n || j >= this.n ? SOLIDO : this.cel[j * this.n + i];
   }
   // Ponte é rua por cima da água: dá para passar.
+  // Com viaduto, depende do nível: `y` é a altura em que o jogador está, e `sobe`, quanto isso fica acima do chão. Em cima, a borda da pista é a barreira; embaixo, a rampa baixa.
   barrado(x, z) {
     const v = this.em(x, z);
+    if (this.viadutos?.trechos.length) {
+      const p = this.viadutos.piso(x, z, this.y);
+      if (this.sobe > 0.5 ? !p.sobe && this.y - p.y > 0.6 : p.teto < 3) return true;
+      if (p.sobe > 0.5) return false;
+    }
     return (v & SOLIDO) !== 0 || (v & (AGUA | RUA)) === AGUA;
   }
   poligono(p, bit) {
@@ -64,6 +71,7 @@ export function livre(terreno, x, z, raio) {
 export function criarTerreno(mapa, raio, planos) {
   const t = new Terreno(raio);
   t.relevo = criarRelevo(mapa, planos);
+  t.viadutos = criarViadutos(mapa.ruas, t.relevo);
   t.chao = chaoAberto(mapa, raio);
   t.verde = mapa.foto?.verde;
   // Praia é a areia de cidade que tem mar; campo de areia longe da água não conta
@@ -74,7 +82,7 @@ export function criarTerreno(mapa, raio, planos) {
   for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) t.poligono(a, AGUA);
   for (const r of mapa.ruas) {
     if (deCarro(r) && !r.e) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
-    t.linha(r.p, r.l / 2, RUA);
+    t.linha(r.p, r.l / 2, RUA); // vale também embaixo do viaduto: ali não nasce casa, árvore nem poste
   }
   for (const p of prediosDe(mapa)) if (!(p.b > 2) && p.t !== 'roof') t.poligono(p.p, SOLIDO);
   for (const m of mapa.muros ?? []) t.linha(m.p, 0.4, SOLIDO);

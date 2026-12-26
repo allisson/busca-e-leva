@@ -26,4 +26,4 @@ O que as fotos mostram e o OpenStreetMap ainda não tem. Serve para uma pessoa c
 
 São amostras: um ou dois pontos por avenida, não a avenida inteira. A posição de cada árvore não dá para tirar de uma foto só. Nas avenidas Prefeito Severino Cabral e Marechal Floriano Peixoto, o canteiro foi seguido de ponta a ponta na imagem aérea da Bing, que o OpenStreetMap pode usar.
 
-O Viaduto Elpídio de Almeida aparece no jogo como rua no chão, porque a cidade ainda não tem altura. A pista elevada depende da sessão 9 do [roteiro](roadmap.md), e a torre com os cabos, da sessão 10.
+O Viaduto Elpídio de Almeida está no jogo com a pista elevada, a torre e os cabos. O lugar e as medidas da torre saíram desta foto, por estimativa.
