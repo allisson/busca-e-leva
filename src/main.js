@@ -6,8 +6,8 @@ import { CORES, PRECOS, comprar, gorjeta, lerProgresso, pagamento, velocidadeMax
 import { criarConversa } from './curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
-import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, raspar } from './veiculos.js';
-import { criarTerreno, preencherLotes, casasDoMapa, semMarco, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
+import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, raspar } from './veiculos.js';
+import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
@@ -72,14 +72,16 @@ async function jogar(id, cidade, app) {
   const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', medir); medir();
 
-  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
-  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.foto ? ', INPE' : ''}`;
+  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio, planosDosMarcos(marcos, projetar)), { relevo } = terreno, casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
+  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.relevo ? ', OpenLandMap' : ''}${mapa.foto ? ', INPE' : ''}`;
+  // Põe um objeto no chão, virado para `h`. Veículo deita na ladeira; gente fica em pé.
+  const pousarEm = (o, x, z, h, deita) => { const [a, b] = deita ? relevo.giro(x, z, h) : [0, 0]; o.position.set(x, relevo.em(x, z), z); o.rotation.set(a, h, b, 'YXZ'); };
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {
     const c = criarCarro(sorte, toque ? 22 : 45).addLevel(vazio.clone(), toque ? 110 : 190);
     c.traverse(o => { if (o.geometry) o.geometry.deFora = true; }); // a forma é a mesma dos carros do trânsito: não some com a quadra
-    c.position.set(v.x, 0, v.z); c.rotation.y = v.h;
+    pousarEm(c, v.x, v.z, v.h, true);
     c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
     return c;
   };
@@ -116,7 +118,7 @@ async function jogar(id, cidade, app) {
   for (const a of andantes) cena.add(a.objeto);
   for (const a of pessoas) nascer(a);
 
-  function mostrar(a, t) { a.objeto.position.set(a.x, 0, a.z); a.objeto.rotation.y = a.h; a.objeto.userData.animar(t, a.v); }
+  function mostrar(a, t) { pousarEm(a.objeto, a.x, a.z, a.h, !a.pe); a.objeto.userData.animar(t, a.v); }
   let cabem = transito.lotacao(eu);
   function dirigir(dt, t) {
     if (quadros % 60 === 0) cabem = transito.lotacao(eu); // avenida enche, rua de bairro fica calma
@@ -148,7 +150,7 @@ async function jogar(id, cidade, app) {
   }
 
   const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
-  const contatos = criarContatos(andantes.length + 4 + MAX_VAGAS);
+  const contatos = criarContatos(andantes.length + 4 + MAX_VAGAS, relevo);
   cena.add(contatos);
   const pousar = () => contatos.userData.pousar([
     { x: eu.x, z: eu.z, h: eu.h, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
@@ -177,13 +179,13 @@ async function jogar(id, cidade, app) {
     barraca.visible = !corrida && etapa === 'buscar';
     // Quem já foi atendido continua na calçada até a próxima retirada
     if (etapa === 'buscar') { pedido.passeio = null; fila.forEach(f => { f.visible = false; }); }
-    barraca.position.set(lugar.x, 0, lugar.z); barraca.rotation.y = lugar.h;
+    pousarEm(barraca, lugar.x, lugar.z, lugar.h);
     // Na Entrega o Cliente espera no destino; na Corrida o Passageiro espera na origem
     if (corrida === (etapa === 'buscar')) (corrida ? todas : [t]).forEach((leva, i) => {
       const f = boneco(leva), ao = d => ({ x: lugar.x + Math.cos(lugar.h) * d, z: lugar.z - Math.sin(lugar.h) * d, h: 0 }), p = ao(i && ([0.9, -0.9].find(d => cabe(terreno, PESSOA, ao(d))) ?? 0.9)); // dois esperam lado a lado
-      f.visible = true; f.position.set(p.x, 0, p.z); f.rotation.y = lugar.h;
+      f.visible = true; pousarEm(f, p.x, p.z, lugar.h);
     });
-    feixe.position.set(lugar.x, 0, lugar.z); feixe.visible = true;
+    feixe.position.set(lugar.x, relevo.em(lugar.x, lugar.z), lugar.z); feixe.visible = true;
     feixe.userData.mostrar(corrida ? etapa === 'buscar' ? '🙋' : '📍' : etapa === 'buscar' ? pedido.comida.emoji : '🏠');
     cartao();
   }
@@ -216,7 +218,7 @@ async function jogar(id, cidade, app) {
   // O Passageiro vai da calçada até a porta do carro (1) ou da porta até a calçada (-1). O carro espera só o embarque.
   function passear(rumo) {
     const todas = levas(fone.trabalho), quem = (rumo > 0 ? todas : [todas[pedido.vez]]).map(boneco), porta = [V.lado, -V.lado].map(d => ({ x: eu.x + Math.cos(eu.h) * d, z: eu.z - Math.sin(eu.h) * d })).sort((a, b) => Math.hypot(a.x - pedido.lugar.x, a.z - pedido.lugar.z) - Math.hypot(b.x - pedido.lugar.x, b.z - pedido.lugar.z))[0];
-    if (rumo < 0) { quem[0].position.set(porta.x, 0, porta.z); quem[0].visible = true; }
+    if (rumo < 0) { pousarEm(quem[0], porta.x, porta.z, quem[0].rotation.y); quem[0].visible = true; }
     const { x, z } = rumo > 0 ? porta : pedido.lugar;
     pedido.passeio = { quem, x, z, v: Math.max(1.8, ...quem.map(p => Math.hypot(x - p.position.x, z - p.position.z) / 2.5)), espera: rumo > 0 };
   }
@@ -226,7 +228,7 @@ async function jogar(id, cidade, app) {
       let andando = false;
       for (const p of c.quem) {
         const dx = c.x - p.position.x, dz = c.z - p.position.z, d = Math.hypot(dx, dz), k = d > c.v * dt ? c.v * dt / d : 1; // quem chegou à porta espera o outro
-        p.position.x += dx * k; p.position.z += dz * k;
+        p.position.x += dx * k; p.position.z += dz * k; p.position.y = relevo.em(p.position.x, p.position.z);
         if (d > 0.05) p.rotation.y = Math.atan2(dx, dz);
         if (k < 1) andando = true;
       }
@@ -401,19 +403,18 @@ async function jogar(id, cidade, app) {
       a.v = 0; // o carro para na hora, e ninguém se machuca
       if (susto <= 0) { susto = 2.5; som.buzina(); avisar('Opa! 😅', 'Olhe antes de atravessar', 1300); }
     }
-    jogador.position.set(eu.x, 0, eu.z); jogador.rotation.y = eu.h;
+    pousarEm(jogador, eu.x, eu.z, eu.h);
     jogador.userData.animar(relogio, eu.v);
     // O veículo desliza até a beira da rua, e a moto fica apoiada no pé
     const o = modelo.objeto, k = Math.min(1, dt * 9);
-    o.position.x += (veiculo.x - o.position.x) * k; o.position.z += (veiculo.z - o.position.z) * k;
-    o.rotation.y += Math.atan2(Math.sin(veiculo.h - o.rotation.y), Math.cos(veiculo.h - o.rotation.y)) * k;
+    pousarEm(o, o.position.x + (veiculo.x - o.position.x) * k, o.position.z + (veiculo.z - o.position.z) * k, o.rotation.y + Math.atan2(Math.sin(veiculo.h - o.rotation.y), Math.cos(veiculo.h - o.rotation.y)) * k, true);
     modelo.casco.rotation.z += (V.apoio - modelo.casco.rotation.z) * k;
   }
   function pilotar(dt) {
-    const ch = terreno.em(eu.x, eu.z), max = ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9, acelera = tecla.cima ? 1 : 0;
+    const ch = terreno.em(eu.x, eu.z), sobe = -Math.tan(relevo.giro(eu.x, eu.z, eu.h)[0]), max = (ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9) * naSubida(sobe), acelera = tecla.cima ? 1 : 0;
     if (pedido.passeio?.espera) eu.v = 0; // o passageiro está entrando
     else if (tecla.baixo) eu.v = Math.max(-3.5, eu.v - (eu.v > 0 ? 20 : 6) * dt);
-    else if (acelera && eu.v < max) eu.v = Math.min(max, eu.v + (eu.v < 0 ? 20 : V.acelera) * dt);
+    else if (acelera && eu.v < max) eu.v = Math.min(max, eu.v + (eu.v < 0 ? 20 : V.acelera * naSubida(sobe)) * dt);
     else eu.v -= Math.sign(eu.v) * Math.min(Math.abs(eu.v), (eu.v > max ? 12 : 4) * dt);
     const vira = (tecla.esq ? 1 : 0) - (tecla.dir ? 1 : 0);
     eu.giro += (vira - eu.giro) * Math.min(1, dt * 7);
@@ -438,7 +439,7 @@ async function jogar(id, cidade, app) {
       eu.v *= 0.4;
       if (susto <= 0) { susto = 2.5; som.buzina(); avisar('Opa! 😅', 'Cuidado com os carros', 1300); }
     }
-    modelo.objeto.position.set(eu.x, 0, eu.z); modelo.objeto.rotation.y = eu.h;
+    pousarEm(modelo.objeto, eu.x, eu.z, eu.h, true);
     modelo.casco.rotation.z = -eu.giro * Math.min(1, Math.abs(eu.v) / 10) * V.inclina;
     for (const r of modelo.rodas) r.rotation.x += eu.v * dt / 0.34;
     som.motor(1 + Math.abs(eu.v));
@@ -456,21 +457,21 @@ async function jogar(id, cidade, app) {
     if (c.alto) filmarDeCima(c, dt); else filmarDaRua(corte ? 0 : dt);
     corte = false;
     const passo = 170 / sol.shadow.mapSize.x * 8, s = c.alto ? 0 : 40; // anda em degraus para a sombra não tremer
-    sol.target.position.set(Math.round((eu.x + Math.sin(hCam) * s) / passo) * passo, 0, Math.round((eu.z + Math.cos(hCam) * s) / passo) * passo);
+    sol.target.position.set(Math.round((eu.x + Math.sin(hCam) * s) / passo) * passo, relevo.em(eu.x, eu.z), Math.round((eu.z + Math.cos(hCam) * s) / passo) * passo);
     sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
   }
   function filmarDeCima(c, dt) {
     const sx = Math.sin(hCam), sz = Math.cos(hCam), adiante = c.frente * Math.max(0, eu.v) / 15;
     const zoom = (camera.aspect < 1 ? c.emPe : 1) * (eu.pe ? 0.55 : V.camera.zoom) * (1 + Math.abs(eu.v) / 15 * 0.18); // corre mais, vê mais longe
-    olho.set(eu.x + Math.sin(eu.h) * adiante, 0, eu.z + Math.cos(eu.h) * adiante);
+    olho.set(eu.x + Math.sin(eu.h) * adiante, relevo.em(eu.x, eu.z), eu.z + Math.cos(eu.h) * adiante);
     const baixo = (camera.aspect < 1 ? 7 : 4) * (eu.pe ? 0.55 : 1); // moto abaixo do meio da tela: em pé, mais, para ver o semáforo a tempo
-    if (c.atras) olho.set(olho.x + sx * baixo, 0, olho.z + sz * baixo);
+    if (c.atras) olho.set(olho.x + sx * baixo, olho.y, olho.z + sz * baixo);
     mira.lerp(olho, corte ? 1 : Math.min(1, dt * 6));
     altura += (zoom - altura) * (corte ? 1 : Math.min(1, dt * 2));
-    camera.position.set(mira.x - sx * c.atras * altura, c.alto * altura, mira.z - sz * c.atras * altura);
+    camera.position.set(mira.x - sx * c.atras * altura, mira.y + c.alto * altura, mira.z - sz * c.atras * altura);
     camera.up.set(sx, 0, sz); camera.lookAt(mira);
     camera.fov = c.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    MOTO_VISTA.value.set(eu.x, 0.8, eu.z).applyMatrix4(camera.matrixWorldInverse);
+    MOTO_VISTA.value.set(eu.x, relevo.em(eu.x, eu.z) + 0.8, eu.z).applyMatrix4(camera.matrixWorldInverse);
   }
   let altura = 1;
   function filmarDaRua(dt) {
@@ -479,13 +480,14 @@ async function jogar(id, cidade, app) {
     let d = 2;
     const max = eu.pe ? 4.2 : V.camera.longe;
     while (d < max && !(terreno.em(eu.x - sx * (d + 0.6), eu.z - sz * (d + 0.6)) & 8)) d += 0.3; // não entra em parede
-    olho.set(eu.x - sx * d, (eu.pe ? 2.5 : V.camera.alto) + (max - d) * 0.25, eu.z - sz * d);
+    const x = eu.x - sx * d, z = eu.z - sz * d, acima = (eu.pe ? 2.5 : V.camera.alto) + (max - d) * 0.25;
+    olho.set(x, Math.max(relevo.em(eu.x, eu.z) + acima * 0.6, relevo.em(x, z) + acima), z); // atrás da crista, sobe o bastante para ver o veículo
     camera.position.lerp(olho, dt ? Math.min(1, dt * 9) : 1);
-    camera.lookAt(mira.set(eu.x + sx * 5, 1.5, eu.z + sz * 5));
+    camera.lookAt(mira.set(eu.x + sx * 5, relevo.em(eu.x + sx * 5, eu.z + sz * 5) + 1.5, eu.z + sz * 5));
     camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   }
 
-  const mini = criarMiniMapa(mapa, casas, raio, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
+  const mini = criarMiniMapa(mapa, casas, raio, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), r4 = new T.Euler(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
   function guiar(t) {
     if (!pedido.ativo) return;
     // A pé e longe do lugar, o próximo passo é voltar para o veículo. Corrida só se faz no carro.
@@ -503,7 +505,7 @@ async function jogar(id, cidade, app) {
     let resto = (eu.pe ? 0.8 : 3) + (total + t * (eu.pe ? 2 : 5)) % vao; // contado do destino: as setas não andam junto com a moto
     for (let i = 1; i < rota.length && n < 14; i++) {
       const [ax, az] = rota[i - 1], [bx, bz] = rota[i], l = Math.hypot(bx - ax, bz - az);
-      for (; resto < l && n < 14; resto += vao) if (resto >= 0) setas.setMatrixAt(n++, m4.compose(new T.Vector3(ax + (bx - ax) * resto / l, 0, az + (bz - az) * resto / l), q4.setFromAxisAngle(T.Object3D.DEFAULT_UP, Math.atan2(bx - ax, bz - az)), eu.pe ? MEIO : UM));
+      for (; resto < l && n < 14; resto += vao) if (resto >= 0) { const x = ax + (bx - ax) * resto / l, z = az + (bz - az) * resto / l, h = Math.atan2(bx - ax, bz - az), [a, b] = relevo.giro(x, z, h); setas.setMatrixAt(n++, m4.compose(new T.Vector3(x, relevo.em(x, z), z), q4.setFromEuler(r4.set(a, h, b, 'YXZ')), eu.pe ? MEIO : UM)); }
       resto -= l;
     }
     setas.count = n; setas.instanceMatrix.needsUpdate = true;

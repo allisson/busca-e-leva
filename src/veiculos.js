@@ -8,6 +8,9 @@ export const VEICULOS = {
   carro: { icone: '🚗', nome: 'o carro', parado: 'o carro parado', max: 17, acelera: 7, vira: 2, pontos: [-1.2, 0, 1.2], raio: 0.9, lado: 1.4, perto: 3.2, larg: 2.5, comp: 5, sobra: 1.2, inclina: -0.05, apoio: 0, camera: { longe: 7.8, alto: 3.3, zoom: 1.12 } },
 };
 
+// Na subida o veículo perde um pouco de força, até um quarto dela, e nunca para. `rampa`: metros que o chão sobe por metro andado.
+export const naSubida = rampa => 1 - Math.min(0.25, Math.max(0, rampa) * 2);
+
 export const PESSOA = { pontos: [0], raio: 0.35 }; // o jogador a pé, para a mesma conta de colisão
 
 export const corpo = (V, { x, z, h }) => V.pontos.map(d => ({ x: x + Math.sin(h) * d, z: z + Math.cos(h) * d }));

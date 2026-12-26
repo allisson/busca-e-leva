@@ -1,5 +1,6 @@
 // Grade de ocupação do chão (células de 0,5 m): serve para colisão e para achar lote vazio.
 import { deCarro } from './rotas.js';
+import { criarRelevo } from './relevo.js';
 
 export const RUA = 1, AGUA = 2, VERDE = 4, SOLIDO = 8, CALCADA = 16, PATIO = 32;
 const CEL = 0.5;
@@ -60,8 +61,9 @@ export function livre(terreno, x, z, raio) {
   return true;
 }
 
-export function criarTerreno(mapa, raio) {
+export function criarTerreno(mapa, raio, planos) {
   const t = new Terreno(raio);
+  t.relevo = criarRelevo(mapa, planos);
   t.chao = chaoAberto(mapa, raio);
   t.verde = mapa.foto?.verde;
   // Praia é a areia de cidade que tem mar; campo de areia longe da água não conta
@@ -205,6 +207,13 @@ export function casasDoMapa(mapa, terreno) {
 
 // Construção sem id não tem como entrar em `substitui` pelo número: o marco aponta um lugar [lat, lon] dentro dela.
 export const semMarco = (casas, marcos, projetar) => casas.filter(c => !marcos.some(m => m.substitui?.some(s => Array.isArray(s) && dentro(c.p, ...projetar(s)))));
+
+// Contorno do chão que cada marco grande ocupa: um só por marco, para as partes dele ficarem no mesmo nível.
+export const planosDosMarcos = (marcos, projetar) => marcos.flatMap(m => {
+  if (!Array.isArray(m.solido)) return [];
+  const [x, z] = projetar(m.em), eixo = k => m.solido.flatMap(c => c.filter((_, i) => i % 2 === k)), xs = eixo(0), zs = eixo(1), [a, b, c, d] = [Math.min(...xs) + x, Math.min(...zs) + z, Math.max(...xs) + x, Math.max(...zs) + z];
+  return Math.max(c - a, d - b) < 15 ? [] : [[a, b, c, b, c, d, a, d]];
+});
 
 function vago(terreno, canto, s, frente, fundo) {
   const na = Math.ceil(frente / 0.4), nd = Math.ceil(fundo / 0.4); // passo menor que a célula, incluindo as bordas
