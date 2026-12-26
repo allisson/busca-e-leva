@@ -13,7 +13,7 @@ class SemCacheVelho(SimpleHTTPRequestHandler):
 
 
 porta = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-print(f"Trampos em http://localhost:{porta}", flush=True)
+print(f"Busca e Leva em http://localhost:{porta}", flush=True)
 try:
     ThreadingHTTPServer(("", porta), SemCacheVelho).serve_forever()
 except KeyboardInterrupt:

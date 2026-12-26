@@ -30,7 +30,7 @@ async function baixar() {
     try {
       const r = await fetch(servidores[i % 2], {
         method: 'POST', body: new URLSearchParams({ data: consulta }),
-        headers: { 'User-Agent': 'trampos-gerador/1.0' }, signal: AbortSignal.timeout(70000),
+        headers: { 'User-Agent': 'busca-e-leva-gerador/1.0' }, signal: AbortSignal.timeout(70000),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
