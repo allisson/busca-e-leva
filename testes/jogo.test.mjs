@@ -10,6 +10,7 @@ import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, vel
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
+import { sorteDaCasa } from '../ferramentas/overture.mjs';
 import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
 import { Terreno, canteiros, pisoDaBeira, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, PATIO, semMarco } from '../src/terreno.js';
@@ -483,4 +484,11 @@ test('entre a ciclovia, o calçadão e o açude é tudo piso, e longe da água n
 test('o marco toma o lugar da casa que contém o ponto dele, e só dela', () => {
   const casa = x => ({ p: [x, 0, x + 4, 0, x + 4, 4, x, 4] }), casas = [casa(0), casa(10)];
   assert.deepEqual(semMarco(casas, [{ substitui: [123, [12, 2]] }, {}], p => p), [casas[0]]);
+});
+
+test('cada casa sorteia pelo próprio lugar, e a cidade fica na proporção pedida', () => {
+  assert.equal(sorteDaCasa(12.3, -45.6)(), sorteDaCasa(12.3, -45.6)(), 'o mesmo lugar dá sempre a mesma casa');
+  let altas = 0, lojas = 0;
+  for (let x = 0; x < 100; x++) for (let z = 0; z < 100; z++) { const s = sorteDaCasa(x * 8 - 400, z * 11 - 550); altas += s() < 0.22; lojas += s() < 0.75; }
+  assert.ok(Math.abs(altas / 10000 - 0.22) < 0.02 && Math.abs(lojas / 10000 - 0.75) < 0.02, `${altas} casas de dois andares e ${lojas} lojas em 10 mil`);
 });
