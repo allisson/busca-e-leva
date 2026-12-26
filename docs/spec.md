@@ -11,7 +11,7 @@ Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio
 - **Público:** crianças de 6 a 10 anos.
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
 - **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
-- **Endereço previsto:** `buscaeleva.allisson.dev`, no Cloudflare Pages, que publica a `main` a cada merge.
+- **Endereço:** <https://buscaeleva.allisson.dev>, no Cloudflare Pages, que publica a `main` a cada merge. O arquivo `_headers` impede o Cloudflare de injetar o script de estatística dele na página.
 - **Primeira cidade:** Campina Grande (PB), num quadrado de 3 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas: o Centro e a Orla. As outras chegam por pull request.
 
 ### Princípios
@@ -263,7 +263,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | os sete aprovados; falta alguém da cidade conferir |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
-| Publicação | a fazer |
+| Publicação | no ar desde 2026-12-26 |
 
 ## 8. Fora do escopo
 
