@@ -120,7 +120,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   };
 
   // ---- Chão: camadas pintadas em ordem, sem disputar profundidade ----
-  const matsChao = new Map();
+  const matsChao = new Map(), fundo = new T.MeshBasicMaterial({ colorWrite: false }), RUAS = -48;
   const chaoNovo = () => {
   const chao = new Map();
   const camada = (ordem, mat, escala, tom = '#ffffff', max = 12) => {
@@ -158,6 +158,8 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
       const o = new T.Mesh(m.geometria(), matsChao.get(ordem));
       o.renderOrder = ordem; o.receiveShadow = true;
       grupo.add(o);
+      // Depois da rua pintada, a cópia invisível dela, bem rente: esconde as rodas de quem já passou da crista e o pé da mureta, que desce abaixo do chão
+      if (ordem === RUAS) { const f = new T.Mesh(o.geometry, fundo); f.position.y = -0.1; f.renderOrder = -38; grupo.add(f); }
       yield;
     }
   };
@@ -167,7 +169,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   const piso = fixo.camada(-60, 'piso', 9, '#ffffff', 60);
   // O chão pintado não guarda profundidade. Quem esconde o que está atrás do morro é esta cópia invisível dele, um pouco mais baixa.
   // Entre dois pontos dela a reta corta o vale por cima da rua: ali ela desce também essa diferença.
-  const fundo = new T.MeshBasicMaterial({ colorWrite: false }), N = 200, L = 2 * G / N, meios = Array.from({ length: 2 * N + 3 }, (_, i) => Array.from({ length: 2 * N + 3 }, (_, j) => relevo.em((i - 1) * L / 2 - G, (j - 1) * L / 2 - G)));
+  const N = 200, L = 2 * G / N, meios = Array.from({ length: 2 * N + 3 }, (_, i) => Array.from({ length: 2 * N + 3 }, (_, j) => relevo.em((i - 1) * L / 2 - G, (j - 1) * L / 2 - G)));
   const fundoEm = (i, j) => {
     const h = (a, b) => meios[2 * i + 1 + a]?.[2 * j + 1 + b], aqui = h(0, 0); let sobra = 0;
     for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) for (const k of [1, -1]) sobra = Math.max(sobra, (aqui + (h(2 * a * k, 2 * b * k) ?? aqui)) / 2 - (h(a * k, b * k) ?? aqui));
@@ -197,7 +199,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   for (const _ of fixo.pousarEm(cena));
   const matMarcas = new T.MeshLambertMaterial({ map: texturaMarcas(), vertexColors: true, transparent: true, depthWrite: false });
   const calcar = function* ({ camada }, ruas) {
-    const calcada = camada(-48, 'calcada', 4), tatil = camada(-47.5, 'tatil', 0.4), meioFio = camada(-47, 'tinta', 1, '#aaa598'), pedra = camada(-46.5, 'meioFio', 2), trilha = camada(-46, 'calcada', 4, '#f0dcc8'), sarjeta = camada(-45.5, 'tinta', 1, '#7f7c75'), asfalto = camada(-45, 'asfalto', 11);
+    const calcada = camada(RUAS, 'calcada', 4), tatil = camada(-47.5, 'tatil', 0.4), meioFio = camada(-47, 'tinta', 1, '#aaa598'), pedra = camada(-46.5, 'meioFio', 2), trilha = camada(-46, 'calcada', 4, '#f0dcc8'), sarjeta = camada(-45.5, 'tinta', 1, '#7f7c75'), asfalto = camada(-45, 'asfalto', 11);
     // O asfalto vem por cima: no cruzamento, a avenida passa inteira e o calçamento para na boca da rua
     const pisos = { terra: camada(-45.3, 'piso', 9, '#f5d3b0'), pedra: camada(-45.2, 'pedra', 4), bloco: camada(-45.1, 'bloco', 3) }, passeios = { terra: camada(-45.9, 'piso', 9, '#f5d3b0'), pedra: camada(-45.8, 'pedra', 4), bloco: camada(-45.7, 'bloco', 3) };
     const ciclovia = camada(-45.6, 'tinta', 1, '#a5564b'), tracejado = camada(-45.55, 'tinta', 1, '#d9a93a'), calcadao = camada(-45.68, 'calcada', 4, '#d5d1c8'), listra = camada(-45.66, 'calcada', 4, '#8b8782');

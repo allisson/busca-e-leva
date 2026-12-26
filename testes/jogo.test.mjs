@@ -535,6 +535,18 @@ test('o viaduto passa por cima da outra rua e chega ao chão nas pontas', () => 
   assert.equal(criarViadutos(curto, criarRelevo({ agua: [] })).altas.size, 0);
 });
 
+test('ao lado da rampa, carro e pedestre não entram na parede dela', () => {
+  const mapa = comViaduto();
+  mapa.ruas.push({ c: 'primary', n: 'Marginal', l: 7, m: 1, p: [-300, 0, -90, 3, 90, 3, 300, 0] }); // corre colada: a rampa entra 4,5 m nela, até a faixa dos carros
+  const v = criarViadutos(mapa.ruas, criarRelevo({ agua: [] })), malha = criarMalha(mapa.ruas);
+  v.marcar(malha);
+  const naMarginal = (de, ate) => malha.filter(n => n.x >= de && n.x <= ate).flatMap(n => n.viz).filter(q => q.rua.n === 'Marginal' && q.livre && malha[q.no].x <= ate), marginal = naMarginal(-90, -50);
+  assert.equal(marginal.length, 2);
+  for (const q of marginal) { assert.ok(!q.aPe, 'a calçada do lado da rampa fica sem gente'); for (const o of q.mao) assert.ok(3 + o - 1 > 4 && o <= 3.5, `faixa a ${o} m do eixo`); }
+  assert.ok(naMarginal(-10, 10).every(q => q.aPe && q.mao[0] === 1.75), 'debaixo da parte alta, tudo volta ao normal');
+  assert.ok(v.porCima(mapa.ruas[0]) && v.porCima(mapa.ruas[1]) && !v.porCima(mapa.ruas[3]), 'a rua que sobe para a ponte também anda por cima');
+});
+
 test('no viaduto a borda segura, embaixo se passa, e a rota não troca de nível', () => {
   const mapa = comViaduto(), t = criarTerreno(mapa, 320), malha = criarMalha(mapa.ruas);
   t.viadutos.marcar(malha);

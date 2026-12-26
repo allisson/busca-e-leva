@@ -1,5 +1,5 @@
 // Pistas elevadas: que altura tem cada ponto delas e em que nível está quem passa por cima ou por baixo. Sem tela.
-import { deCarro } from './rotas.js';
+import { deCarro, pistas } from './rotas.js';
 
 const VAO = 5.2, MINIMO = 4.2; // metros livres sobre a rua de baixo: o que se quer e o menos que serve
 const RAMPA = 0.06, LIMITE = 0.12; // subida que se quer e a maior que serve, em metros por metro
@@ -12,6 +12,7 @@ const chave = ([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`;
 export function criarViadutos(ruas, relevo) {
   const carro = ruas.filter(deCarro), usos = new Map();
   for (const r of carro) for (const q of pares(r.p)) usos.set(chave(q), [...usos.get(chave(q)) ?? [], r]);
+  const rampas = new Set(); // as ruas que continuam a ponte e já sobem para ela
   const pontas = r => { const v = pares(r.p); return [v[0], v.at(-1)]; }, visto = new Set(), prontos = [], naoCabem = new Set();
   for (const r of carro) if (r.k && !visto.has(r)) {
     const grupo = [r]; visto.add(r);
@@ -22,27 +23,47 @@ export function criarViadutos(ruas, relevo) {
     if (feito) prontos.push({ grupo, feito }); else for (const g of grupo) naoCabem.add(g.n);
   }
   // As duas pistas da mesma avenida sobem juntas ou nenhuma sobe
-  const sobem = prontos.filter(({ grupo }) => !grupo.some(g => g.n && naoCabem.has(g.n))), trechos = sobem.flatMap(v => v.feito), altas = new Set(sobem.flatMap(v => v.grupo));
+  const sobem = prontos.filter(({ grupo }) => !grupo.some(g => g.n && naoCabem.has(g.n))), trechos = sobem.flatMap(v => v.feito.trechos), altas = new Set(sobem.flatMap(v => v.grupo));
+  for (const { feito } of sobem) for (const r of feito.rampas) rampas.add(r);
   // Procura rápida: em cada quadrado de 20 m, os trechos que passam por ele
   const LADO = 20, grade = new Map();
   for (const t of trechos) for (let i = Math.floor((Math.min(t.a[0], t.b[0]) - t.meia) / LADO); i <= (Math.max(t.a[0], t.b[0]) + t.meia) / LADO; i++) for (let j = Math.floor((Math.min(t.a[1], t.b[1]) - t.meia) / LADO); j <= (Math.max(t.a[1], t.b[1]) + t.meia) / LADO; j++) { const k = `${i},${j}`; if (!grade.has(k)) grade.set(k, []); grade.get(k).push(t); }
   // A pista que passa por este ponto: a altura dela e para onde sobe, ou null
-  const pista = (x, z) => {
+  const pista = (x, z, folga = 0) => {
     let melhor = null;
     for (const t of grade.get(`${Math.floor(x / LADO)},${Math.floor(z / LADO)}`) ?? []) {
       const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], l = Math.hypot(dx, dz), s = Math.max(0, Math.min(1, ((x - t.a[0]) * dx + (z - t.a[1]) * dz) / l ** 2)), d = Math.hypot(t.a[0] + dx * s - x, t.a[1] + dz * s - z);
-      if (d <= t.meia && !(melhor?.d <= d)) melhor = { d, h: t.ha + (t.hb - t.ha) * s, rampa: [dx * (t.hb - t.ha) / l ** 2, dz * (t.hb - t.ha) / l ** 2] };
+      if (d <= t.meia + folga && !(melhor?.d <= d)) melhor = { d, h: t.ha + (t.hb - t.ha) * s, rampa: [dx * (t.hb - t.ha) / l ** 2, dz * (t.hb - t.ha) / l ** 2] };
     }
     return melhor;
   };
   // Onde pisa quem estava na altura `y`: na pista ou no chão debaixo dela. Sem `y`, no chão, a menos que a pista já esteja quase nele.
-  const piso = (x, z, y) => {
-    const g = relevo.em(x, z), p = trechos.length ? pista(x, z) : null;
+  // `folga`: quem vem de uma rua mais larga ainda está na pista um pouco além da borda dela.
+  const piso = (x, z, y, folga) => {
+    const g = relevo.em(x, z), p = trechos.length ? pista(x, z, folga) : null;
     return p && (p.h - g < 0.5 || y !== undefined && Math.abs(p.h - y) < Math.abs(g - y)) ? { y: p.h, rampa: p.rampa, sobe: p.h - g } : { y: g, rampa: relevo.rampa(x, z), sobe: 0, teto: p ? p.h - g : Infinity };
   };
-  // Marca na malha quanto cada ligação está acima do chão
-  const marcar = nos => { for (const n of nos) for (const v of n.viz) { const b = nos[v.no]; v.sobe = altas.has(v.rua) ? piso((n.x + b.x) / 2, (n.z + b.z) / 2, 1e4).sobe : 0; } };
-  return { trechos, altas, pista, piso, marcar };
+  // O trânsito desta rua anda por cima? Fora do trecho em subida ela está no chão, e `piso` devolve o chão.
+  const porCima = rua => altas.has(rua) || rampas.has(rua);
+  // Marca na malha quanto cada ligação está acima do chão e, embaixo, por onde os carros e os pedestres (`aPe`) passam sem entrar na parede da rampa
+  const marcar = nos => { for (const n of nos) for (const v of n.viz) { const b = nos[v.no]; v.sobe = porCima(v.rua) ? piso((n.x + b.x) / 2, (n.z + b.z) / 2, 1e4).sobe : 0; if (trechos.length && v.livre && !porCima(v.rua)) v.mao = desviar(n, b, v); v.aPe = !v.sobe && (!trechos.length || [-1, 1].every(s => !batidas(n, b, v, s * (v.rua.l / 2 + 1.2)))); } };
+  const CARRO = 1.1, PASSA = 2.2; // meia largura do carro com folga, e a altura em que ele cabe debaixo da pista
+  const parede = (x, z) => { const p = pista(x, z), h = p ? p.h - relevo.em(x, z) : 0; return h > 0.3 && h < PASSA; };
+  // Distância do eixo a cada faixa. A que entra na rampa vai para o lado mais próximo em que o carro cabe, dentro da rua.
+  const batidas = (a, b, { d }, o) => { // quantos pontos do caminho, a `o` metros do eixo, caem na parede
+    const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, n = Math.ceil(d / 3); let s = 0;
+    for (let k = 0; k <= n; k++) for (const e of [-CARRO, 0, CARRO]) s += parede(a.x + ux * d * k / n - uz * (o + e), a.z + uz * d * k / n + ux * (o + e));
+    return s;
+  };
+  function desviar(a, b, v) {
+    const { rua } = v;
+    return pistas(rua).mao.map(o => {
+      let melhor = o, menos = batidas(a, b, v, o);
+      for (let k = 1; menos && k * 0.2 < rua.l; k++) for (const q of [o + k * 0.2, o - k * 0.2]) if (Math.abs(q) <= rua.l / 2 - 0.6 && (rua.m || q > 0)) { const s = batidas(a, b, v, q); if (s < menos) { menos = s; melhor = q; } }
+      return melhor;
+    });
+  }
+  return { trechos, altas, porCima, pista, piso, marcar };
 }
 
 // Onde a rua `g` passa por cima de outra: [x, z]. Encontrar a outra na ponta é esquina, não cruzamento.
@@ -59,7 +80,7 @@ function cruzamentos(g, outras) {
 
 // Altura de cada ponto do viaduto: sobe o bastante para passar, e chega ao chão nas pontas. Devolve null se a rampa não couber.
 function perfil(grupo, cruza, usos, relevo) {
-  const nos = new Map(), arestas = [];
+  const nos = new Map(), arestas = [], rampas = [];
   const no = q => { const k = chave(q); if (!nos.has(k)) nos.set(k, { q, g: relevo.em(...q), viz: [] }); return nos.get(k); };
   const ligar = (v, meia, ponte) => { for (let i = 1; i < v.length; i++) { const [a, b] = [v[i - 1], v[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / PASSO)); for (let k = 0; k < n; k++) { const em = k => k === n ? b : k ? [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] : a, A = no(em(k)), B = no(em(k + 1)), d = l / n; if (A === B) continue; A.viz.push([B, d]); B.viz.push([A, d]); arestas.push([A, B, meia, ponte]); } } };
   for (const g of grupo) ligar(pares(g.p), g.l / 2, true);
@@ -72,7 +93,7 @@ function perfil(grupo, cruza, usos, relevo) {
     if (chave(v[0]) !== chave(q)) { no(q).chao = true; continue; }
     let i = 1, m = 0;
     for (; i < v.length; i++) { m += Math.hypot(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]); if (usos.get(chave(v[i])).length > 1 || m > 120) break; }
-    ligar(v.slice(0, i + 1), o.l / 2);
+    ligar(v.slice(0, i + 1), o.l / 2); rampas.push(o);
     no(v[Math.min(i, v.length - 1)]).chao = true;
   }
   const todos = [...nos.values()], embaixo = todos.flatMap(n => cruza.filter(c => Math.hypot(c.p[0] - n.q[0], c.p[1] - n.q[1]) < c.meia + 4).map(c => [n, relevo.em(...c.p)]));
@@ -83,5 +104,5 @@ function perfil(grupo, cruza, usos, relevo) {
   // Arredonda as quebras da rampa
   for (let k = 0; k < 12; k++) { const novo = todos.map(n => n.chao || n.viz.length < 2 ? n.h : Math.max(n.g, n.h / 2 + n.viz.reduce((s, [o]) => s + o.h, 0) / n.viz.length / 2)); todos.forEach((n, i) => { n.h = novo[i]; }); }
   if (embaixo.some(([n, g]) => n.h - g < MINIMO)) return null;
-  return arestas.map(([A, B, meia, ponte]) => ({ a: A.q, b: B.q, ha: A.h, hb: B.h, ga: A.g, gb: B.g, meia, ponte }));
+  return { rampas, trechos: arestas.map(([A, B, meia, ponte]) => ({ a: A.q, b: B.q, ha: A.h, hb: B.h, ga: A.g, gb: B.g, meia, ponte })) };
 }

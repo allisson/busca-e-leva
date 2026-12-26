@@ -76,7 +76,7 @@ async function jogar(id, cidade, app) {
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio, planosDosMarcos(marcos, projetar)), { relevo } = terreno, casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
   $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.relevo ? ', OpenLandMap' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Põe um objeto no chão, virado para `h`. Veículo deita na ladeira; gente fica em pé.
-  const pousarEm = (o, x, z, h, deita, y) => { const p = terreno.viadutos.piso(x, z, y), [a, b] = deita ? inclinar(p.rampa, h) : [0, 0]; o.position.set(x, p.y, z); o.rotation.set(a, h, b, 'YXZ'); return p; };
+  const pousarEm = (o, x, z, h, deita, y, folga) => { const p = terreno.viadutos.piso(x, z, y, folga), [a, b] = deita ? inclinar(p.rampa, h) : [0, 0]; o.position.set(x, p.y, z); o.rotation.set(a, h, b, 'YXZ'); return p; };
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {
@@ -107,7 +107,7 @@ async function jogar(id, cidade, app) {
   // Quem não achar lugar fica longe e tenta de novo a cada quadro, em vez de surgir no centro da cidade
   const nascer = a => {
     for (let i = 0; i < 40; i++) {
-      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz.find(v => !v.sobe), d = Math.hypot(n.x - eu.x, n.z - eu.z);
+      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz.find(v => v.aPe), d = Math.hypot(n.x - eu.x, n.z - eu.z);
       if (!v || d < 15 || d > 170) continue;
       Object.assign(a, { de: no, para: v.no, via: v, x: n.x, z: n.z, h: Math.atan2(malha[v.no].x - n.x, malha[v.no].z - n.z), v: 0 });
       const o = beirada(a); a.x += o[0]; a.z += o[1];
@@ -121,7 +121,7 @@ async function jogar(id, cidade, app) {
   for (const a of pessoas) nascer(a);
 
   // O carro do trânsito está no nível da rua por onde ele vai
-  function mostrar(a, t) { a.y = pousarEm(a.objeto, a.x, a.z, a.h, !a.pe, a.pe || !terreno.viadutos.altas.has(a.vias?.[0].rua) ? undefined : 1e4).y; a.objeto.userData.animar(t, a.v); }
+  function mostrar(a, t) { a.y = pousarEm(a.objeto, a.x, a.z, a.h, !a.pe, a.pe || !terreno.viadutos.porCima(a.vias?.[0].rua) ? undefined : 1e4, 2).y; a.objeto.userData.animar(t, a.v); }
   let cabem = transito.lotacao(eu);
   function dirigir(dt, t) {
     if (quadros % 60 === 0) cabem = transito.lotacao(eu); // avenida enche, rua de bairro fica calma
@@ -138,7 +138,7 @@ async function jogar(id, cidade, app) {
     if (Math.hypot(a.x - eu.x, a.z - eu.z) > 200) nascer(a);
     const [ox, oz] = beirada(a), B = malha[a.para], dx = B.x + ox - a.x, dz = B.z + oz - a.z;
     if (Math.hypot(dx, dz) < 0.6) {
-      const saidas = B.viz.filter(v => v.no !== a.de && !v.sobe), via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz[0];
+      const saidas = B.viz.filter(v => v.no !== a.de && v.aPe), via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz[0];
       a.de = a.para; a.para = via.no; a.via = via;
       return;
     }

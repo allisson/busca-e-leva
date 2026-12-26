@@ -137,7 +137,7 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
     let de = a.vias.length > 1 ? a.vias.at(-2).no : a.de, m = a.vias.reduce((s, v) => s + v.d, 0);
     while (m < VISTA + a.vias[0].d) { const v = escolher(de, a.vias.at(-1)); if (!v) return; de = a.vias.at(-1).no; a.vias.push(v); m += v.d; }
   }
-  const faixa = (a, rua) => { const { mao } = pistas(rua); return mao[Math.floor(a.faixa * mao.length)]; };
+  const faixa = (a, { rua, mao = pistas(rua).mao }) => mao[Math.floor(a.faixa * mao.length)];
 
   function nascer(a, todos, eu) {
     a.fora = true; a.x = 1e6;
@@ -146,7 +146,7 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
       if (d < 70 || d > 330) continue;
       const l = n.viz.filter(v => v.livre), v = l[Math.floor(sorte() * l.length)];
       if (!v || sorte() * 16 > fluxo(v.rua)) continue;
-      const ux = (nos[v.no].x - n.x) / v.d, uz = (nos[v.no].z - n.z) / v.d, o = faixa(a, v.rua), x = n.x - uz * o, z = n.z + ux * o;
+      const ux = (nos[v.no].x - n.x) / v.d, uz = (nos[v.no].z - n.z) / v.d, o = faixa(a, v), x = n.x - uz * o, z = n.z + ux * o;
       if (todos.some(q => q !== a && Math.hypot(q.x - x, q.z - z) < 9)) continue;
       Object.assign(a, { fora: false, de: no, vias: [v], x, z, h: Math.atan2(ux, uz), v: velocidade(v.rua) * 0.6, espera: 0, aguarda: 0, ignora: 0, parado: 0, vai: null });
       planejar(a);
@@ -202,7 +202,7 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
       a.de = v.no; a.parado = 0;
       planejar(a);
     }
-    const via = a.vias[0], A = nos[a.de], B = nos[via.no], ux = (B.x - A.x) / via.d, uz = (B.z - A.z) / via.d, s = avanco(a), o = faixa(a, via.rua);
+    const via = a.vias[0], A = nos[a.de], B = nos[via.no], ux = (B.x - A.x) / via.d, uz = (B.z - A.z) / via.d, s = avanco(a), o = faixa(a, via);
     const mx = A.x + ux * (s + 5) - uz * o, mz = A.z + uz * (s + 5) + ux * o, alvo = Math.atan2(mx - a.x, mz - a.z), dif = Math.atan2(Math.sin(alvo - a.h), Math.cos(alvo - a.h));
     a.h += dif * Math.min(1, dt * 5);
 
