@@ -6,7 +6,7 @@ Quando uma decisão mudar, altere este arquivo no mesmo commit do código. Os n�
 
 ## 1. Visão
 
-Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. O jogador escolhe entre fazer entregas de comida, de moto, e fazer corridas com passageiros, de carro. Os trabalhos chegam pelo celular, e o dinheiro ganho melhora os veículos.
+Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. O jogador escolhe entre fazer entregas de comida, de moto, e fazer corridas com passageiros, de carro. Os trabalhos chegam pelo celular, e o dinheiro ganho melhora os veículos. Quem só quer rever a cidade que conhece escolhe o Passeio, sem trabalho nenhum.
 
 - **Público:** crianças de 6 a 10 anos.
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
@@ -36,6 +36,8 @@ Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio
 | **Gorjeta** | Dinheiro a mais que vem das Estrelas |
 | **Melhoria** | Mudança comprada para um Veículo: velocidade, espaço ou cor |
 | **Garagem** | Tela para melhorar o Veículo em uso |
+| **Passeio** | Andar pela Cidade sem nenhum Trabalho, por escolha do jogador no início |
+| **Alfinete** | Lugar que o jogador escolhe no mapa, durante o Passeio, para as setas o levarem até lá |
 | **Marco** | Lugar conhecido da Cidade, representado para ser reconhecido |
 | **Lote inventado** | Casa ou loja fictícia onde o mapa real não tem prédio |
 
@@ -45,7 +47,7 @@ O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY
 
 ### 3.1 Ciclo
 
-1. O jogador escolhe o tipo de Trabalho, Entregas ou Corridas, e a cidade.
+1. O jogador escolhe o tipo de Trabalho, Entregas ou Corridas, e a cidade. A terceira escolha é o Passeio, que não segue este ciclo (3.12).
 2. O Celular toca com uma Oferta desse tipo, e ele aceita ou vê outra (3.11).
 3. Setas no chão e o minimapa mostram o caminho até a retirada.
 4. **Na Entrega,** ele para, desce, vai a pé até a Lanchonete, pega o Pedido e volta ao Veículo. **Na Corrida,** ele para a até 9 m do Passageiro 🎚️, que embarca sozinho.
@@ -64,7 +66,7 @@ O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️, resp
 | Entrega | Moto | 15 m/s |
 | Corrida | Carro | 17 m/s |
 
-- O Trabalho escolhido na tela de início define o Veículo. Não há outra combinação.
+- O Trabalho escolhido na tela de início define o Veículo. Não há outra combinação. No Passeio, o jogador escolhe entre a moto e o carro.
 - A moto e o carro são do jogador desde o início. Nenhum Veículo é comprado.
 - Para trocar, um botão no Celular volta à tela de início. Isso cancela, sem custo, o Trabalho em andamento, e o progresso salvo continua.
 - Fora da rua todos andam mais devagar. Prédio e água barram a passagem, ponte não.
@@ -156,6 +158,7 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 - Salva a cada pagamento, a cada compra e a cada troca de câmera.
 - Dado ausente ou inválido vira o estado inicial: R$ 0, moto e carro sem Melhorias e câmera inclinada. Do formato antigo, sem `versao`, fica só a câmera.
 - Sem `localStorage`, o jogo funciona e só não guarda.
+- O Alfinete, o texto da busca e a escolha do Passeio nunca são salvos: a rua de casa da criança não fica gravada no aparelho.
 
 ### 3.9 Trânsito
 
@@ -188,6 +191,30 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 - Sem Trabalho aceito, o jogador passeia livre, e o Celular continua avisando que há Oferta.
 - Com um Trabalho em andamento, ele mostra o que falta fazer e não oferece outro.
 - É um desenho do jogo: não acessa a internet, o telefone de verdade nem a localização da criança.
+
+### 3.12 Passeio
+
+- É a terceira escolha da tela de início, ao lado de Entregas e Corridas. Depois dela, o jogador escolhe a moto ou o carro, com as Melhorias que já comprou.
+- O Celular não toca, e não há Oferta, Estrela, tempo nem Dinheiro a ganhar. O placar some. A Garagem continua aberta, e o jogador desce e anda a pé quando quiser.
+- Um botão na tela volta à tela de início, sem o Celular.
+- O jogador põe um **Alfinete** no mapa (3.13), um por vez, e as setas levam até ele na mão certa. Sem Alfinete não há setas.
+- O cartão mostra a distância que falta pelas ruas, não em linha reta.
+- A pé, as setas levam direto ao Alfinete, sem mandar voltar ao Veículo.
+- Ao chegar, aparece "Você chegou!" com o nome da rua ou do Marco, o Alfinete some e o Passeio continua.
+- Não há atalho para ir direto ao Alfinete: o caminho é o passeio.
+- As curiosidades ligadas a um lugar aparecem a até 90 m dele 🎚️, no Veículo ou a pé, num balão com 💡. Cada uma aparece uma vez por Passeio. As que não são de um lugar ficam só na Corrida.
+
+### 3.13 Mapa
+
+- Abre a qualquer momento, também com o Veículo andando, ao tocar no minimapa ou pela tecla P. Aberto, ele pausa o jogo. Fecha por um botão, pela tecla P ou pela Esc. Com um Alfinete posto, há também o botão Ir.
+- Ocupa a tela toda, com o norte no alto, e abre centrado no jogador.
+- Arrastar move. Pinça, roda do mouse e os botões + e − aproximam. No teclado, as setas movem, + e − aproximam, e Enter põe o Alfinete no centro.
+- De longe, mostra o nome dos Marcos e das avenidas. De perto, também o das outras ruas.
+- **Em Entregas e Corridas,** serve só para olhar, com o destino atual à vista. Não há busca nem Alfinete, para não haver dois destinos nas mesmas setas.
+- **No Passeio,** tocar num lugar põe o Alfinete, tocar em outro o muda, e tocar nele o tira. Tocar num Marco põe o Alfinete na rua em frente.
+- O Alfinete vai para o ponto mais próximo aonde se chega e de onde se sai na mão certa. Tocar na água ou fora do mapa não faz nada.
+- A busca, só no Passeio, acha ruas e Marcos pelo nome, sem ligar para acento e maiúscula, entende abreviações como "Dr.", e mostra sugestões. O mapa destaca a rua inteira, e o Alfinete cai no ponto dela mais perto do jogador.
+- O nome digitado não sai do aparelho.
 
 ## 4. Cidades
 
@@ -262,6 +289,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | os sete aprovados; falta alguém da cidade conferir |
+| Passeio e mapa | prontos, falta testar com criança |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | no ar desde 2026-12-26 |
 

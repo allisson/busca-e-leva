@@ -16,6 +16,16 @@ _Avoid_: Ponto turístico, landmark
 Uma casa ou loja fictícia que ocupa um espaço vazio à beira da rua, onde o mapa real não registra prédio.
 _Avoid_: Prédio falso, preenchimento
 
+## Passeio
+
+**Passeio**:
+Andar pela **Cidade** sem nenhum **Trabalho**, por escolha do jogador no início. Ninguém pede nem paga.
+_Avoid_: Modo livre, exploração, tour
+
+**Alfinete**:
+O lugar que o jogador escolhe no mapa durante o **Passeio** para as setas o levarem até lá. É um por vez.
+_Avoid_: Marca, marcador, destino
+
 ## Trabalho
 
 **Trabalho**:
@@ -69,7 +79,7 @@ O **Dinheiro** a mais que vem das **Estrelas**, além do pagamento pela distânc
 _Avoid_: Bônus, prêmio
 
 **Veículo**:
-A moto ou o carro do jogador, os dois dele desde o início. O **Trabalho** escolhido define qual ele usa.
+A moto ou o carro do jogador, os dois dele desde o início. O **Trabalho** escolhido define qual ele usa; no **Passeio**, o jogador escolhe.
 _Avoid_: Montaria, transporte
 
 **Melhoria**:

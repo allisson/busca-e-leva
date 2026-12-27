@@ -43,7 +43,8 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, as J, do je
 | JP2 | João Pessoa: telhados, terrenos e ruas | JP1 | ☐ |
 | JP3 | João Pessoa pelas fotos de rua | JP2 | ☐ |
 | JP4 | Visual: marcos de João Pessoa | JP1 | ☐ |
-| 8 | Teste com crianças e publicação | 6, 7, V2, V3, M2 | ☐ |
+| J4 | Passeio e mapa | J3, 7 | ☑ |
+| 8 | Teste com crianças e publicação | 6, 7, V2, V3, M2, J4 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
 | 10 | Marcos do Centro | M1 | ☐ |
 
@@ -262,6 +263,29 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [x] Passar pelo Museu dos Três Pandeiros numa corrida mostra a curiosidade dele.
 - [x] **Pronto quando:** uma pessoa revisou todos os textos.
 
+### Sessão J4: Passeio e mapa
+
+**Objetivo:** andar sem trabalhar pela cidade que se conhece, escolhendo no mapa aonde ir. Spec 3.12 e 3.13.
+
+**Por que agora:** rever a cidade é um dos motivos do jogo, e o Passeio também ajuda os moradores a conferir ruas e marcos.
+
+**Mapa**
+
+- [x] Criar as regras sem 3D, com teste: do toque ao ponto da rua, e a busca de ruas e Marcos pelo nome.
+- [x] Criar a tela do mapa com `<dialog>`, a partir do desenho que o minimapa já usa, com arrastar, aproximar e os nomes conforme a distância.
+- [x] Abrir pelo minimapa e pela tecla P, com o jogo pausado, também em Entregas e Corridas, só para olhar.
+
+**Passeio**
+
+- [x] Pôr o Passeio na tela de início, com a escolha entre moto e carro, e atualizar os textos dela e a descrição da página, que só falam de trabalhar.
+- [x] Tirar do Passeio o Celular, a Oferta e o placar, e pôr o botão que volta ao início.
+- [x] Pôr, mudar e tirar o Alfinete, com as setas até ele no Veículo e a pé, e o aviso de chegada.
+- [x] Pôr a busca, com o nome na tela por `textContent`.
+- [x] Mostrar no Passeio as curiosidades ligadas a um lugar.
+- [x] **Testes:** o Alfinete fica sempre onde se chega e de onde se sai na mão certa, em toda cidade; água e fora do mapa não o põem; a busca ignora acento e maiúscula e acha rua e Marco; no Passeio só aparece curiosidade de lugar, sem repetir; o progresso salvo não muda.
+- [x] **Pronto quando:** dá para buscar uma rua, chegar até ela e pôr outro Alfinete, no Veículo e a pé, nas três câmeras, só com teclado e só com toque, e Entregas e Corridas continuam como antes.
+- [x] **Pronto quando:** o mapa abre, arrasta e aproxima sem travar num celular de verdade, em pé e deitado.
+
 ### Sessão V3: Visual: marcos de Campina Grande
 
 **Objetivo:** quem mora na cidade reconhece os quatro marcos na hora.
@@ -400,6 +424,8 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
+- **Sessão J4, 2026-12-26:** pronta. As regras estão em `src/mapa.js`, e o desenho, em `src/tela-do-mapa.js`, que também faz o fundo do minimapa. No Passeio, o Alfinete ocupa o lugar do Trabalho em `pedido` (`lugar`, `ativo`), e por isso as setas, o cartão e o minimapa são os mesmos. Além do plano: o botão "Ir" fecha o mapa, a busca entende abreviações como "Dr." e "Cel.", e o cartão do Passeio mostra a distância pelas ruas, porque em linha reta um lugar do outro lado do açude parecia perto. De longe, o mapa usa a imagem pronta da cidade; de perto, desenha só o que está à vista. No A54, com toque simulado, o mapa abre em 21 ms e fica entre 54 e 60 quadros por segundo ao arrastar e aproximar, com o pior quadro em 34 ms, medido em pé. Dirigindo no Passeio, 60 nas três câmeras. A cidade abriu em 6,2 s. O caminho até o Alfinete foi feito por um piloto automático, nas três câmeras no computador, e no A54 deitado, de moto e a pé. Falta ver uma criança usar.
+- **Mudança de plano, 2026-12-26:** entrou a sessão J4, Passeio e mapa, antes do teste com crianças da sessão 8. O tempo de abertura no celular fica para depois dela.
 - **Sessão 8, em andamento, 2026-12-26:** o jogo mudou de nome, de Trampos para Busca e Leva, por causa da marca da Trampos.co. O jogo está no ar no Cloudflare Pages (projeto `buscaeleva`, prévias de outros ramos desligadas), e todo merge na `main` publica sozinho. No domínio próprio, o Cloudflare injetava um script de estatística; `_headers` impede isso, e vale conferir de novo se a configuração do painel mudar. Só vão ao ar `index.html`, `estilo.css`, `LICENSE`, `_headers`, `src`, `vendor` e `cidades`, copiados para a pasta `publico` no comando de build do painel do Cloudflare. Arquivo novo na raiz que o jogo precise carregar tem de entrar nesse comando.
 - **Sessões V3, M3 e M2, em andamento, 2026-12-26:** o mapa de Campina Grande foi gerado de novo, com 255 árvores nos canteiros das avenidas e 11 prédios que faltavam no OpenStreetMap; ruas, mãos e semáforos não mudaram. O gerador leu a sombra da torre vizinha como se fosse do prédio em leque da Rua Antônio Campos e deu a ele 38 m; o ponto entrou em `fotoErros`. Medido no A54, nas três câmeras, na Luiza Motta, na Joseph Noujaim e na Dom Pedro I: cerca de 60 quadros por segundo, como no mapa anterior. Abrir a cidade levou de 5,8 a 8,0 s, e o mapa anterior também passa dos 4 s que a spec cita. Ficaram de fora três galpões da Padre Ibiapina e as árvores da João da Mata e da Félix Araújo.
 - **Sessão 9, em andamento, 2026-12-26:** as três cidades têm o relevo real, e os viadutos foram erguidos: Elpídio de Almeida, com torre e cabos, Redenção com a Índio Piragibe, e Miguel Couto. `src/viadutos.js` acha as pontes (`k` em `ruas`) que cruzam outra rua e calcula a rampa; `piso(x, z, y)` diz em que nível está quem passa. A José Américo sobre a Tito Silva, na Orla, fica no chão: uma alça entra a 5 m da ponte e a rampa não cabe. Lugar, largura e altura da torre foram estimados por uma foto de 2018 e precisam de um morador. `src/relevo.js` é a regra: `em(x, z)` dá a altura do chão em qualquer ponto, e `giro` a inclinação de um veículo. As camadas pintadas do chão continuam sem disputar profundidade; quem esconde o que está atrás do morro é uma cópia invisível do chão, um pouco mais baixa (em `criarMundo`). O prédio fica nivelado e o alicerce desce até o chão. Medido no A54, nas três câmeras: 60 quadros por segundo na encosta da Praça Antenor Navarro, em João Pessoa, e na Rua Euclides Vilar, em Campina Grande. Falta alguém das cidades dizer se as ladeiras estão onde deviam. Correções depois de jogar: ao lado da rampa, a faixa dos carros se afasta da parede (`mao` na malha) e a calçada fica sem pedestre (`aPe`); a rua que continua a ponte também conta como elevada para o trânsito (`porCima`); e uma cópia invisível da rua, 10 cm abaixo dela, impede que o prédio ou o carro de trás apareça por cima do asfalto na crista.

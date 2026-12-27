@@ -4,10 +4,12 @@ import { criarTransito, corDoSinal } from './transito.js';
 import { estrelas, lugaresDe, sorteio } from './entrega.js';
 import { CORES, PRECOS, comprar, gorjeta, lerProgresso, pagamento, velocidadeMaxima } from './ganhos.js';
 import { criarConversa } from './curiosidades.js';
+import { alfineteEm, alfineteNaRua, alfineteNoMarco, chegouAoAlfinete, criarIndice, procurar } from './mapa.js';
+import { criarFundo, criarMapa } from './tela-do-mapa.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, raspar } from './veiculos.js';
-import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
+import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { inclinar } from './relevo.js';
@@ -25,13 +27,18 @@ const CAMERAS = [
   { nome: 'Câmera de cima', alto: 52, atras: 0, fov: 40, frente: 6, emPe: 0.88, gira: false },
 ];
 
-// ---- Tela inicial: escolher o trabalho e a cidade ----
-let trabalho;
+// ---- Tela inicial: escolher o trabalho ou o Passeio, o veículo dele e a cidade ----
+let trabalho, montado;
+const marcar = (grupo, b) => { for (const x of grupo.children) x.setAttribute('aria-pressed', x === b); };
+const abrirLugares = () => { $('lugares').hidden = false; $('lugares').scrollIntoView({ block: 'end' }); };
 for (const b of $('trabalhos').children) b.onclick = () => {
   trabalho = b.dataset.app;
-  for (const x of $('trabalhos').children) x.setAttribute('aria-pressed', x === b);
-  $('lugares').hidden = false; $('lugares').scrollIntoView({ block: 'end' });
+  montado = TRABALHOS[trabalho]?.veiculo; // no Passeio, quem escolhe é o jogador
+  marcar($('trabalhos'), b); marcar($('veiculos'), null);
+  $('passeio').hidden = !!montado; $('lugares').hidden = !montado;
+  if (montado) abrirLugares(); else $('passeio').scrollIntoView({ block: 'end' });
 };
+for (const b of $('veiculos').children) b.onclick = () => { montado = b.dataset.veiculo; marcar($('veiculos'), b); abrirLugares(); };
 for (const id of await ler('cidades/indice.json')) {
   const c = await ler(`cidades/${id}/cidade.json`), b = document.createElement('button'), n = document.createElement('strong'), l = document.createElement('span');
   n.textContent = `${c.nome} · ${c.uf}`; l.textContent = c.lugar;
@@ -41,7 +48,7 @@ for (const id of await ler('cidades/indice.json')) {
     for (const x of botoes) x.disabled = true;
     l.textContent = 'Montando a cidade…';
     await new Promise(r => setTimeout(r, 50)); // deixa o texto aparecer antes do trabalho pesado
-    try { await jogar(id, c, trabalho); $('inicio').hidden = true; $('hud').hidden = false; } catch (e) {
+    try { await jogar(id, c, trabalho, montado); $('inicio').hidden = true; $('hud').hidden = false; } catch (e) {
       console.error(e);
       l.textContent = 'Não deu para abrir. Toque para tentar de novo.';
       for (const x of botoes) x.disabled = false;
@@ -50,8 +57,8 @@ for (const id of await ler('cidades/indice.json')) {
   $('cidades').append(b); $('espera').hidden = true;
 }
 
-async function jogar(id, cidade, app) {
-  const meu = TRABALHOS[app].veiculo, V = VEICULOS[meu], corrida = app === 'corridas';
+async function jogar(id, cidade, app, meu) {
+  const V = VEICULOS[meu], corrida = app === 'corridas', passeio = app === 'passeio', deCarroVai = meu === 'carro';
   const [mapa, marcos] = await Promise.all([ler(`cidades/${id}/mapa.json`), ler(`cidades/${id}/marcos.json`)]);
   const sorte = sorteio(2024), raio = cidade.raio;
   const projetar = projecao(cidade.centro);
@@ -74,7 +81,7 @@ async function jogar(id, cidade, app) {
   addEventListener('resize', medir); medir();
 
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio, planosDosMarcos(marcos, projetar)), { relevo } = terreno, casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
-  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.relevo ? ', OpenLandMap' : ''}${mapa.foto ? ', INPE' : ''}`;
+  $('credito').textContent = $('creditoDoMapa').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.relevo ? ', OpenLandMap' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Põe um objeto no chão, virado para `h`. Veículo deita na ladeira; gente fica em pé.
   const pousarEm = (o, x, z, h, deita, y, folga) => { const p = terreno.viadutos.piso(x, z, y, folga), [a, b] = deita ? inclinar(p.rampa, h) : [0, 0]; o.position.set(x, p.y, z); o.rotation.set(a, h, b, 'YXZ'); return p; };
   // Carros estacionados: parados, sem conta a refazer por quadro
@@ -95,7 +102,7 @@ async function jogar(id, cidade, app) {
 
   // ---- Veículo e jogador a pé ----
   // `eu` é quem o jogador controla: o veículo ou, com `eu.pe`, a pessoa. `veiculo` é onde o veículo ficou.
-  const modelo = corrida ? criarCarroDoJogador() : criarMoto(), jogador = criarJogador();
+  const modelo = deCarroVai ? criarCarroDoJogador() : criarMoto(), jogador = criarJogador();
   jogador.visible = false;
   cena.add(modelo.objeto, jogador);
   let veiculo = null;
@@ -169,7 +176,7 @@ async function jogar(id, cidade, app) {
   modelo.pintar(placar.veiculos[meu].cor);
   const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia; `vez` é a leva da parada atual
   const fone = criarCelular(anterior => (corrida ? sortearCorrida : sortearEntrega)({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior, espaco: placar.veiculos[meu].espaco }));
-  const conversa = criarConversa(cidade.curiosidades.map(({ texto, em }) => { if (!em) return { texto }; const [x, z] = projetar(em); return { texto, x, z }; }));
+  const conversa = criarConversa(cidade.curiosidades.map(({ texto, em }) => { if (!em) return { texto }; const [x, z] = projetar(em); return { texto, x, z }; }), passeio);
   let guia = {}, rota = [], inicio = 0;
   const boneco = leva => fila[NOMES.indexOf(leva.cliente)];
 
@@ -193,6 +200,11 @@ async function jogar(id, cidade, app) {
     cartao();
   }
   function cartao() {
+    if (passeio) {
+      $('icone').textContent = pedido.ativo ? '📍' : '🗺️'; $('titulo').textContent = pedido.ativo ? pedido.lugar.nome : 'Passeie à vontade'; $('onde').textContent = pedido.ativo ? 'Siga as setas' : 'Abra o mapa e escolha aonde ir';
+      if (!pedido.ativo) $('falta').textContent = '';
+      return;
+    }
     const { etapa, comida, cliente, lugar, vez } = pedido, todas = levas(fone.trabalho), dois = etapa === 'buscar' && todas.length > 1, quem = dois ? '2 passageiros' : cliente, que = dois ? '2 pedidos' : comida?.nome;
     const [icone, titulo, onde] = !etapa ? ['📱', 'Atenda o celular', 'Tem trabalho novo'] : guia.volta ? [V.icone, `Volte para ${V.nome}`, corrida ? `Depois ${etapa === 'buscar' ? 'busque' : 'leve'} ${quem}` : etapa === 'buscar' ? `Depois pegue: ${que}` : `Depois leve para ${cliente}`]
       : corrida ? etapa === 'buscar' ? ['🙋', `Busque ${quem}`, lugar.rua ?? 'Siga as setas'] : ['📍', `Leve ${cliente}`, lugar.rua ?? 'Siga as setas']
@@ -201,7 +213,15 @@ async function jogar(id, cidade, app) {
     const faltam = etapa && todas.length > 1 ? todas.length - vez + (etapa === 'buscar') : 0;
     $('paradas').hidden = !faltam; $('paradas').textContent = '📍'.repeat(faltam); $('paradas').setAttribute('aria-label', faltam > 1 ? `Faltam ${faltam} paradas` : 'Falta 1 parada');
   }
+  // Põe, muda ou tira (null) o Alfinete do Passeio
+  function fincar(alfinete) {
+    Object.assign(pedido, { lugar: alfinete, ativo: !!alfinete }); guia = {}; rota = []; setas.count = 0;
+    feixe.visible = !!alfinete;
+    if (alfinete) { feixe.position.set(alfinete.x, terreno.viadutos.piso(alfinete.x, alfinete.z, alfinete.sobe > 0.5 ? 1e4 : undefined).y, alfinete.z); feixe.userData.mostrar('📍'); }
+    cartao();
+  }
   function chegar() {
+    if (passeio) { avisar('📍 Você chegou!', pedido.lugar.nome); som.notas([523, 659, 784]); return fincar(null); }
     const todas = levas(fone.trabalho), { vez } = pedido, leva = todas[vez], resta = vez < todas.length - 1;
     pedido.ativo = false; feixe.visible = false; setas.count = 0; rota = []; conversa.calar();
     if (corrida && pedido.etapa === 'buscar') { som.notas([523, 784]); return passear(1); }
@@ -246,15 +266,15 @@ async function jogar(id, cidade, app) {
     for (const f of fila) if (f.visible) f.userData.animar(relogio, c?.quem.includes(f) ? c.v : 0);
   }
 
-  // A pé, o jogador não ouve o Passageiro: a conversa espera ele voltar ao volante
+  // A pé, o jogador não ouve o Passageiro: a conversa espera ele voltar ao volante. No Passeio ninguém fala, e a pé também se olha a cidade.
   function conversar(dt) {
-    const texto = corrida && pedido.ativo && pedido.etapa === 'entregar' && !eu.pe ? conversa.passar(dt, eu, Math.hypot(pedido.lugar.x - eu.x, pedido.lugar.z - eu.z) < 120) : null;
+    const texto = passeio ? conversa.passar(dt, eu) : corrida && pedido.ativo && pedido.etapa === 'entregar' && !eu.pe ? conversa.passar(dt, eu, Math.hypot(pedido.lugar.x - eu.x, pedido.lugar.z - eu.z) < 120) : null;
     $('fala').classList.toggle('ver', !!texto);
-    if (texto && $('dito').textContent !== texto) { $('quem').textContent = `🙋 ${pedido.cliente}:`; $('dito').textContent = texto; }
+    if (texto && $('dito').textContent !== texto) { $('quem').textContent = passeio ? '💡' : `🙋 ${pedido.cliente}:`; $('dito').textContent = texto; }
   }
 
   // ---- Celular ----
-  const tela = $('celular'), garagem = $('garagem'), pausado = () => tela.open || garagem.open;
+  const tela = $('celular'), garagem = $('garagem'), atlas = $('mapa'), pausado = () => tela.open || garagem.open || atlas.open;
   function tocar() {
     fone.tocar();
     pedido.etapa = null; $('falta').textContent = ''; cartao();
@@ -271,7 +291,7 @@ async function jogar(id, cidade, app) {
   }
   function abrir() {
     if (tela.open) return tela.close();
-    if (garagem.open || !fone.oferta && !fone.trabalho) return;
+    if (pausado() || !fone.oferta && !fone.trabalho) return;
     if (!podeAbrir(eu)) return avisar('✋ Pare primeiro', `Celular só com ${V.parado}`, 1500);
     soltar(); som.motor(0); mostrarOferta(); tela.showModal();
   }
@@ -291,7 +311,7 @@ async function jogar(id, cidade, app) {
   $('outra').onclick = () => { fone.outra(); mostrarOferta(); som.notas([660]); };
   $('guardar').onclick = () => tela.close();
   $('trocar').onclick = () => location.reload(); // volta ao início; o progresso já está salvo
-  $('app').className = `app ${app}`; $('app').textContent = TRABALHOS[app].icone; $('nomeDoApp').textContent = TRABALHOS[app].nome;
+  if (!passeio) { $('app').className = `app ${app}`; $('app').textContent = TRABALHOS[app].icone; $('nomeDoApp').textContent = TRABALHOS[app].nome; }
   for (const id of ['atender', 'telefone']) $(id).onclick = () => { $(id).blur(); abrir(); };
 
   // ---- Garagem ----
@@ -299,7 +319,7 @@ async function jogar(id, cidade, app) {
   let tinta; // a cor escolhida na paleta, ainda não comprada
   function abrirGaragem() {
     if (garagem.open) return garagem.close();
-    if (tela.open) return;
+    if (pausado()) return;
     if (aBordo()) return avisar('🔧 Garagem fechada', 'Termine o trabalho primeiro', 1800);
     soltar(); som.motor(0); tinta = placar.veiculos[meu].cor; mostrarGaragem(); garagem.showModal();
   }
@@ -318,7 +338,7 @@ async function jogar(id, cidade, app) {
   }
   function levar(item, valor) {
     if (!comprar(placar, meu, item, valor)) return som.notas([220]);
-    if (item === 'espaco') fone.outra(); // a Oferta que já tocava era de um só
+    if (item === 'espaco' && !passeio) fone.outra(); // a Oferta que já tocava era de um só
     salvar(placar); modelo.pintar(placar.veiculos[meu].cor);
     mostrarPlacar(); mostrarGaragem(); som.notas([523, 659, 784]);
   }
@@ -329,7 +349,7 @@ async function jogar(id, cidade, app) {
     return b;
   }));
   $('nomeDaGaragem').textContent = `Garagem d${V.nome}`;
-  $('leva').textContent = `Leva dois ${corrida ? 'passageiros' : 'pedidos'}`;
+  $('leva').textContent = `Leva dois ${deCarroVai ? 'passageiros' : 'pedidos'}`;
   $('turbinar').onclick = () => levar('velocidade');
   $('ampliar').onclick = () => levar('espaco');
   $('pintar').onclick = () => levar('cor', tinta);
@@ -337,6 +357,47 @@ async function jogar(id, cidade, app) {
   $('oficina').onclick = () => { $('oficina').blur(); abrirGaragem(); };
 
   const mostrarPlacar = () => { $('dinheiro').textContent = placar.dinheiro; $('entregas').textContent = placar.trabalhos; $('estrelas').textContent = placar.estrelas; };
+
+  // ---- Mapa ----
+  const fundo = criarFundo(mapa, casas, raio), chaoDoMapa = { malha, circula, terreno, raio, ruas: mapa.ruas }, indice = criarIndice(mapa.ruas, mundo.lugares);
+  const alvoDoMapa = () => pedido.ativo ? pedido.lugar : null, paradasDoMapa = () => fone.trabalho?.segundo && pedido.ativo ? levas(fone.trabalho).map(l => l.destino) : [];
+  const noMapa = criarMapa({
+    tela: $('cidade'), fundo, mapa, raio, lugares: mundo.lugares, icone: V.icone,
+    estado: () => ({ eu, rota, alvo: alvoDoMapa(), destinos: paradasDoMapa(), veiculo: eu.pe && veiculo, alfinete: passeio && alvoDoMapa() }),
+    tocar: passeio && ((em, marco) => { const a = marco ? alfineteNoMarco(chaoDoMapa, marco) : em && alfineteEm(chaoDoMapa, ...em); if (em && !a) return; escolher(a); }),
+  });
+  function escolher(alfinete) {
+    fincar(alfinete); guiar(relogio); // o caminho já aparece no mapa
+    som.notas([alfinete ? 660 : 440]); legenda();
+  }
+  function legenda() {
+    const a = alvoDoMapa();
+    $('ondeVai').textContent = passeio ? a ? `📍 ${a.nome}` : 'Toque no mapa para escolher aonde ir' : `${$('icone').textContent} ${$('titulo').textContent}`;
+    $('ir').hidden = !passeio || !a;
+  }
+  function abrirMapa() {
+    if (atlas.open) return atlas.close();
+    if (pausado()) return;
+    soltar(); som.motor(0); $('busca').value = ''; $('achados').replaceChildren(); legenda(); atlas.showModal(); $('cidade').focus(); noMapa.abrir();
+  }
+  function sugerir() {
+    const achados = procurar(indice, $('busca').value);
+    $('achados').replaceChildren(...achados.map(l => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.textContent = `${l.marco ? '📍 ' : ''}${l.nome}`;
+      b.onclick = () => { const a = l.marco ? alfineteNoMarco(chaoDoMapa, l.marco) : alfineteNaRua(chaoDoMapa, l.nome, eu); $('busca').value = ''; $('achados').replaceChildren(); $('cidade').focus(); escolher(a); noMapa.mostrar(a); };
+      li.append(b); return li;
+    }));
+    $('nada').hidden = achados.length > 0 || $('busca').value.trim().length < 3;
+  }
+  $('busca').oninput = sugerir;
+  $('procurar').onsubmit = e => { e.preventDefault(); $('achados').querySelector('button')?.click(); };
+  $('procurar').hidden = !passeio;
+  $('mais1').onclick = () => noMapa.aproximar(1.6); $('menos1').onclick = () => noMapa.aproximar(1 / 1.6);
+  $('fecharMapa').onclick = $('ir').onclick = () => atlas.close();
+  $('abrirMapa').onclick = () => { $('abrirMapa').blur(); abrirMapa(); };
+  atlas.onkeydown = e => { if (e.target === $('busca')) return; if (e.key === '+' || e.key === '=') noMapa.aproximar(1.3); if (e.key === '-') noMapa.aproximar(1 / 1.3); };
+  if (passeio) { for (const s of $('placar').querySelectorAll('span')) s.hidden = true; $('telefone').hidden = true; $('voltar').hidden = false; $('voltar').onclick = () => location.reload(); }
 
   // ---- Controles ----
   const tecla = {}, MAPA = { ArrowUp: 'cima', KeyW: 'cima', ArrowDown: 'baixo', KeyS: 'baixo', Space: 'baixo', ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir' };
@@ -358,8 +419,9 @@ async function jogar(id, cidade, app) {
   nivelar(terreno.viadutos.piso(eu.x, eu.z));
 
   // ---- Descer e subir ----
+  const porta = () => pedido.ativo && !passeio ? [pedido.lugar] : []; // o veículo não encosta em cima de quem espera
   function descer() {
-    vaga = encostar(malha, terreno, eu, pedido.ativo ? [pedido.lugar] : [], V);
+    vaga = encostar(malha, terreno, eu, porta(), V);
     if (!podeDescer(eu, vaga) || pedido.passeio?.espera) return;
     veiculo = vaga;
     const p = desembarque(terreno, veiculo, carros, V), l = pedido.lugar, perto = pedido.ativo && Math.hypot(l.x - p.x, l.z - p.z) < 25;
@@ -381,13 +443,13 @@ async function jogar(id, cidade, app) {
   function oferecer(ja) {
     if (!ja && quadros % 6) return;
     chamar();
-    vaga = eu.pe || Math.abs(eu.v) >= 1 ? null : encostar(malha, terreno, eu, pedido.ativo ? [pedido.lugar] : [], V);
+    vaga = eu.pe || Math.abs(eu.v) >= 1 ? null : encostar(malha, terreno, eu, porta(), V);
     $('descer').hidden = pedido.passeio?.espera || !(podeDescer(eu, vaga) || podeSubir(eu, veiculo, V));
     $('acao').textContent = eu.pe ? `${V.icone} Subir` : '🚶 Descer';
   }
   const trocar = () => eu.pe ? subir() : descer();
   $('descer').onclick = () => { trocar(); $('descer').blur(); };
-  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyT') abrir(); if (e.code === 'KeyM') abrirGaragem(); if (e.code === 'KeyE' && !pausado()) trocar(); });
+  addEventListener('keydown', e => { if (e.repeat || e.target === $('busca')) return; if (e.code === 'KeyP') abrirMapa(); if (e.code === 'KeyT') abrir(); if (e.code === 'KeyM') abrirGaragem(); if (e.code === 'KeyE' && !pausado()) trocar(); });
 
   function andar(dt) {
     const alvo = tecla.cima ? ANDAR : tecla.baixo ? -1.6 : 0;
@@ -398,7 +460,7 @@ async function jogar(id, cidade, app) {
     if (vago(nx, nz)) { eu.x = nx; eu.z = nz; } else if (vago(nx, eu.z)) eu.x = nx; else if (vago(eu.x, nz)) eu.z = nz;
     else { const l = raspar(terreno, PESSOA, eu, eu.v * dt); if (l) Object.assign(eu, l); else eu.v = 0; }
     susto -= dt;
-    const parados = [...corpo(V, veiculo).map(p => ({ ...p, r: corrida ? 1.2 : 0.6 })), ...(barraca.visible ? [{ ...barraca.position, r: 1.1 }] : []), ...fila.filter(f => f.visible).map(f => ({ ...f.position, r: 0.6 }))];
+    const parados = [...corpo(V, veiculo).map(p => ({ ...p, r: deCarroVai ? 1.2 : 0.6 })), ...(barraca.visible ? [{ ...barraca.position, r: 1.1 }] : []), ...fila.filter(f => f.visible).map(f => ({ ...f.position, r: 0.6 }))];
     for (const a of [...parados, ...andantes]) {
       const x = eu.x - a.x, z = eu.z - a.z, d = Math.hypot(x, z) || 1, min = a.r ?? (a.pe ? 0.6 : 1.9);
       if (d >= min) continue;
@@ -493,18 +555,18 @@ async function jogar(id, cidade, app) {
     camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   }
 
-  const mini = criarMiniMapa(mapa, casas, raio, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), r4 = new T.Euler(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
+  const mini = criarMiniMapa(fundo, raio, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), r4 = new T.Euler(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
   function guiar(t) {
     if (!pedido.ativo) return;
     // A pé e longe do lugar, o próximo passo é voltar para o veículo. Corrida só se faz no carro.
-    const volta = corrida ? !!eu.pe : voltaAoVeiculo(eu, pedido.lugar, veiculo), alvo = volta ? veiculo : pedido.lugar;
+    const volta = passeio ? false : corrida ? !!eu.pe : voltaAoVeiculo(eu, pedido.lugar, veiculo), alvo = volta ? veiculo : pedido.lugar;
     if (guia.alvo !== alvo || guia.pe !== !!eu.pe) {
       guia = { alvo, volta, pe: !!eu.pe, campo: eu.pe ? caminhosAPe(malha, volta ? noMaisPerto(malha, alvo.x, alvo.z) : alvo.no) : caminhosAte(malha, alvo.no) };
       cartao();
     }
     const d = Math.hypot(alvo.x - eu.x, alvo.z - eu.z), reto = d < (eu.pe ? 25 : 18) && caminhoLivre(terreno, eu, alvo);
     rota = reto ? [[eu.x, eu.z], [alvo.x, alvo.z]] : ateAPorta(trajeto(malha, guia.campo, eu.x, eu.z, eu.sobe), alvo);
-    if (reto && !eu.pe && !pedido.dica) { pedido.dica = true; if (corrida) avisar('✋ Pare perto', pedido.etapa === 'buscar' ? fone.trabalho.segundo ? 'Os 2 passageiros vão entrar' : `${pedido.cliente} vai entrar` : `${pedido.cliente} vai descer`, 2200); else avisar('🚶 Pare e desça', toque ? 'Toque em Descer' : 'Aperte E', 2200); }
+    if (reto && !eu.pe && !passeio && !pedido.dica) { pedido.dica = true; if (corrida) avisar('✋ Pare perto', pedido.etapa === 'buscar' ? fone.trabalho.segundo ? 'Os 2 passageiros vão entrar' : `${pedido.cliente} vai entrar` : `${pedido.cliente} vai descer`, 2200); else avisar('🚶 Pare e desça', toque ? 'Toque em Descer' : 'Aperte E', 2200); }
     let n = 0, total = 0;
     for (let i = 1; i < rota.length; i++) total += Math.hypot(rota[i][0] - rota[i - 1][0], rota[i][1] - rota[i - 1][1]);
     const vao = eu.pe ? 2.4 : 7; // a pé, setas menores e mais juntas
@@ -516,8 +578,9 @@ async function jogar(id, cidade, app) {
       resto -= l;
     }
     setas.count = n; setas.instanceMatrix.needsUpdate = true;
-    $('falta').textContent = `${d < 30 ? Math.round(d) : Math.round(d / 10) * 10} m`;
-    if (corrida ? parouPerto(terreno, eu, pedido.lugar) : chegou(eu, pedido.lugar)) chegar();
+    const falta = passeio ? total : d; // no Passeio o lugar pode estar do outro lado do açude: em linha reta, o número enganaria
+    $('falta').textContent = `${falta < 30 ? Math.round(falta) : Math.round(falta / 10) * 10} m`;
+    if (passeio ? !atlas.open && chegouAoAlfinete(eu, pedido.lugar) : corrida ? parouPerto(terreno, eu, pedido.lugar) : chegou(eu, pedido.lugar)) chegar();
   }
   // Contramão não é punida: depois de um instante aparece uma placa com o sentido certo
   let contra = 0;
@@ -542,6 +605,7 @@ async function jogar(id, cidade, app) {
   function quadro(agora) {
     const dt = Math.min(0.05, (agora - antes) / 1000);
     antes = agora;
+    if (atlas.open) return; // o mapa cobre a tela toda
     if (pausado()) return render.render(cena, camera); // com o celular na mão ou na Garagem, o jogo e o tempo param
     relogio += dt;
     if (eu.pe) andar(dt); else pilotar(dt);
@@ -554,15 +618,15 @@ async function jogar(id, cidade, app) {
     feixe.userData.animar(relogio);
     mundo.construir(eu, toque ? 5 : 4);
     mundo.animar(relogio, eu);
-    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && pedido.lugar, fone.trabalho?.segundo && pedido.ativo ? levas(fone.trabalho).map(l => l.destino) : [], eu.pe && veiculo, CAMERAS[vista].alto ? hCam : eu.h);
+    if (quadros++ % 3 === 0) mini(eu, rota, alvoDoMapa(), paradasDoMapa(), eu.pe && veiculo, CAMERAS[vista].alto ? hCam : eu.h);
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);
   }
-  mostrarPlacar(); tocar(); filmar(0);
+  mostrarPlacar(); if (passeio) cartao(); else tocar(); filmar(0);
   mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, app, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, app, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];
@@ -595,27 +659,14 @@ function criarFeixe() {
   return g;
 }
 
-function criarMiniMapa(mapa, casas, raio, lugares, icone) {
-  const fundo = document.createElement('canvas'), E = Math.min(1.5, 1500 / raio); // pixels por metro
-  fundo.width = fundo.height = raio * 2 * E;
-  const f = fundo.getContext('2d');
-  f.fillStyle = '#e9dfcb'; f.fillRect(0, 0, fundo.width, fundo.width);
-  f.scale(E, E); f.translate(raio, raio); f.lineCap = f.lineJoin = 'round';
-  const caminho = p => { f.beginPath(); for (let i = 0; i < p.length; i += 2) f.lineTo(p[i], p[i + 1]); };
-  const cheio = (p, c) => { caminho(p); f.fillStyle = c; f.fill(); };
-  for (const v of mapa.verde) cheio(v.p, { quadra: '#dba06d', areia: '#f6e3b0' }[v.t] ?? '#a9cf83');
-  for (const p of mapa.patios ?? []) if (p.t === 'vagas') cheio(p.p, '#d6d0c5');
-  for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) cheio(a, '#5fb7dc');
-  for (const c of [...casas, ...prediosDe(mapa)]) cheio(c.p, '#cfc0a6');
-  for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
-  f.font = '22px sans-serif'; f.textAlign = 'center';
+function criarMiniMapa(fundo, raio, lugares, icone) {
   const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;
   return (eu, rota, alvo, destinos, veiculo, giro) => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.width);
     x.save(); x.beginPath(); x.arc(R, R, R - 5, 0, 7); x.clip();
     x.fillStyle = '#d8cbb0'; x.fillRect(0, 0, c.width, c.width);
     x.translate(R, R); x.scale(1.25, 1.25); x.rotate(giro + Math.PI); x.translate(-eu.x, -eu.z);
-    x.drawImage(fundo, -raio, -raio, raio * 2, raio * 2);
+    x.drawImage(fundo.imagem, -raio, -raio, raio * 2, raio * 2);
     if (rota.length) { x.beginPath(); x.moveTo(eu.x, eu.z); for (const p of rota) x.lineTo(...p); x.strokeStyle = '#12b3a0'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); }
     x.fillStyle = '#8e5ea2';
     for (const l of lugares) { x.beginPath(); x.arc(l.x, l.z, 6, 0, 7); x.fill(); }

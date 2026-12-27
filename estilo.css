@@ -18,8 +18,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #trabalhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 #trabalhos button { display: grid; justify-items: center; gap: 4px; width: min(230px, calc(50vw - 32px)); padding: 14px 10px; border-radius: 20px; background: var(--creme); box-shadow: 0 6px 0 var(--tinta); font-size: 15px; } #trabalhos strong { font-size: 22px; } #trabalhos .app { width: 64px; height: 64px; font-size: 36px; }
 #trabalhos button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tinta); } #trabalhos [aria-pressed=true] { background: #fff; outline: 5px solid var(--mar); outline-offset: -5px; }
-#lugares { display: grid; gap: 12px; justify-items: center; }
-.app { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: 26px; border: 3px solid var(--tinta); } .app.entregas { background: var(--sol); } .app.corridas { background: #8fd6cc; }
+#passeio, #lugares { display: grid; gap: 12px; justify-items: center; }
+.app { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: 26px; border: 3px solid var(--tinta); } .app.entregas { background: var(--sol); } .app.corridas { background: #8fd6cc; } .app.passeio { background: #c3e59b; }
+#veiculos { display: flex; gap: 14px; } #veiculos button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 22px; border-radius: 20px; font-size: 20px; background: var(--creme); box-shadow: 0 6px 0 var(--tinta); } #veiculos button span { font-size: 32px; line-height: 1; }
+#veiculos button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tinta); } #veiculos [aria-pressed=true] { background: #fff; outline: 5px solid var(--mar); outline-offset: -5px; }
 #inicio .teclas { font-size: 16px; color: var(--tinta); text-shadow: none; }
 #inicio footer { font-size: 14px; } #inicio a { color: inherit; }
 
@@ -30,9 +32,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #paradas { justify-self: center; white-space: nowrap; letter-spacing: -2px; }
 #falta { margin-left: 6px; justify-self: center; font-size: 20px; color: var(--mar); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #placar { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 16px; font-size: 20px; background: var(--creme); border-radius: 20px; box-shadow: 0 4px 0 #3b2415b0; }
-#som, #camera, #telefone, #oficina { width: 44px; height: 44px; border-radius: 14px; background: #f3e1b6; }
+#som, #camera, #telefone, #oficina, #voltar { width: 44px; height: 44px; border-radius: 14px; background: #f3e1b6; }
 #canto { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; align-items: end; gap: 10px; }
 #mini { width: 168px; height: 168px; border-radius: 50%; border: 5px solid var(--creme); box-shadow: 0 4px 0 #3b2415b0; }
+#abrirMapa { display: block; padding: 0; border-radius: 50%; background: none; touch-action: manipulation; } #mini { display: block; }
 #rua { padding: 6px 14px; border-radius: 12px; background: #1c5f9e; color: #fff; font-weight: 700; font-size: 16px; border: 2px solid #fff; max-width: 40vw; }
 #aviso { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -12px) scale(0.92); opacity: 0; transition: opacity 0.18s, transform 0.18s ease-out; display: grid; gap: 4px; justify-items: center; text-align: center; padding: 16px 28px; border-radius: 24px; background: var(--creme); box-shadow: 0 6px 0 var(--tinta); width: max-content; max-width: 86vw; }
 #aviso.ver { opacity: 1; transform: translate(-50%, 0); } #grande { font-size: 32px; } #pequeno { font-size: 18px; }
@@ -61,6 +64,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #turbinar, #ampliar, #pintar { min-height: 56px; border-radius: 20px; font-size: 18px; font-weight: 700; background: #7ad36b; box-shadow: 0 4px 0 var(--tinta); } #turbinar, #ampliar { padding: 4px; font-size: 16px; } #turbinar:active, #ampliar:active, #pintar:active { translate: 0 3px; }
 #garagem [aria-disabled=true] { background: #ece5d8; box-shadow: none; translate: none; cursor: default; } #oficina[aria-disabled=true] { opacity: 0.45; }
 #cores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #cores button { height: 48px; border-radius: 14px; border: 2px solid #3b241540; } #cores [aria-pressed=true] { border: 5px solid var(--tinta); box-shadow: inset 0 0 0 3px #fff; }
+#mapa { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; overflow: hidden; background: #d8cbb0; color: var(--tinta); }
+#cidade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #cidade:active { cursor: grabbing; } #cidade:focus-visible { outline-offset: -4px; }
+#procurar { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: min(380px, calc(100vw - 84px)); display: grid; gap: 6px; }
+#busca { font: inherit; font-size: 18px; color: inherit; width: 100%; height: 48px; padding: 0 16px; border: 3px solid var(--tinta); border-radius: 24px; background: #fff; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+#achados { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: calc(100dvh - 90px); overflow: auto; touch-action: pan-y; } #achados button { width: 100%; min-height: 44px; padding: 8px 16px; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 #3b2415b0; font-size: 17px; text-align: left; } #nada { margin: 0; padding: 10px 16px; border-radius: 16px; background: #fff; }
+#fecharMapa, #lupa button { width: 48px; height: 48px; border-radius: 50%; background: var(--creme); box-shadow: 0 4px 0 #3b2415b0; font-size: 22px; font-weight: 700; touch-action: manipulation; } #fecharMapa { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+#lupa { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 76px); display: grid; gap: 12px; }
+#mapa footer { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 10px 8px 18px; min-height: 52px; border-radius: 26px; background: var(--creme); box-shadow: 0 4px 0 #3b2415b0; font-size: 17px; pointer-events: none; }
+#ir { flex: none; min-height: 48px; padding: 6px 22px; border-radius: 24px; font-size: 20px; font-weight: 700; background: #7ad36b; box-shadow: 0 3px 0 var(--tinta); pointer-events: auto; touch-action: manipulation; } #creditoDoMapa { position: absolute; right: 10px; bottom: 3px; left: 10px; text-align: right; font-size: min(11px, 2.6vw); pointer-events: none; }
 #botoes { display: none; }
 #botoes button { width: 76px; height: 76px; border-radius: 50%; font-size: 30px; background: #fff6e0d9; box-shadow: 0 4px 0 #3b2415b0; touch-action: none; }
 #botoes button:active { background: var(--sol); }

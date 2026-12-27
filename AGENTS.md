@@ -23,8 +23,9 @@ Não há `npm install`, build ou linter.
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/rotas.js`, `src/transito.js`, `src/entrega.js`, `src/pessoa.js`, `src/ofertas.js`, `src/curiosidades.js`, `src/ganhos.js`, `src/veiculos.js`, `src/terreno.js`, `src/relevo.js`, `src/viadutos.js`, `src/fachadas.js` | regras, sem tela |
+| `src/rotas.js`, `src/transito.js`, `src/entrega.js`, `src/pessoa.js`, `src/ofertas.js`, `src/curiosidades.js`, `src/mapa.js`, `src/ganhos.js`, `src/veiculos.js`, `src/terreno.js`, `src/relevo.js`, `src/viadutos.js`, `src/fachadas.js` | regras, sem tela |
 | `src/mundo.js`, `src/texturas.js`, `src/personagens.js`, `src/formas.js` | visual, todo gerado por código |
+| `src/tela-do-mapa.js` | o desenho plano da cidade: minimapa e mapa grande |
 | `src/main.js` | o jogo: controles, câmera, trânsito, trabalhos e placar |
 | `cidades/<id>/` | dados de cada cidade |
 | `ferramentas/` | gerador de cidade e servidor local |

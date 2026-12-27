@@ -9,6 +9,7 @@ import { caminhoLivre, encostar, desembarque, chegou, parouPerto, podeSubir } fr
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
 import { criarTerreno, casasDoMapa, semMarco, preencherLotes, livre, dentro, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { VEICULOS, cabe } from '../src/veiculos.js';
+import { alfineteEm, alfineteNaRua, alfineteNoMarco, criarIndice, procurar } from '../src/mapa.js';
 import { PERTO } from '../src/curiosidades.js';
 import { FORMAS } from '../src/formas.js';
 
@@ -130,6 +131,17 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     for (let k = 1; k < rota.length; k++) assert.ok(rota[k] === rota[k - 1] || malha[rota[k - 1]].viz.some(v => v.no === rota[k] && v.livre), 'as setas entram na contramão');
     eu = malha[destino.no];
   }
+  // O Passeio: de qualquer lugar do mapa, rua ou Marco, o Alfinete cai onde se chega e de onde se sai na mão certa
+  const m = { malha, circula, terreno, raio: c.raio, ruas: mapa.ruas }, serve = a => circula.has(a.no) && a.x === malha[a.no].x && a.z === malha[a.no].z;
+  let postos = 0;
+  for (let x = -c.raio; x <= c.raio; x += c.raio / 8) for (let z = -c.raio; z <= c.raio; z += c.raio / 8) { const a = alfineteEm(m, x, z); if (a) { postos++; assert.ok(serve(a)); } else assert.ok(terreno.em(x, z) & AGUA, 'só a água recusa o Alfinete'); }
+  assert.ok(postos > 100);
+  const nomes = criarIndice(mapa.ruas, marcos);
+  for (const l of nomes) {
+    if (!l.marco) assert.ok(serve(alfineteNaRua(m, l.nome, inicio)), l.nome);
+    assert.ok(procurar(nomes, l.nome, Infinity).some(q => q.nome === l.nome), `a busca não acha ${l.nome}`);
+  }
+  for (const q of marcos) { const [x, z] = projecao(c.centro)(q.em); assert.ok(serve(alfineteNoMarco(m, { nome: q.nome, x, z })), q.nome); }
   assert.ok(c.curiosidades.length >= 3, 'pelo menos 3 curiosidades');
   assert.equal(new Set(c.curiosidades.map(q => q.texto)).size, c.curiosidades.length, 'curiosidade repetida');
   for (const { texto, fonte, em } of c.curiosidades) {

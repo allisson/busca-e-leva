@@ -4,6 +4,7 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
+import { alfineteEm, alfineteNaRua, alfineteNoMarco, chegouAoAlfinete, criarIndice, procurar } from '../src/mapa.js';
 import { PERTO, criarConversa, tempoDeLer } from '../src/curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
@@ -456,6 +457,43 @@ test('o passageiro conta uma curiosidade por vez, sem repetir na corrida e com t
   assert.equal(viagem(12, longe)[0].f, soltas[0].texto);
   c.embarcar();
   assert.equal(viagem(12, longe)[0].f, soltas[1].texto, 'a corrida seguinte começa por outra');
+});
+
+test('no Passeio só aparece curiosidade de lugar, uma vez cada', () => {
+  const c = criarConversa([{ texto: 'a cidade é alta' }, { texto: 'olha o museu', x: 500, z: 0 }], true), falas = new Set();
+  const passar = (s, x) => { let trocas = 0, antes = null; for (let t = 0; t < s; t += 0.1) { const f = c.passar(0.1, { x, z: 0 }); if (f && f !== antes) { trocas++; falas.add(f); } antes = f; } return trocas; };
+  assert.equal(passar(60, 0), 0);
+  assert.equal(passar(60, 480), 1);
+  assert.deepEqual([...falas], ['olha o museu']);
+});
+
+test('o Alfinete vai para a rua mais perto, só onde se chega e de onde se sai na mão certa', () => {
+  // Um quarteirão de mão dupla e, saindo dele, uma rua sem volta que morre na borda
+  const ruas = [rua([0, 0, 100, 0], { n: 'Rua de Cima' }), rua([100, 0, 100, 100, 0, 100, 0, 0], { n: 'Rua da Volta' }), rua([100, 0, 200, 0], { n: 'Rua Sem Volta', m: 1 }), rua([50, 0, 50, 40], { n: 'Calçadão', c: 'pedestrian' })];
+  const malha = criarMalha(ruas), circula = idaEVolta(malha), terreno = { em: (x, z) => x > 20 && x < 60 && z > 60 && z < 90 ? AGUA : 0 }, m = { malha, circula, terreno, raio: 250, ruas };
+  const a = alfineteEm(m, 42, 9);
+  assert.deepEqual([a.nome, a.x, a.z], ['Rua de Cima', 40, 0]);
+  assert.equal(alfineteEm(m, 40, 75), null, 'na água');
+  assert.equal(alfineteEm(m, 251, 0), null, 'fora do mapa');
+  const b = alfineteEm(m, 190, 3);
+  assert.ok(circula.has(b.no) && b.x === 100, 'da rua sem volta, recua até a esquina');
+  assert.deepEqual([alfineteNaRua(m, 'Rua da Volta', { x: 130, z: 62 }).x, alfineteNaRua(m, 'Rua da Volta', { x: 130, z: 62 }).z], [100, 60], 'o ponto da rua mais perto do jogador');
+  const p = alfineteNaRua(m, 'Calçadão', { x: 50, z: 50 });
+  assert.ok(circula.has(p.no) && p.nome === 'Calçadão');
+  assert.deepEqual([alfineteNoMarco(m, { nome: 'Museu', x: 61, z: -20 }).nome, alfineteNoMarco(m, { nome: 'Museu', x: 61, z: -20 }).x], ['Museu', 60]);
+  assert.ok(chegouAoAlfinete({ x: 45, z: 5, pe: true }, a) && chegouAoAlfinete({ x: 45, z: 5, sobe: 0 }, a) && !chegouAoAlfinete({ x: 60, z: 0 }, a));
+  assert.ok(!chegouAoAlfinete({ x: 40, z: 0, sobe: 0 }, { ...a, sobe: 5.2 }), 'embaixo do viaduto não é em cima');
+});
+
+test('a busca acha rua e Marco sem ligar para acento, maiúscula e abreviação', () => {
+  const l = criarIndice(['Rua Doutor Severino Cruz', 'Rua Severino Cabral', 'Avenida Prefeito Severino Cabral', 'Rua João da Mata', 'Rua João da Mata', undefined].map(n => ({ n })), [{ nome: 'Museu dos Três Pandeiros' }]), nomes = t => procurar(l, t).map(x => x.nome);
+  assert.deepEqual(nomes('JOAO'), ['Rua João da Mata'], 'um por nome');
+  assert.deepEqual(nomes('joão da'), ['Rua João da Mata']);
+  assert.deepEqual(nomes('dr severino'), ['Rua Doutor Severino Cruz']);
+  assert.deepEqual(nomes('severino cab'), ['Rua Severino Cabral', 'Avenida Prefeito Severino Cabral']);
+  assert.ok(procurar(l, 'tres pand')[0].marco);
+  assert.deepEqual([nomes(''), nomes('r'), nomes('xyz'), nomes('.*')], [[], [], [], []]);
+  assert.equal(procurar(l, 'severino', 2).length, 2);
 });
 
 test('o bloco de um marco fica sempre do lado certo, em qualquer sentido dos pontos', () => {

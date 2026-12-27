@@ -1,4 +1,4 @@
-// O que o Passageiro conta durante a Corrida: qual Curiosidade, quando e por quanto tempo. Sem tela.
+// O que o Passageiro conta durante a Corrida, e o que aparece no Passeio: qual Curiosidade, quando e por quanto tempo. Sem tela.
 export const PERTO = 90; // metros até o lugar da Curiosidade
 const RESPIRO = 3, SILENCIO = 10; // segundos calado antes de falar de um lugar e antes de puxar outro assunto
 
@@ -6,8 +6,9 @@ const RESPIRO = 3, SILENCIO = 10; // segundos calado antes de falar de um lugar 
 export const tempoDeLer = texto => 3 + texto.split(/\s+/).length * 0.6;
 
 // Cada Curiosidade: `texto` e, se for de um lugar, `x` e `z`. A que foi contada vai para o fim da fila, para variar entre as Corridas.
-export function criarConversa(curiosidades) {
-  const fila = [...curiosidades], contadas = new Set();
+// `soLugares`: no Passeio ninguém puxa assunto, e só fala o lugar por onde se passa.
+export function criarConversa(curiosidades, soLugares = false) {
+  const fila = curiosidades.filter(c => !soLugares || c.x !== undefined), contadas = new Set();
   let atual = null, resta = 0, calado = 0;
   return {
     calar() { atual = null; calado = 0; },
