@@ -1,6 +1,6 @@
 // Monta a cidade em 3D a partir de mapa.json, marcos.json e dos lotes inventados.
 import * as T from 'three';
-import { criarTexturas, texturaAberturas, texturaMarcas, texturaPlacas, texturaPlantas, texturaTexto } from './texturas.js';
+import { texturaAberturas, texturaMarcas, texturaPlacas, texturaPlantas, texturaTexto } from './texturas.js';
 import { peca, barra, juntar, pintar, tubo } from './formas.js';
 import { malha as malhaDe } from './personagens.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
@@ -100,8 +100,8 @@ function misturarChao(mat, { lado, linhas }, grama) {
   return mat;
 }
 
-export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar }) {
-  const tex = criarTexturas(), mats = {}, perto = toque ? 95 : 150, { relevo } = terreno;
+export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar }) {
+  const mats = {}, perto = toque ? 95 : 150, { relevo } = terreno;
   for (const [k, map] of Object.entries(tex)) mats[k] = new T.MeshLambertMaterial({ map, vertexColors: true });
   for (const [k, b] of [['telha', 4], ['casaAndar', 2], ['apto', 2]]) { mats[k].bumpMap = tex[k]; mats[k].bumpScale = b; }
   mats.abertura = new T.MeshLambertMaterial({ map: texturaAberturas(), vertexColors: true });
@@ -222,7 +222,6 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   };
 
   // ---- Água ----
-  const reflexo = fotografarCeu(render);
   const tempo = { value: 0 };
   const aguaDe = (...fundo) => new T.ShaderMaterial({
     depthWrite: false,
@@ -271,7 +270,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   });
 
   // ---- Quadras: só as de perto têm detalhe, montadas aos poucos enquanto se anda; as de longe são blocos simples ----
-  const escondidos = new Set(marcos.flatMap(m => m.substitui ?? [])), cruzes = malha.filter(n => n.viz.length > 2), quadras = new Map();
+  const escondidos = new Set(marcos.flatMap(m => m.substitui ?? [])), quadras = new Map();
   const quadra = (x, z) => {
     const i = Math.floor(x / QUADRA), j = Math.floor(z / QUADRA), k = `${i},${j}`;
     if (!quadras.has(k)) quadras.set(k, { i, j, x: (i + 0.5) * QUADRA, z: (j + 0.5) * QUADRA, ruas: [], predios: [], casas: [], muros: [], canteiros: [], arvores: [], faixas: [], vagas: [], paradas: [] });
@@ -280,10 +279,10 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   const trechos = mapa.ruas.flatMap((r, i) => terreno.viadutos.altas.has(r) ? [] : repartir({ ...r, lado: i % 2 ? 1 : -1 }));
   erguer(cena, terreno, mats, mapa.ruas);
   for (const r of trechos) { const v = pares(r.p), [x, z] = v[v.length >> 1]; r.quadra = quadra(x, z); r.quadra.ruas.push(r); }
-  const trechosDeCarro = trechos.filter(deCarro);
+  const trechosDeCarro = trechos.filter(deCarro).map(r => { const v = pares(r.p), xs = v.map(q => q[0]), zs = v.map(q => q[1]); return { r, x0: Math.min(...xs) - 6, x1: Math.max(...xs) + 6, z0: Math.min(...zs) - 6, z1: Math.max(...zs) + 6 }; });
   for (const [x, z] of pares(mapa.faixas)) { // a faixa vai com o trecho de rua que ela atravessa
     let melhor, d = 6;
-    for (const r of trechosDeCarro) for (let i = 2; i < r.p.length; i += 2) { const [ax, az, bx, bz] = r.p.slice(i - 2, i + 2), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), k = Math.hypot(ax + dx * t - x, az + dz * t - z); if (k < d) { d = k; melhor = r; } }
+    for (const { r, x0, x1, z0, z1 } of trechosDeCarro) if (x > x0 && x < x1 && z > z0 && z < z1) for (let i = 2; i < r.p.length; i += 2) { const [ax, az, bx, bz] = r.p.slice(i - 2, i + 2), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), k = Math.hypot(ax + dx * t - x, az + dz * t - z); if (k < d) { d = k; melhor = r; } }
     melhor?.quadra.faixas.push(x, z);
   }
   // Construção pequena na areia é quiosque
@@ -300,8 +299,8 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   matRuaLonge.depthWrite = false;
   for (const v of noPatio) { terreno.poligono([v.q(0.8, -2), v.q(0.8, 2), v.q(-0.8, 2), v.q(-0.8, -2)].flat(), SOLIDO); quadra(v.x, v.z).vagas.push(v); }
   for (const q of quadras.values()) {
-    q.cruzes = cruzes.filter(n => Math.abs(n.x - q.x) < QUADRA * 1.1 && Math.abs(n.z - q.z) < QUADRA * 1.1);
     q.nos = malha.filter(n => Math.abs(n.x - q.x) < QUADRA * 1.1 && Math.abs(n.z - q.z) < QUADRA * 1.1);
+    q.cruzes = q.nos.filter(n => n.viz.length > 2);
     q.sorte = () => sorteio((q.i + 500) * 1000 + q.j + 500);
     q.vagas.push(...vagas(q, malha, terreno, q.sorte()));
     q.longe = deLonge(q, matLonge, matRuaLonge, relevo); cena.add(q.longe);
@@ -427,7 +426,7 @@ function criarCeu() {
 }
 
 // O céu e um horizonte simples, vistos do chão, para refletir na água, no vidro e na pintura.
-function fotografarCeu(render) {
+export function fotografarCeu(render) {
   const cena = new T.Scene(), alvo = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), cor = c => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
   const casario = new T.Mesh(new T.CylinderGeometry(300, 300, 34, 32, 1, true).translate(0, 15, 0), cor('#a8937c'));
   cena.add(criarCeu(), casario, new T.Mesh(new T.CircleGeometry(300, 32).rotateX(-Math.PI / 2).translate(0, -2, 0), cor('#6d675f')));
@@ -556,7 +555,7 @@ function marcarChao(mapa, malha, sorte, relevo) {
 function vagas(mapa, malha, terreno, sorte) {
   const l = [], { cruzes } = mapa, faixas = pares(mapa.faixas);
   // Distância até o eixo mais próximo: um carro na boca de outra rua trancaria a passagem
-  const eixo = (x, z) => Math.min(...mapa.nos.flatMap(n => Math.hypot(n.x - x, n.z - z) > 24 ? [] : n.viz.map(({ no, d }) => { const b = malha[no], t = Math.max(0, Math.min(1, ((x - n.x) * (b.x - n.x) + (z - n.z) * (b.z - n.z)) / (d * d))); return Math.hypot(n.x + (b.x - n.x) * t - x, n.z + (b.z - n.z) * t - z); })));
+  const eixo = (x, z) => Math.min(...mapa.nos.flatMap(n => Math.abs(n.x - x) > 24 || Math.hypot(n.x - x, n.z - z) > 24 ? [] : n.viz.map(({ no, d }) => { const b = malha[no], t = Math.max(0, Math.min(1, ((x - n.x) * (b.x - n.x) + (z - n.z) * (b.z - n.z)) / (d * d))); return Math.hypot(n.x + (b.x - n.x) * t - x, n.z + (b.z - n.z) * t - z); })));
   for (const r of mapa.ruas) {
     if (!deCarro(r) || !r.m || r.l < 6.8 || r.c === 'service') continue;
     for (const { x, z, ux, uz } of andar(r, 6.5)) {

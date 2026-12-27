@@ -18,12 +18,12 @@ export function criarRelevo(mapa, planos = []) {
     nivel ??= xs.map((x, i) => em(x, zs[i])).sort((a, b) => a - b)[xs.length >> 2];
     for (const [i, j] of dentroDela) g[j][i] = nivel;
   };
-  // Curva suave (B-spline de grau 2) sobre os 9 pontos em volta. Cada peso vem com a sua derivada.
-  const pesos = f => [[(0.5 - f) ** 2 / 2, f - 0.5], [0.75 - f * f, -2 * f], [(0.5 + f) ** 2 / 2, f + 0.5]];
+  // Curva suave (B-spline de grau 2) sobre os 9 pontos em volta. Com `sobe`, a derivada de cada peso.
+  const pesos = (f, sobe) => sobe ? [f - 0.5, -2 * f, f + 0.5] : [(0.5 - f) ** 2 / 2, 0.75 - f * f, (0.5 + f) ** 2 / 2];
   const ler = (x, z, k) => {
-    const u = (x + borda) / lado, v = (z + borda) / lado, i = Math.round(u), j = Math.round(v), a = pesos(u - i), b = pesos(v - j);
+    const u = (x + borda) / lado, v = (z + borda) / lado, i = Math.round(u), j = Math.round(v), [a0, a1, a2] = pesos(u - i, k === 1), b = pesos(v - j, k === 2), i0 = lim(i - 1), i1 = lim(i), i2 = lim(i + 1);
     let s = 0;
-    for (let m = 0; m < 3; m++) { const l = g[lim(j + m - 1)]; for (let o = 0; o < 3; o++) s += l[lim(i + o - 1)] * a[o][k === 1 ? 1 : 0] * b[m][k === 2 ? 1 : 0]; }
+    for (let m = 0; m < 3; m++) { const l = g[lim(j + m - 1)], q = b[m]; s += l[i0] * a0 * q; s += l[i1] * a1 * q; s += l[i2] * a2 * q; }
     return k ? s / lado : s;
   };
   const em = (x, z) => ler(x, z, 0);
