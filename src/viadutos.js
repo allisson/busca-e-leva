@@ -49,8 +49,15 @@ export function criarViadutos(ruas, relevo) {
   const marcar = nos => { for (const n of nos) for (const v of n.viz) { const b = nos[v.no]; v.sobe = porCima(v.rua) ? piso((n.x + b.x) / 2, (n.z + b.z) / 2, 1e4).sobe : 0; if (trechos.length && v.livre && !porCima(v.rua)) v.mao = desviar(n, b, v); v.aPe = !v.sobe && (!trechos.length || [-1, 1].every(s => !batidas(n, b, v, s * (v.rua.l / 2 + 1.2)))); } };
   const CARRO = 1.1, PASSA = 2.2; // meia largura do carro com folga, e a altura em que ele cabe debaixo da pista
   const parede = (x, z) => { const p = pista(x, z), h = p ? p.h - relevo.em(x, z) : 0; return h > 0.3 && h < PASSA; };
+  // Passa alguma pista perto deste caminho? Quase toda rua fica longe de viaduto, e aí não há parede a procurar
+  const temPista = (a, b, folga) => {
+    const i1 = Math.floor((Math.max(a.x, b.x) + folga) / LADO), j1 = Math.floor((Math.max(a.z, b.z) + folga) / LADO);
+    for (let i = Math.floor((Math.min(a.x, b.x) - folga) / LADO); i <= i1; i++) for (let j = Math.floor((Math.min(a.z, b.z) - folga) / LADO); j <= j1; j++) if (grade.has(`${i},${j}`)) return true;
+    return false;
+  };
   // Distância do eixo a cada faixa. A que entra na rampa vai para o lado mais próximo em que o carro cabe, dentro da rua.
   const batidas = (a, b, { d }, o) => { // quantos pontos do caminho, a `o` metros do eixo, caem na parede
+    if (!temPista(a, b, Math.abs(o) + CARRO)) return 0;
     const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d, n = Math.ceil(d / 3); let s = 0;
     for (let k = 0; k <= n; k++) for (const e of [-CARRO, 0, CARRO]) s += parede(a.x + ux * d * k / n - uz * (o + e), a.z + uz * d * k / n + ux * (o + e));
     return s;

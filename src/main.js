@@ -10,10 +10,10 @@ import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntre
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, raspar } from './veiculos.js';
 import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, RUA, VERDE, AGUA } from './terreno.js';
-import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
+import { criarMundo, fotografarCeu, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { inclinar } from './relevo.js';
-import { texturaTexto } from './texturas.js';
+import { criarTexturas, texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
 const ler = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); };
@@ -39,6 +39,15 @@ for (const b of $('trabalhos').children) b.onclick = () => {
   if (montado) abrirLugares(); else $('passeio').scrollIntoView({ block: 'end' });
 };
 for (const b of $('veiculos').children) b.onclick = () => { montado = b.dataset.veiculo; marcar($('veiculos'), b); abrirLugares(); };
+// O que não depende da cidade fica pronto enquanto o jogador escolhe. Se ele for mais rápido, `jogar` faz o que faltar.
+const pronto = {}, PREPARO = {
+  render: () => new T.WebGLRenderer({ canvas: $('jogo'), antialias: true, powerPreference: 'high-performance' }),
+  tex: () => { const tex = criarTexturas(); for (const t of Object.values(tex)) preparar('render').initTexture(t); return tex; },
+  reflexo: () => fotografarCeu(preparar('render')),
+};
+function preparar(k) { return pronto[k] ??= PREPARO[k](); }
+(async () => { for (const k in PREPARO) { await new Promise(r => setTimeout(r, 100)); preparar(k); } })().catch(() => {}); // sem 3D, quem avisa é a escolha da cidade
+
 for (const id of await ler('cidades/indice.json')) {
   const c = await ler(`cidades/${id}/cidade.json`), b = document.createElement('button'), n = document.createElement('strong'), l = document.createElement('span');
   n.textContent = `${c.nome} · ${c.uf}`; l.textContent = c.lugar;
@@ -63,7 +72,7 @@ async function jogar(id, cidade, app, meu) {
   const sorte = sorteio(2024), raio = cidade.raio;
   const projetar = projecao(cidade.centro);
 
-  const render = new T.WebGLRenderer({ canvas: $('jogo'), antialias: true, powerPreference: 'high-performance' });
+  const render = preparar('render');
   render.setPixelRatio(Math.min(devicePixelRatio, toque ? 1.5 : 2));
   render.shadowMap.enabled = true;
   render.shadowMap.type = T.PCFShadowMap;
@@ -95,7 +104,7 @@ async function jogar(id, cidade, app, meu) {
   };
   terreno.viadutos.marcar(malha);
   const transito = criarTransito(malha, mapa);
-  const mundo = criarMundo(cena, { paradas: transito.paradas, corDoSinal, render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
+  const mundo = criarMundo(cena, { paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
   refletir(mundo.ceu);
 
   const circula = idaEVolta(malha), lugares = lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte });

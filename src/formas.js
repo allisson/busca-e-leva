@@ -43,7 +43,7 @@ export function pintar(g, tinta) {
   for (let i = 0; i < n; i++) {
     const t = typeof tinta === 'function' ? tinta(Math.floor(i / 3)) : tinta, [hex, aspereza = 0.85, metal = 0] = Array.isArray(t) ? t : [t];
     if (hex !== atual) cor.set(atual = hex);
-    cor.toArray(c, i * 3); b[i * 2] = aspereza; b[i * 2 + 1] = metal;
+    c[i * 3] = cor.r; c[i * 3 + 1] = cor.g; c[i * 3 + 2] = cor.b; b[i * 2] = aspereza; b[i * 2 + 1] = metal;
   }
   return g.setAttribute('color', new T.BufferAttribute(c, 3)).setAttribute('brilho', new T.BufferAttribute(b, 2));
 }

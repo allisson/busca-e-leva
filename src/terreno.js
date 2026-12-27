@@ -52,11 +52,15 @@ export class Terreno {
     const { n, raio } = this, lim = v => Math.max(0, Math.min(n - 1, Math.floor((v + raio) / CEL)));
     for (let k = 2; k < p.length; k += 2) {
       const [ax, az, bx, bz] = p.slice(k - 2, k + 2), dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
-      const i1 = lim(Math.max(ax, bx) + meia), j1 = lim(Math.max(az, bz) + meia);
-      for (let j = lim(Math.min(az, bz) - meia); j <= j1; j++) for (let i = lim(Math.min(ax, bx) - meia); i <= i1; i++) {
-        const x = (i + 0.5) * CEL - raio, z = (j + 0.5) * CEL - raio;
-        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
-        if ((ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 <= meia * meia) this.cel[j * n + i] |= bit;
+      const j1 = lim(Math.max(az, bz) + meia);
+      for (let j = lim(Math.min(az, bz) - meia); j <= j1; j++) {
+        // Só as colunas que a linha alcança nesta fileira: na rua em diagonal, o retângulo inteiro seria quase todo vazio
+        const z = (j + 0.5) * CEL - raio, s = dz ? (z - az) / dz : 0.5, f = dz ? Math.abs(meia / dz) : 1, xa = ax + dx * Math.max(0, Math.min(1, s - f)), xb = ax + dx * Math.max(0, Math.min(1, s + f));
+        const fora = i => { const x = (i + 0.5) * CEL - raio, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 > meia * meia; };
+        let i = lim(Math.min(xa, xb) - meia), i1 = lim(Math.max(xa, xb) + meia);
+        while (i <= i1 && fora(i)) i++;
+        while (i1 > i && fora(i1)) i1--;
+        for (; i <= i1; i++) this.cel[j * n + i] |= bit; // a faixa não tem buraco: o que está entre as pontas é dela
       }
     }
   }
@@ -94,7 +98,7 @@ export function canteiros(mapa, terreno, max = 12) {
   const vias = mapa.ruas.filter(r => r.m && !r.r && ['primary', 'secondary', 'tertiary', 'trunk'].includes(r.c)), l = [];
   const trechos = vias.flatMap(r => Array.from({ length: r.p.length / 2 - 1 }, (_, i) => { const [ax, az, bx, bz] = r.p.slice(i * 2, i * 2 + 4), d = Math.hypot(bx - ax, bz - az) || 1; return { ax, az, d, ux: (bx - ax) / d, uz: (bz - az) / d, meia: r.l / 2 }; }));
   for (const t of trechos) {
-    const opostos = trechos.filter(o => t.ux * o.ux + t.uz * o.uz < -0.9 && Math.hypot(o.ax + o.ux * o.d / 2 - t.ax - t.ux * t.d / 2, o.az + o.uz * o.d / 2 - t.az - t.uz * t.d / 2) < (t.d + o.d) / 2 + max + 16);
+    const opostos = trechos.filter(o => t.ux * o.ux + t.uz * o.uz < -0.9 && Math.abs(o.ax - t.ax) < t.d + o.d + max + 16 && Math.hypot(o.ax + o.ux * o.d / 2 - t.ax - t.ux * t.d / 2, o.az + o.uz * o.d / 2 - t.az - t.uz * t.d / 2) < (t.d + o.d) / 2 + max + 16);
     if (!opostos.length) continue;
     // Vão à esquerda de quem dirige, da borda desta pista até a borda da outra
     const vao = s => {

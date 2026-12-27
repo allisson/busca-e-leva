@@ -266,7 +266,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Nenhuma chamada a serviço externo durante o jogo.
 - Botões com nome acessível, foco visível e área de toque de pelo menos 44 px.
 
-**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 3 km, um Mac M1 e um Galaxy A54 ficam em 60. No A54, a cidade abre em 6 a 8 s, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
+**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 3 km, um Mac M1 e um Galaxy A54 ficam em 60. No A54, a cidade abre em cerca de 4 s, fora o download, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
 
 ## 7. Situação
 
