@@ -4,8 +4,8 @@ import { livre } from './terreno.js';
 // `pontos` e `raio`: círculos ao longo do veículo, em metros a partir do meio, que não podem entrar em parede.
 // `lado`: do meio do veículo até onde a pessoa pisa ao descer. `perto`: de onde dá para subir.
 export const VEICULOS = {
-  moto: { icone: '🛵', nome: 'a moto', parado: 'a moto parada', max: 15, acelera: 8, vira: 2.3, pontos: [0], raio: 0.6, lado: 1, perto: 2.4, larg: 0.95, comp: 2.3, sobra: 0, inclina: 0.38, apoio: 0.13, camera: { longe: 6.4, alto: 2.9, zoom: 1 } },
-  carro: { icone: '🚗', nome: 'o carro', parado: 'o carro parado', max: 17, acelera: 7, vira: 2, pontos: [-1.2, 0, 1.2], raio: 0.9, lado: 1.4, perto: 3.2, larg: 2.5, comp: 5, sobra: 1.2, inclina: -0.05, apoio: 0, camera: { longe: 7.8, alto: 3.3, zoom: 1.12 } },
+  moto: { icone: '🛵', nome: 'a moto', parado: 'a moto parada', max: 15, acelera: 8, vira: 1.8, pontos: [0], raio: 0.6, lado: 1, perto: 2.4, larg: 0.95, comp: 2.3, sobra: 0, inclina: 0.38, apoio: 0.13, camera: { longe: 6.4, alto: 2.9, zoom: 1 } },
+  carro: { icone: '🚗', nome: 'o carro', parado: 'o carro parado', max: 17, acelera: 7, vira: 1.7, pontos: [-1.2, 0, 1.2], raio: 0.9, lado: 1.4, perto: 3.2, larg: 2.5, comp: 5, sobra: 1.2, inclina: -0.05, apoio: 0, camera: { longe: 7.8, alto: 3.3, zoom: 1.12 } },
 };
 
 // Na subida o veículo perde um pouco de força, até um quarto dela, e nunca para. `rampa`: metros que o chão sobe por metro andado.

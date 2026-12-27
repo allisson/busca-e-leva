@@ -601,12 +601,14 @@ test('no viaduto a borda segura, embaixo se passa, e a rota não troca de nível
 
 test('o direcional anda, vira, freia e aponta para o rumo na vista que não gira', () => {
   const em = (graus, f = 1) => ({ x: Math.sin(graus * Math.PI / 180) * f, y: -Math.cos(graus * Math.PI / 180) * f });
-  assert.deepEqual(comandar(em(90, 0.1)), { cima: false, baixo: false, vira: 0 }, 'dedo quase parado não faz nada');
-  assert.deepEqual(comandar(em(5)), { cima: true, baixo: false, vira: 0 }, 'quase reto segue reto');
-  assert.deepEqual(comandar(em(90)), { cima: true, baixo: false, vira: -1 }, 'para o lado anda e vira tudo');
+  assert.deepEqual(comandar(em(90, 0.1)), { cima: false, baixo: false, vira: 0, forca: 0.35 }, 'dedo quase parado não faz nada');
+  assert.deepEqual(comandar(em(5)), { cima: true, baixo: false, vira: 0, forca: 1 }, 'quase reto segue reto');
+  assert.deepEqual(comandar(em(90)), { cima: true, baixo: false, vira: -1, forca: 1 }, 'para o lado anda e vira tudo');
   assert.equal(comandar(em(-90)).vira, 1);
-  assert.ok(comandar(em(35)).vira < 0 && comandar(em(35)).vira > -0.7, 'pouco para o lado vira pouco');
-  assert.deepEqual(comandar(em(180)), { cima: false, baixo: true, vira: 0 }, 'para baixo freia, sem virar');
+  assert.ok(comandar(em(35)).vira < 0 && comandar(em(35)).vira > -0.4, 'pouco para o lado vira pouco');
+  assert.equal(Math.abs(comandar(em(40, 0.3)).vira), 0, 'perto do meio, o tremor do dedo não vira');
+  assert.ok(comandar(em(0, 0.4)).forca < 0.6, 'pouco dedo anda devagar');
+  assert.deepEqual(comandar(em(180)), { cima: false, baixo: true, vira: 0, forca: 1 }, 'para baixo freia, sem virar');
   // Na vista que não gira, o jogador acaba olhando para onde o dedo aponta, de qualquer rumo
   for (const alvo of [0, 90, 180, -90]) for (let h = -3; h < 3; h += 0.7) {
     let r = h; for (let i = 0; i < 200; i++) r += comandar(em(alvo), Math.PI - r).vira * 0.05;
