@@ -416,7 +416,7 @@ async function jogar(id, cidade, app, meu) {
   addEventListener('blur', soltar);
   document.addEventListener('visibilitychange', () => { soltar(); if (document.hidden) som.motor(0); });
   // O direcional nasce onde o dedo encosta e vai atrás dele, para ninguém precisar olhar para o botão
-  const area = $('direcional'), base = $('base'), RAIO = 46;
+  const area = $('direcional'), base = $('base'), RAIO = 60;
   let dono = null, dedo = null, meioX = 0, meioY = 0;
   function largar() { dono = dedo = null; base.style.translate = $('pino').style.translate = ''; base.classList.remove('uso'); }
   function mover(e) {
@@ -431,7 +431,7 @@ async function jogar(id, cidade, app, meu) {
   area.onpointermove = mover;
   area.onpointerup = area.onpointercancel = area.onlostpointercapture = e => { if (e.pointerId === dono) largar(); };
   const comando = () => dedo ? comandar(dedo, CAMERAS[vista].alto && !CAMERAS[vista].gira ? hCam - eu.h : null, eu.v)
-    : { cima: tecla.cima, baixo: tecla.baixo, vira: (tecla.esq ? 1 : 0) - (tecla.dir ? 1 : 0) };
+    : { cima: tecla.cima, baixo: tecla.baixo, vira: (tecla.esq ? 1 : 0) - (tecla.dir ? 1 : 0), forca: 1 };
   const som = criarSom();
   $('som').onclick = () => { const l = som.alternar(); $('som').textContent = l ? '🔊' : '🔇'; $('som').setAttribute('aria-pressed', l); $('som').blur(); };
 
@@ -475,10 +475,10 @@ async function jogar(id, cidade, app, meu) {
   addEventListener('keydown', e => { if (e.repeat || e.target === $('busca')) return; if (e.code === 'KeyP') abrirMapa(); if (e.code === 'KeyT') abrir(); if (e.code === 'KeyM') abrirGaragem(); if (e.code === 'KeyE' && !pausado()) trocar(); });
 
   function andar(dt) {
-    const { cima, baixo, vira } = comando(), alvo = cima ? ANDAR : baixo ? -1.6 : 0;
+    const { cima, baixo, vira, forca } = comando(), alvo = cima ? ANDAR * forca : baixo ? -1.6 : 0;
     eu.v += Math.sign(alvo - eu.v) * Math.min(Math.abs(alvo - eu.v), 14 * dt);
     eu.giro += (vira - eu.giro) * Math.min(1, dt * 10);
-    eu.h += eu.giro * dt * 2.8;
+    eu.h += eu.giro * dt * 1.9;
     const nx = eu.x + Math.sin(eu.h) * eu.v * dt, nz = eu.z + Math.cos(eu.h) * eu.v * dt;
     if (vago(nx, nz)) { eu.x = nx; eu.z = nz; } else if (vago(nx, eu.z)) eu.x = nx; else if (vago(eu.x, nz)) eu.z = nz;
     else { const l = raspar(terreno, PESSOA, eu, eu.v * dt); if (l) Object.assign(eu, l); else eu.v = 0; }
@@ -502,7 +502,7 @@ async function jogar(id, cidade, app, meu) {
     modelo.casco.rotation.z += (V.apoio - modelo.casco.rotation.z) * k;
   }
   function pilotar(dt) {
-    const { cima, baixo, vira } = comando(), ch = eu.sobe > 0.5 ? RUA : terreno.em(eu.x, eu.z), rampa = terreno.viadutos.piso(eu.x, eu.z, eu.y).rampa, sobe = rampa[0] * Math.sin(eu.h) + rampa[1] * Math.cos(eu.h), max = (ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9) * naSubida(sobe), acelera = cima ? 1 : 0;
+    const { cima, baixo, vira, forca } = comando(), ch = eu.sobe > 0.5 ? RUA : terreno.em(eu.x, eu.z), rampa = terreno.viadutos.piso(eu.x, eu.z, eu.y).rampa, sobe = rampa[0] * Math.sin(eu.h) + rampa[1] * Math.cos(eu.h), max = (ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9) * naSubida(sobe) * forca * (1 - 0.4 * Math.abs(eu.giro)), acelera = cima ? 1 : 0;
     if (pedido.passeio?.espera) eu.v = 0; // o passageiro está entrando
     else if (baixo) eu.v = Math.max(-3.5, eu.v - (eu.v > 0 ? 20 : 6) * dt);
     else if (acelera && eu.v < max) eu.v = Math.min(max, eu.v + (eu.v < 0 ? 20 : V.acelera * naSubida(sobe)) * dt);
