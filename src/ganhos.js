@@ -19,7 +19,7 @@ export function comprar(progresso, veiculo, item, valor = true) {
 }
 
 export const progressoInicial = () => ({
-  versao: 1, dinheiro: 0, trabalhos: 0, estrelas: 0, camera: 1,
+  versao: 1, dinheiro: 0, trabalhos: 0, estrelas: 0, camera: 0,
   veiculos: Object.fromEntries(Object.keys(VEICULOS).map(v => [v, { velocidade: false, espaco: false, cor: '#d8322a' }])),
 });
 

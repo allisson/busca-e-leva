@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta, ruaEm } from '../src/rotas.js';
+import { comandar } from '../src/direcional.js';
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
@@ -596,4 +597,21 @@ test('no viaduto a borda segura, embaixo se passa, e a rota não troca de nível
   assert.ok(t.barrado(baixo.a[0], 0), 'a rampa baixa barra quem vem do lado');
   assert.equal(ruaEm(malha, 1, 1, false, 0)[0].v.rua.n, 'Baixa');
   assert.ok(ruaEm(malha, 1, 1, false, 5).every(q => q.v.rua.n === 'Alta'));
+});
+
+test('o direcional anda, vira, freia e aponta para o rumo na vista que não gira', () => {
+  const em = (graus, f = 1) => ({ x: Math.sin(graus * Math.PI / 180) * f, y: -Math.cos(graus * Math.PI / 180) * f });
+  assert.deepEqual(comandar(em(90, 0.1)), { cima: false, baixo: false, vira: 0 }, 'dedo quase parado não faz nada');
+  assert.deepEqual(comandar(em(5)), { cima: true, baixo: false, vira: 0 }, 'quase reto segue reto');
+  assert.deepEqual(comandar(em(90)), { cima: true, baixo: false, vira: -1 }, 'para o lado anda e vira tudo');
+  assert.equal(comandar(em(-90)).vira, 1);
+  assert.ok(comandar(em(35)).vira < 0 && comandar(em(35)).vira > -0.7, 'pouco para o lado vira pouco');
+  assert.deepEqual(comandar(em(180)), { cima: false, baixo: true, vira: 0 }, 'para baixo freia, sem virar');
+  // Na vista que não gira, o jogador acaba olhando para onde o dedo aponta, de qualquer rumo
+  for (const alvo of [0, 90, 180, -90]) for (let h = -3; h < 3; h += 0.7) {
+    let r = h; for (let i = 0; i < 200; i++) r += comandar(em(alvo), Math.PI - r).vira * 0.05;
+    const quer = Math.PI - alvo * Math.PI / 180;
+    assert.ok(Math.cos(r - quer) > 0.99, `${alvo} graus, saindo de ${h}`);
+  }
+  assert.ok(comandar(em(180), 0, 8).baixo && comandar(em(180), 0, 1).cima, 'em velocidade, freia antes da meia-volta');
 });

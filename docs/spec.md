@@ -147,7 +147,7 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
   "dinheiro": 42,
   "trabalhos": 7,
   "estrelas": 18,
-  "camera": 1,
+  "camera": 0,
   "veiculos": {
     "moto": { "velocidade": true, "espaco": false, "cor": "#d8322a" },
     "carro": { "velocidade": false, "espaco": false, "cor": "#d8322a" }
@@ -156,7 +156,7 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 ```
 
 - Salva a cada pagamento, a cada compra e a cada troca de câmera.
-- Dado ausente ou inválido vira o estado inicial: R$ 0, moto e carro sem Melhorias e câmera inclinada. Do formato antigo, sem `versao`, fica só a câmera.
+- Dado ausente ou inválido vira o estado inicial: R$ 0, moto e carro sem Melhorias e câmera da rua. Do formato antigo, sem `versao`, fica só a câmera.
 - Sem `localStorage`, o jogo funciona e só não guarda.
 - O Alfinete, o texto da busca e a escolha do Passeio nunca são salvos: a rua de casa da criança não fica gravada no aparelho.
 
@@ -251,7 +251,8 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima e o nível de detalhe do Gêteá, sem copiar código, arte, vozes ou nome.
 - Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
-- Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo, que é a inicial; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo. Tudo que é visual precisa funcionar nas três.
+- Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo, que é a inicial. Tudo que é visual precisa funcionar nas três.
+- No toque, um direcional só faz tudo, a pé e no Veículo: para cima anda, para o lado anda virando, para baixo freia e dá ré, e soltar freia 🎚️. Ele aparece onde o dedo encosta, em qualquer ponto da parte de baixo da tela, e acompanha o dedo. Na câmera de cima, o jogador vai para onde o dedo aponta na tela, e por isso não há ré.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
 - Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
 - Personagens adultos. Quem usa moto está sempre de capacete, e o jogador continua com ele a pé.
