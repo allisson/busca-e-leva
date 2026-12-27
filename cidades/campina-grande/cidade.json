@@ -33,7 +33,7 @@
   "falas": ["Oxente, que cheirinho bom!", "Eita, chegou quentinho!", "Valeu demais, visse?", "Vixe, que rapidez!", "Arretado! Muito obrigado!"],
   "falasDePassageiro": ["Valeu demais, visse?", "Eita, já chegamos!", "Vixe, que rapidez!", "Oxente, que passeio bom!", "Arretado! Muito obrigado!"],
   "curiosidades": [
-    { "texto": "Este museu parece três pandeiros! Quem desenhou foi Oscar Niemeyer, o mesmo arquiteto de Brasília.", "fonte": "https://jornaldaparaiba.com.br/politica/uepb-ganhara-obra-de-niemeyer-o-museu-dos-tres-pandeiros", "em": [-7.22413, -35.87888] },
+    { "texto": "Este museu parece três pandeiros! Quem desenhou foi Oscar Niemeyer, o mesmo arquiteto de Brasília.", "fonte": "", "em": [-7.22413, -35.87888] },
     { "texto": "Um indígena, uma catadora de algodão e um tropeiro: as três estátuas lembram o começo da cidade.", "fonte": "https://jornaldaparaiba.com.br/cultura/autor-monumento-aos-pioneiros-da-borborema-morre-aos-94-anos", "em": [-7.2251, -35.87739] },
     { "texto": "Olha as estátuas de Luiz Gonzaga e Jackson do Pandeiro! Eles são dois grandes músicos do Nordeste.", "fonte": "https://jornaldaparaiba.com.br/qualaboa/pontos-turisticos-campina-grande", "em": [-7.2244, -35.8801] },
     { "texto": "Aqui é o Parque do Povo, a casa do Maior São João do Mundo. A festa começou em 1983, numa palhoça.", "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/maior-do-mundo-desde-o-1o-dia", "em": [-7.22406, -35.88738] },
