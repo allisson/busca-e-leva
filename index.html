@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Busca e Leva</title>
-<meta name="description" content="Jogo de trabalhar com o próprio veículo em cidades do Brasil, para crianças.">
+<meta name="description" content="Jogo de trabalhar e passear com o próprio veículo em cidades do Brasil, para crianças.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛵</text></svg>">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
@@ -15,15 +15,17 @@
 
 <main id="inicio">
   <h1>Busca e Leva</h1>
-  <p>Atenda o celular e trabalhe pela cidade com o seu veículo.</p>
-  <h2>Escolha o trabalho</h2>
+  <p>Trabalhe pela cidade com o seu veículo ou só passeie por ela.</p>
+  <h2>O que você quer fazer?</h2>
   <div id="trabalhos">
     <button data-app="entregas" aria-pressed="false"><span class="app entregas" aria-hidden="true">🥡</span><strong>Entregas</strong><span>Leve comida de moto 🛵</span></button>
     <button data-app="corridas" aria-pressed="false"><span class="app corridas" aria-hidden="true">🙋</span><strong>Corridas</strong><span>Leve passageiros de carro 🚗</span></button>
+    <button data-app="passeio" aria-pressed="false"><span class="app passeio" aria-hidden="true">🗺️</span><strong>Passeio</strong><span>Ande pela cidade</span></button>
   </div>
+  <section id="passeio" hidden><h2>Passear como?</h2><div id="veiculos"><button data-veiculo="moto" aria-pressed="false"><span aria-hidden="true">🛵</span><strong>Moto</strong></button><button data-veiculo="carro" aria-pressed="false"><span aria-hidden="true">🚗</span><strong>Carro</strong></button></div></section>
   <section id="lugares" hidden><h2>Escolha a cidade</h2><div id="cidades"></div></section>
   <p id="espera" class="teclas">Carregando… Se a cidade não aparecer, recarregue a página.</p>
-  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular, M para a garagem. No celular, use os botões da tela.</p>
+  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular, M para a garagem, P para o mapa. No celular, use os botões da tela.</p>
   <footer>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></footer>
 </main>
 
@@ -33,8 +35,8 @@
     <div><strong id="titulo"></strong><span id="onde"></span></div>
     <div><b id="falta" aria-live="off"></b><span id="paradas" role="img" hidden></span></div>
   </section>
-  <section id="placar"><span title="Dinheiro">💰 R$ <b id="dinheiro">0</b></span><span title="Trabalhos feitos">✅ <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="oficina" aria-label="Abrir a garagem">🔧</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
-  <div id="canto"><canvas id="mini" width="320" height="320" role="img" aria-label="Mapa"></canvas><span id="rua"></span></div>
+  <section id="placar"><span title="Dinheiro">💰 R$ <b id="dinheiro">0</b></span><span title="Trabalhos feitos">✅ <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="oficina" aria-label="Abrir a garagem">🔧</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button><button id="voltar" aria-label="Voltar ao início" hidden>🚪</button></section>
+  <div id="canto"><button id="abrirMapa" aria-label="Abrir o mapa"><canvas id="mini" width="320" height="320"></canvas></button><span id="rua"></span></div>
   <div id="fala" role="status"><strong id="quem"></strong> <span id="dito"></span></div>
   <div id="aviso" role="status"><strong id="grande"></strong><span id="pequeno"></span></div>
   <div id="mao" role="status" hidden><span id="sentido" aria-hidden="true">⬆</span><strong>Contramão! Vire para cá</strong></div>
@@ -62,6 +64,19 @@
   <button id="aceitar" autofocus>✅ Aceitar</button>
   <button id="outra">🔄 Ver outra</button>
   <button id="trocar">🚪 Trocar de trabalho</button>
+</dialog>
+
+<dialog id="mapa" aria-label="Mapa da cidade">
+  <canvas id="cidade" tabindex="0" role="application" aria-label="Mapa. Setas movem, mais e menos aproximam. No Passeio, Enter escolhe o lugar do centro."></canvas>
+  <form id="procurar" role="search">
+    <input id="busca" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="🔎 Procurar rua" aria-label="Procurar rua ou lugar">
+    <ul id="achados" aria-label="Sugestões"></ul>
+    <p id="nada" role="status" hidden>Não achei. Tente só uma parte do nome.</p>
+  </form>
+  <button id="fecharMapa" aria-label="Fechar o mapa">✕</button>
+  <div id="lupa"><button id="mais1" aria-label="Aproximar">+</button><button id="menos1" aria-label="Afastar">−</button></div>
+  <footer><strong id="ondeVai" role="status"></strong><button id="ir" hidden>▶ Ir</button></footer>
+  <small id="creditoDoMapa"></small>
 </dialog>
 
 <dialog id="garagem" aria-label="Garagem">

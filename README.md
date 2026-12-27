@@ -1,6 +1,6 @@
 # Busca e Leva 🛵
 
-Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em cidades reais do Brasil. Você escolhe entre entregar comida de moto e levar passageiros de carro, junta dinheiro e melhora o seu veículo.
+Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em cidades reais do Brasil. Você escolhe entre entregar comida de moto e levar passageiros de carro, junta dinheiro e melhora o seu veículo. Ou só passeia pela cidade.
 
 Sem violência, sem palavrão, sem anúncio, sem cadastro e sem coleta de dados. Ninguém perde.
 
@@ -22,8 +22,9 @@ Escolha o trabalho e a cidade, atenda o celular e aceite uma oferta. Siga as set
 
 - **Entregas, de moto:** as setas levam até a comida e depois até o cliente. Perto dali, pare, desça da moto e vá a pé pegar ou entregar.
 - **Corridas, de carro:** as setas levam até o passageiro e depois até o destino dele. Pare perto, e ele entra e sai sozinho.
+- **Passeio, de moto ou de carro:** sem trabalho nenhum. Abra o mapa, toque numa rua ou procure pelo nome, e as setas levam até ela.
 
-Para mudar de trabalho, abra o celular do jogo e toque em "Trocar de trabalho".
+Para mudar de trabalho, abra o celular do jogo e toque em "Trocar de trabalho". No Passeio, toque em 🚪.
 
 | | Teclado | Toque |
 |---|---|---|
@@ -33,6 +34,7 @@ Para mudar de trabalho, abra o celular do jogo e toque em "Trocar de trabalho".
 | Descer e subir, com o veículo parado | E | Botão Descer ou Subir |
 | Abrir o celular, com o veículo parado ou a pé | T | Botão Atender ou 📱 |
 | Abrir a garagem, sem pedido nem passageiro a bordo | M | 🔧 |
+| Abrir o mapa | P | Minimapa |
 | Trocar a câmera | C | 🎥 |
 | Girar ou travar a vista do alto | G | |
 
