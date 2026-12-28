@@ -28,9 +28,9 @@ Para mudar de trabalho, abra o celular do jogo e toque em "Trocar de trabalho". 
 
 | | Teclado | Toque |
 |---|---|---|
-| Acelerar | ↑ ou W | Direcional para cima |
-| Virar | ← → ou A D | Direcional para o lado, que também anda |
-| Frear e dar ré | ↓, S ou espaço | Direcional para baixo. Soltar também freia |
+| Acelerar | ↑ ou W | O jogo acelera; a pé, direcional para cima |
+| Virar | ← → ou A D | ◀ e ▶; a pé, direcional para o lado |
+| Frear e dar ré | ↓, S ou espaço | ✋; a pé, soltar o direcional |
 | Descer e subir, com o veículo parado | E | Botão Descer ou Subir |
 | Abrir o celular, com o veículo parado ou a pé | T | Botão Atender ou 📱 |
 | Abrir a garagem, sem pedido nem passageiro a bordo | M | 🔧 |

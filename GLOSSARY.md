@@ -26,6 +26,14 @@ _Avoid_: Modo livre, exploração, tour
 O lugar que o jogador escolhe no mapa durante o **Passeio** para as setas o levarem até lá. É um por vez.
 _Avoid_: Marca, marcador, destino
 
+**Ajuda na direção**:
+O que o jogo faz no toque para manter o Veículo na faixa e completar a curva na esquina. O jogador ainda escolhe o caminho.
+_Avoid_: Piloto automático, direção assistida
+
+**Placa da curva**:
+O aviso, no toque, de que lado e a que distância fica a próxima curva do caminho.
+_Avoid_: GPS, navegador, seta
+
 ## Trabalho
 
 **Trabalho**:

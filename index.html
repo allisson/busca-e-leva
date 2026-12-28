@@ -25,12 +25,15 @@
   <section id="passeio" hidden><h2>Passear como?</h2><div id="veiculos"><button data-veiculo="moto" aria-pressed="false"><span aria-hidden="true">🛵</span><strong>Moto</strong></button><button data-veiculo="carro" aria-pressed="false"><span aria-hidden="true">🚗</span><strong>Carro</strong></button></div></section>
   <section id="lugares" hidden><h2>Escolha a cidade</h2><div id="cidades"></div></section>
   <p id="espera" class="teclas">Carregando… Se a cidade não aparecer, recarregue a página.</p>
-  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular, M para a garagem, P para o mapa. No celular, arraste o dedo na parte de baixo da tela.</p>
+  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular, M para a garagem, P para o mapa. No celular, o jogo acelera: vire com ◀ e ▶ e freie com ✋.</p>
   <footer>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></footer>
 </main>
 
 <div id="hud" hidden>
-  <div id="direcional" role="img" aria-label="Direcional: encoste o dedo e arraste para andar"><div id="base"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5l9 11H41zM50 95l9-11H41zM5 50l11-9v18zM95 50l-11-9v18z"/></svg><span id="pino"></span></div></div>
+  <div id="direcional" role="img" aria-label="Direcional: encoste o dedo e arraste para andar"><div id="base"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="reto" d="M50 5l9 11H41zM50 95l9-11H41z"/><path d="M5 50l11-9v18zM95 50l-11-9v18z"/></svg><span id="pino"></span></div></div>
+  <div id="volante" aria-hidden="true"><span id="esq">◀</span><span id="dir">▶</span></div>
+  <div id="curva" hidden><strong id="curvaSeta" aria-hidden="true"></strong><span id="curvaMetros"></span></div>
+  <button id="freio" aria-label="Frear; parado, segure para dar ré">✋</button>
   <section id="pedido" aria-live="polite">
     <span id="icone" aria-hidden="true"></span>
     <div><strong id="titulo"></strong><span id="onde"></span></div>
