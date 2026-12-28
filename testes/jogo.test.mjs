@@ -704,3 +704,28 @@ test('a placa avisa a próxima curva do caminho, e o Veículo para no lugar e at
   assert.equal(pararEm(eu, { x: -50, z: 6 }, 8), 0); assert.ok(pararEm(eu, { x: -40, z: 6 }, 8) < 11); assert.equal(pararEm(eu, { x: -40, z: 30 }, 8), Infinity);
   assert.ok(atrasDe({}, eu, [{ x: -44, z: 1.75, h: Math.PI / 2, v: 0 }], 2.3, 0.03) < 2); assert.equal(atrasDe({}, eu, [{ x: -44, z: -1.75, h: -Math.PI / 2, v: 5 }], 2.3, 0.03), Infinity);
 });
+
+test('na divisão da rua, vai para o ramo que a Placa mostra, e sem apertar segue o seu', () => {
+  // Um Y com ramos de 20 graus para cada lado, e um que segue quase reto com outro saindo a 25 graus
+  const ramo = g => via([200, 0, 200 + 150 * Math.cos(g * Math.PI / 180), -150 * Math.sin(g * Math.PI / 180)]);
+  const chega = (malha, g, aperta) => {
+    const r = g * Math.PI / 180, campo = caminhosAte(malha, noMaisPerto(malha, 200 + 150 * Math.cos(r), -150 * Math.sin(r)));
+    let c = null, viu = 0;
+    const t = dirigirCom(malha, { x: 140, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => {
+      c = proximaCurva(malha, campo, eu); if (c && c.m < 30) viu = c.lado;
+      return aperta && c && c.m < 30 ? { ...c.lado > 0 ? ESQUERDA : DIREITA, alcance: 14, placa: c } : { alcance: 14 };
+    }, 14);
+    const fim = t.at(-1); return { viu, d: Math.abs((fim.x - 200) * Math.sin(r) + fim.z * Math.cos(r)), andou: fim.x };
+  };
+  for (const [a, b] of [[20, -20], [0, -25], [0, 25], [3, 30], [50, 90], [-50, -90]]) for (const g of [a, b]) {
+    const { viu, d, andou } = chega(criarMalha([via([0, 0, 200, 0]), ramo(a), ramo(b)]), g, true);
+    assert.ok(d < 3.5 && andou > 195, `ramo de ${g} graus, com o outro a ${g === a ? b : a}: ficou a ${d.toFixed(1)} m`);
+    if (Math.abs(g) >= 25) assert.equal(viu, Math.sign(g), `a Placa avisa o ramo de ${g} graus`);
+  }
+  // Sem apertar, fica na rua que segue reto, mesmo com outra saindo do lado da faixa dele
+  assert.ok(chega(criarMalha([via([0, 0, 200, 0]), ramo(0), ramo(-12)]), 0, false).d < 3.5);
+  // Duas ruas próximas do mesmo lado: o botão faz a da Placa, e não a primeira
+  const malha = criarMalha([via([0, 0, 200, 0, 212, 0, 400, 0]), via([200, 0, 200, 200]), via([212, 0, 212, 200])]), campo = caminhosAte(malha, noMaisPerto(malha, 212, 200));
+  const t = dirigirCom(malha, { x: 150, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => { const c = proximaCurva(malha, campo, eu); return c && c.m < 30 ? { ...DIREITA, alcance: 14, placa: c } : { alcance: 14 }; }, 14);
+  assert.ok(Math.abs(t.at(-1).x - 212) < 3.5 && t.at(-1).z > 20, `entrou na rua errada: x ${t.at(-1).x.toFixed(0)}`);
+});

@@ -516,7 +516,7 @@ async function jogar(id, cidade, app, meu) {
     pousarEm(o, o.position.x + (veiculo.x - o.position.x) * k, o.position.z + (veiculo.z - o.position.z) * k, o.rotation.y + Math.atan2(Math.sin(veiculo.h - o.rotation.y), Math.cos(veiculo.h - o.rotation.y)) * k, true);
     modelo.casco.rotation.z += (V.apoio - modelo.casco.rotation.z) * k;
   }
-  const CRUZEIRO = 11, ALCANCE = 14; // m/s, uns 40 km/h; e a quantos metros da esquina o volante já a pega
+  const CRUZEIRO = 11, ALCANCE = 14, VIRE = 30; // m/s, uns 40 km/h; a quantos metros da esquina o volante já a pega; e a quantos a placa manda virar
   let ajuda, curva, auto;
   function recomecar() { ajuda = criarAjuda(); curva = null; auto = { espera: 0, parado: 0, preso: 0, re: 0, freou: 0, meia: null, ignora: null, alvo: null }; }
   recomecar();
@@ -538,7 +538,7 @@ async function jogar(id, cidade, app, meu) {
     if (a.meia) {
       r = { vira: a.meia.lado, max: 3 };
       if (Math.abs(Math.atan2(Math.sin(a.meia.h - eu.h), Math.cos(a.meia.h - eu.h))) < 0.7) { a.meia = null; curva = null; }
-    } else r = ajudar(ajuda, malha, eu, { baixo: false, vira: lado, para: lado * Math.PI / 2, alcance: ALCANCE }, gira, dt) ?? { vira: lado, max: Infinity };
+    } else r = ajudar(ajuda, malha, eu, { baixo: false, vira: lado, para: lado * Math.PI / 2, alcance: ALCANCE, placa: curva?.m < VIRE ? curva : null }, gira, dt) ?? { vira: lado, max: Infinity };
     let max = Math.min(r.max, atrasDe(a, eu, carros.filter(c => !c.fora && Math.abs(c.y - eu.y) < 3), V.comp, dt));
     if (max < 1) solto = false;
     if (alvo && a.ignora !== alvo && Math.hypot(alvo.x - eu.x, alvo.z - eu.z) < 20 && caminhoLivre(terreno, eu, alvo)) {
@@ -635,7 +635,7 @@ async function jogar(id, cidade, app, meu) {
   function avisarCurva() {
     if (quadros % 6 === 0 && !(curva && (ajuda.curva || auto.meia))) curva = !eu.pe && toque && seguindo() && pedido.ativo && guia.campo && !guia.campo.aPe ? proximaCurva(malha, guia.campo, eu) : null;
     escolhida.visible = !!curva && !curva.volta; $('curva').hidden = !curva;
-    const ja = curva && curva.m < 30;
+    const ja = curva && curva.m < VIRE;
     $('esq').classList.toggle('agora', !!ja && curva.lado > 0); $('dir').classList.toggle('agora', !!ja && curva.lado < 0);
     if (!curva) return;
     if (!curva.volta) { escolhida.position.set(curva.x, terreno.viadutos.piso(curva.x, curva.z, eu.y).y + 0.05, curva.z); escolhida.rotation.y = curva.h; }
