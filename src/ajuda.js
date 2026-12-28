@@ -92,9 +92,9 @@ function esquina(nos, atual, andou, para, v, ate = 12 + v * 2, placa) {
   if (placa?.lado === lado) {
     let t = atual, m = atual.v.d - andou;
     for (const trechos = [atual]; t && m < placa.m + 20; m += t.v.d) {
-      const s = t.v.no === placa.no && saidas(nos, t).find(s => s.v.no === placa.sai);
-      if (s) return m < ate ? { trechos, saida: s, m } : null;
-      if (!(t = emFrente(nos, t))) break;
+      const s = saidas(nos, t).find(s => placa.vias.includes(s.v));
+      if (s && t.v.no === placa.no) return m < ate ? { trechos, saida: s, m } : null;
+      if (!(t = s || emFrente(nos, t))) break;
       trechos.push(t);
     }
   }
@@ -132,8 +132,8 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa }
   }
 
   const rumo = q => q.ux * Math.sin(eu.h) + q.uz * Math.cos(eu.h);
-  // Logo depois de uma divisão os dois ramos estão perto, e o outro pode ser o mais próximo: vale o que ele já seguia
-  const longe = q => q.d - rumo(q) * 2 - ((!lado || ajuda.solta > 0) && ajuda.vai.includes(q.v) ? 4 : 0);
+  // Logo depois de uma divisão os dois ramos estão perto, e o outro pode ser o mais próximo: vale o que ele já seguia, ou o do caminho da Placa para quem aperta o lado dela
+  const longe = q => q.d - rumo(q) * 2 - ((placa?.lado === lado ? placa.vias.includes(q.v) : (!lado || ajuda.solta > 0) && ajuda.vai.includes(q.v)) ? 4 : 0);
   const q = ruaEm(nos, eu.x, eu.z, true, eu.sobe).filter(q => rumo(q) > 0.3 && q.d < q.v.rua.l / 2 + 2.5).sort((a, b) => longe(a) - longe(b))[0];
   if (!q) return null;
   const atual = { de: nos[q.v.no].viz.find(v => nos[v.no].viz.includes(q.v)).no, v: q.v, x: q.px - q.ux * q.t, z: q.pz - q.uz * q.t, ux: q.ux, uz: q.uz };
@@ -170,9 +170,11 @@ export function proximaCurva(nos, campo, eu, ate = 90) {
   const { inicio: q, ids } = p;
   if (q.ux * Math.sin(eu.h) + q.uz * Math.cos(eu.h) < -0.5) return { volta: true, lado: 1, m: 0 };
   let t = trecho(nos, nos[q.v.no].viz.find(v => nos[v.no].viz.includes(q.v)).no, q.v), m = q.v.d - q.t;
+  const vias = [q.v];
   for (let i = 1; i < ids.length && m < ate; i++) {
     const s = trecho(nos, ids[i - 1], nos[ids[i - 1]].viz.find(v => v.no === ids[i])), a = virada(t, s), lado = Math.abs(a) > 0.6 ? Math.sign(a) : ladoDoRamo(nos, t, s);
-    if (lado && nos[ids[i - 1]].viz.length > 2) return { lado, m, no: ids[i - 1], sai: ids[i], x: s.x, z: s.z, h: Math.atan2(s.ux, s.uz) };
+    vias.push(s.v);
+    if (lado && nos[ids[i - 1]].viz.length > 2) return { lado, m, no: ids[i - 1], vias, x: s.x, z: s.z, h: Math.atan2(s.ux, s.uz) };
     t = s; m += s.v.d;
   }
   return null;

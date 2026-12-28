@@ -729,3 +729,12 @@ test('na divisão da rua, vai para o ramo que a Placa mostra, e sem apertar segu
   const t = dirigirCom(malha, { x: 150, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => { const c = proximaCurva(malha, campo, eu); return c && c.m < 30 ? { ...DIREITA, alcance: 14, placa: c } : { alcance: 14 }; }, 14);
   assert.ok(Math.abs(t.at(-1).x - 212) < 3.5 && t.at(-1).z > 20, `entrou na rua errada: x ${t.at(-1).x.toFixed(0)}`);
 });
+
+test('com outra rua saindo pouco antes, o botão faz a curva da Placa e não volta para a que passou', () => {
+  for (const depois of [15, 18, 21, 24]) for (const g of [50, 70, 110]) for (const lado of [1, -1]) {
+    const X = 200 + depois, r = g * lado * Math.PI / 180;
+    const malha = criarMalha([via([0, 0, 200, 0, X, 0, 400, 0]), via([200, 0, 200 + 150 * Math.cos(r), -150 * Math.sin(r)]), via([X, 0, X, -200 * lado])]), campo = caminhosAte(malha, noMaisPerto(malha, X, -200 * lado));
+    const fim = dirigirCom(malha, { x: 140, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => { const c = proximaCurva(malha, campo, eu); return c && !c.volta && c.m < 30 ? { ...c.lado > 0 ? ESQUERDA : DIREITA, alcance: 14, placa: c } : { alcance: 14 }; }, 14).at(-1);
+    assert.ok(Math.abs(fim.x - X) < 3.5 && -fim.z * lado > 20, `rua a ${g} graus, ${depois} m antes, lado ${lado}: parou em ${fim.x.toFixed(0)}, ${fim.z.toFixed(0)}`);
+  }
+});
