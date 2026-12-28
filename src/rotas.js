@@ -142,16 +142,24 @@ export function ruaEm(nos, x, z, aPe, sobe = 0) {
   return [];
 }
 
-export function trajeto(nos, campo, x, z, sobe) {
-  let inicio, melhor = Infinity;
+// Em que ligação o caminho começa e por quais nós ele passa, ou null. Com `h`, prefere o que está à frente:
+// só manda voltar quando isso poupa mais de 80 m.
+export function passos(nos, campo, x, z, sobe, h) {
+  let inicio = null, melhor = Infinity;
   for (const q of ruaEm(nos, x, z, campo.aPe, sobe)) {
-    const c = q.d * 1.2 + q.v.d - q.t + campo.custo[q.v.no];
+    const logoVolta = nos[campo.prox[q.v.no]]?.viz.includes(q.v); // ir até a ponta e voltar por aqui não é ir em frente
+    const c = q.d * 1.2 + q.v.d - q.t + campo.custo[q.v.no] + (h === undefined ? 0 : logoVolta ? 80 : 40 * (1 - q.ux * Math.sin(h) - q.uz * Math.cos(h)));
     if (c < melhor) { melhor = c; inicio = q; }
   }
-  if (!inicio) return [];
-  const pts = [[inicio.px, inicio.pz]];
-  for (let i = inicio.v.no; i >= 0; i = campo.prox[i]) pts.push([nos[i].x, nos[i].z]);
-  return pts;
+  if (!inicio) return null;
+  const ids = [];
+  for (let i = inicio.v.no; i >= 0; i = campo.prox[i]) ids.push(i);
+  return { inicio, ids };
+}
+
+export function trajeto(nos, campo, x, z, sobe, h) {
+  const p = passos(nos, campo, x, z, sobe, h);
+  return p ? [[p.inicio.px, p.inicio.pz], ...p.ids.map(i => [nos[i].x, nos[i].z])] : [];
 }
 
 // O caminho pelas ruas acaba no nó mais perto; este corta a sobra e vai até a porta do lugar.

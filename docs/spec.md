@@ -252,7 +252,18 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
 - Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo, que é a inicial. Tudo que é visual precisa funcionar nas três.
-- No toque, um direcional só faz tudo, a pé e no Veículo: para cima anda, para o lado anda virando, para baixo freia e dá ré, e soltar freia 🎚️. Ele aparece onde o dedo encosta, em qualquer ponto da parte de baixo da tela, e acompanha o dedo. Pouco dedo anda devagar e vira pouco; só o dedo todo para o lado vira tudo. Na câmera de cima, o jogador vai para onde o dedo aponta na tela, e por isso não há ré.
+- **A pé, no toque,** um direcional só faz tudo: para cima anda, para o lado anda virando, para baixo anda para trás. Ele aparece onde o dedo encosta, em qualquer ponto da parte de baixo da tela, e acompanha o dedo. Pouco dedo anda devagar e vira pouco. Na câmera de cima, o jogador vai para onde o dedo aponta na tela.
+- **No Veículo, no toque,** o jogo acelera até uns 40 km/h 🎚️, e o jogador vira e freia:
+  - **◀ e ▶** viram na hora. Vale tocar em qualquer ponto da metade de baixo da tela, à esquerda ou à direita.
+  - **✋** freia. Depois de soltar, o Veículo espera um instante antes de andar, para dar tempo de tocar em Descer. Parado, segurar dá ré.
+  - Ele para sozinho em frente à retirada e ao destino, e atrás do carro da frente. Virar é o jeito de ir embora sem parar ali. Não para no semáforo.
+  - Sem Trabalho aceito ele não anda, para dar tempo de atender o Celular. No Passeio, anda sempre.
+- **Ajuda na direção:** só no toque, no Veículo, nas três câmeras e sempre ligada.
+  - Sem apertar nada, o Veículo segue o meio da faixa mais próxima, no sentido em que já anda.
+  - Com o botão apertado, ele encosta naquele lado da rua. A menos de 14 m de uma esquina 🎚️, reduz sozinho, entra na rua daquele lado e sai na faixa. Vale também para quem aperta um pouco tarde. Para sair da rua é preciso ir bem devagar, a menos de 3 m/s 🎚️.
+  - Vale também na contramão, que continua permitida e com o aviso. Entre duas pistas de uma avenida, ela prefere a da mão certa.
+- **Placa da curva,** no toque: mostra o lado e a distância da próxima curva do caminho. A 30 m 🎚️ ela diz "Vire!", e o botão daquele lado pisca. Se o caminho ficou para trás, diz "Volte", e segurar o botão faz a meia-volta. Sem destino, como no Passeio sem Alfinete, não há placa.
+- No toque, as setas do chão preferem o caminho à frente, e só mandam voltar quando isso poupa mais de 80 m 🎚️.
 - Na curva, o Veículo perde até 40% da velocidade máxima sozinho 🎚️, no toque e no teclado.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
 - Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
