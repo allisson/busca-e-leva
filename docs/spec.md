@@ -259,10 +259,10 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
   - Ele para sozinho em frente à retirada e ao destino, e atrás do carro da frente. Virar é o jeito de ir embora sem parar ali. Não para no semáforo.
   - Sem Trabalho aceito ele não anda, para dar tempo de atender o Celular. No Passeio, anda sempre.
 - **Ajuda na direção:** só no toque, no Veículo, nas três câmeras e sempre ligada.
-  - Sem apertar nada, o Veículo segue o meio da faixa mais próxima, no sentido em que já anda.
+  - Sem apertar nada, o Veículo segue o meio da faixa mais próxima, no sentido em que já anda. Na divisão da rua, segue o ramo mais reto e não troca de ramo no meio.
   - Com o botão apertado, ele encosta naquele lado da rua. A menos de 14 m de uma esquina 🎚️, reduz sozinho, entra na rua daquele lado e sai na faixa. Vale também para quem aperta um pouco tarde. Para sair da rua é preciso ir bem devagar, a menos de 3 m/s 🎚️.
   - Vale também na contramão, que continua permitida e com o aviso. Entre duas pistas de uma avenida, ela prefere a da mão certa.
-- **Placa da curva,** no toque: mostra o lado e a distância da próxima curva do caminho. A 30 m 🎚️ ela diz "Vire!", e o botão daquele lado pisca. Se o caminho ficou para trás, diz "Volte", e segurar o botão faz a meia-volta. Sem destino, como no Passeio sem Alfinete, não há placa.
+- **Placa da curva,** no toque: mostra o lado e a distância da próxima curva do caminho. A 30 m 🎚️ ela diz "Vire!", e o botão daquele lado pisca. Enquanto ele pisca, o botão faz a curva que a placa mostra, e não outra rua que venha antes. Na divisão em Y, ela avisa quando o caminho não é o ramo por onde o Veículo seguiria sozinho. Se o caminho ficou para trás, diz "Volte", e segurar o botão faz a meia-volta. Sem destino, como no Passeio sem Alfinete, não há placa.
 - No toque, as setas do chão preferem o caminho à frente, e só mandam voltar quando isso poupa mais de 80 m 🎚️.
 - Na curva, o Veículo perde até 40% da velocidade máxima sozinho 🎚️, no toque e no teclado.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.

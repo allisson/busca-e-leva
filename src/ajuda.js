@@ -7,7 +7,7 @@ const NA_CURVA = 5, FREIA = 10; // m/s na esquina, e quanto ele reduz para chega
 const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
 const prende = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export const criarAjuda = () => ({ curva: null, solta: 0, preso: 0 });
+export const criarAjuda = () => ({ curva: null, solta: 0, preso: 0, vai: [], feita: -1 });
 
 const trecho = (nos, de, v) => { const a = nos[de], b = nos[v.no]; return { de, v, x: a.x, z: a.z, ux: (b.x - a.x) / v.d, uz: (b.z - a.z) / v.d }; };
 // Quanto se vira, para a esquerda, para passar de um trecho ao outro
@@ -16,6 +16,11 @@ const saidas = (nos, t) => nos[t.v.no].viz.filter(v => v.no !== t.de).map(v => t
 function emFrente(nos, t) {
   const l = saidas(nos, t).sort((a, b) => Math.abs(virada(t, a)) - Math.abs(virada(t, b)))[0];
   return l && (Math.abs(virada(t, l)) < 0.9 || nos[t.v.no].viz.length === 2) ? l : null; // rua que só dobra não é esquina
+}
+// Na divisão em Y o ramo pode sair quase reto: o que vale é de que lado ele fica do ramo por onde se seguiria sem virar.
+function ladoDoRamo(nos, t, s) {
+  const f = Math.abs(virada(t, s)) <= 0.6 && emFrente(nos, t), a = f && f.v !== s.v ? virada(f, s) : 0;
+  return Math.abs(a) > 0.1 ? Math.sign(a) : 0;
 }
 // Meio de cada faixa, em metros à direita do eixo, para quem anda neste trecho
 const faixas = t => { const { mao } = pistas(t.v.rua); return t.v.livre ? mao : mao.map(o => -o); };
@@ -67,7 +72,7 @@ function mirar(pts, s, eu, gira, longe) {
   return prende(2 * Math.sin(erro) / longe * Math.max(eu.v, 4) / gira, -1, 1);
 }
 
-const naCurva = (c, eu, gira) => ({ vira: mirar(c.pts, c.s, eu, gira, Math.max(4, eu.v * 0.6)), max: Math.sqrt(NA_CURVA ** 2 + 2 * FREIA * Math.max(0, c.esquina - c.s - 4)) });
+const naCurva = (c, eu, gira) => ({ vira: mirar(c.pts, c.s, eu, gira, Math.max(4, eu.v * 0.6)), max: Math.sqrt(c.v ** 2 + 2 * FREIA * Math.max(0, c.esquina - c.s - 4)) });
 
 // Rua que dobra forte também pede menos velocidade. `falta`: metros até o primeiro trecho, negativo para quem já está nele.
 function naDobra(trechos, falta) {
@@ -81,10 +86,20 @@ function naDobra(trechos, falta) {
 }
 
 // Procura a esquina do lado pedido. Primeiro a que acabou de passar: criança costuma pedir a curva um pouco tarde.
-function esquina(nos, atual, andou, para, v, ate = 12 + v * 2) {
+// `placa`: a curva que a Placa mostra. Quem aperta o lado dela quer aquela, e não outra rua que venha antes.
+function esquina(nos, atual, andou, para, v, ate = 12 + v * 2, placa) {
   const lado = Math.sign(para), l = [], quer = prende(Math.abs(para), 0.6, 1.9);
+  if (placa?.lado === lado) {
+    let t = atual, m = atual.v.d - andou;
+    for (const trechos = [atual]; t && m < placa.m + 20; m += t.v.d) {
+      const s = t.v.no === placa.no && saidas(nos, t).find(s => s.v.no === placa.sai);
+      if (s) return m < ate ? { trechos, saida: s, m } : null;
+      if (!(t = emFrente(nos, t))) break;
+      trechos.push(t);
+    }
+  }
   const juntar = (trechos, chegada, m, opcoes) => {
-    const servem = opcoes.map(s => ({ s, a: virada(chegada, s) * lado })).filter(q => q.a > 0.6 && q.a < 2.7).sort((a, b) => Math.abs(a.a - quer) - Math.abs(b.a - quer));
+    const servem = opcoes.map(s => ({ s, a: virada(chegada, s) * lado })).filter(q => q.a > 0.6 && q.a < 2.7 || ladoDoRamo(nos, chegada, q.s) === lado).sort((a, b) => Math.abs(a.a - quer) - Math.abs(b.a - quer));
     if (servem.length) l.push({ trechos, saida: servem[0].s, m });
   };
   const passou = nos[atual.de].viz.filter(s => s.no !== atual.v.no).map(s => trecho(nos, atual.de, s));
@@ -99,9 +114,9 @@ function esquina(nos, atual, andou, para, v, ate = 12 + v * 2) {
   return l[0] && !l[0].saida.v.livre ? l.find(q => q.saida.v.livre && q.m < l[0].m + 20) ?? l[0] : l[0];
 }
 
-// `vira`: o volante, de -1 a 1. `para`: o ângulo da saída pedida. `alcance`: a quantos metros a esquina já vale. `eu`: x, z, h, v e sobe. Devolve quanto virar e a velocidade máxima, ou null quando
+// `vira`: o volante, de -1 a 1. `para`: o ângulo da saída pedida. `alcance`: a quantos metros a esquina já vale. `placa`: a curva que a Placa mostra, se já é hora de virar. `eu`: x, z, h, v e sobe. Devolve quanto virar e a velocidade máxima, ou null quando
 // a virada é toda do jogador: sem rua por perto, de ré, ou bem devagar com o dedo todo para um lado que não tem esquina.
-export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance }, gira, dt) {
+export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa }, gira, dt) {
   const lado = Math.abs(vira) > FORTE ? Math.sign(vira) : 0;
   ajuda.preso = lado && Math.abs(eu.v) < 0.5 ? ajuda.preso + dt : 0;
   ajuda.solta = lado ? ajuda.solta - dt : 0;
@@ -111,25 +126,28 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance }, gira,
   if (c) {
     const { d, s } = naLinha(c.pts, eu, c.s), falta = c.esquina - s;
     c.s = Math.max(c.s, s);
-    if (falta < -3 && d < 1.5 && Math.abs(angulo(c.rumo - eu.h)) < 0.45) { ajuda.curva = null; ajuda.solta = 1.5; } // o dedo ainda está de lado: não emenda outra curva
+    if (falta < -3 && d < 1.5 && Math.abs(angulo(c.rumo - eu.h)) < 0.45) { ajuda.curva = null; ajuda.solta = 1.5; ajuda.vai = c.vai; ajuda.feita = c.no; } // o dedo ainda está de lado: não emenda outra curva
     else if (d > 12 || lado === -c.lado || !lado && falta > 6) ajuda.curva = null;
     else return naCurva(c, eu, gira);
   }
 
   const rumo = q => q.ux * Math.sin(eu.h) + q.uz * Math.cos(eu.h);
-  const q = ruaEm(nos, eu.x, eu.z, true, eu.sobe).filter(q => rumo(q) > 0.3 && q.d < q.v.rua.l / 2 + 2.5).sort((a, b) => a.d - rumo(a) * 2 - b.d + rumo(b) * 2)[0];
+  // Logo depois de uma divisão os dois ramos estão perto, e o outro pode ser o mais próximo: vale o que ele já seguia
+  const longe = q => q.d - rumo(q) * 2 - ((!lado || ajuda.solta > 0) && ajuda.vai.includes(q.v) ? 4 : 0);
+  const q = ruaEm(nos, eu.x, eu.z, true, eu.sobe).filter(q => rumo(q) > 0.3 && q.d < q.v.rua.l / 2 + 2.5).sort((a, b) => longe(a) - longe(b))[0];
   if (!q) return null;
   const atual = { de: nos[q.v.no].viz.find(v => nos[v.no].viz.includes(q.v)).no, v: q.v, x: q.px - q.ux * q.t, z: q.pz - q.uz * q.t, ux: q.ux, uz: q.uz };
   const desvio = (eu.z - q.pz) * q.ux - (eu.x - q.px) * q.uz, daFaixa = maisPerto(faixas(atual), desvio);
 
   let beira = false; // sem esquina, o dedo todo para o lado só encosta na beira da rua
-  if (lado && ajuda.solta <= 0) {
-    const e = esquina(nos, atual, q.t, lado * Math.abs(para), eu.v, alcance);
+  if (lado && (ajuda.solta <= 0 || placa?.lado === lado && placa.no !== ajuda.feita)) { // duas curvas seguidas para o mesmo lado, sem soltar o botão
+    const e = esquina(nos, atual, q.t, lado * Math.abs(para), eu.v, alcance, placa);
     if (e) {
       const depois = seguir(nos, e.saida, 40), trechos = [...e.trechos, ...depois];
       const desvios = trechos.map((t, i) => i < e.trechos.length ? maisPerto(faixas(t), daFaixa) : lado < 0 ? Math.max(...faixas(t)) : Math.min(...faixas(t)));
       const pts = linha(trechos, desvios, Math.min(q.t, e.m < 0 ? 0 : Infinity)), ate = pts.slice(0, e.trechos.length + 1);
-      ajuda.curva = { pts, s: 0, lado, rumo: Math.atan2(e.saida.ux, e.saida.uz), esquina: e.m < 0 ? 0 : ate.reduce((m, p, i) => i ? m + Math.hypot(p[0] - ate[i - 1][0], p[1] - ate[i - 1][1]) : 0, 0) };
+      const v = Math.abs(virada(e.trechos.at(-1), e.saida)) > 0.6 ? NA_CURVA : 9; // no ramo quase reto não precisa reduzir tanto
+      ajuda.curva = { pts, s: 0, lado, v, no: e.saida.de, vai: depois.map(t => t.v), rumo: Math.atan2(e.saida.ux, e.saida.uz), esquina: e.m < 0 ? 0 : ate.reduce((m, p, i) => i ? m + Math.hypot(p[0] - ate[i - 1][0], p[1] - ate[i - 1][1]) : 0, 0) };
       if (e.m < 0) ajuda.curva.pts = linha(depois, desvios.slice(1), 0);
       return naCurva(ajuda.curva, eu, gira);
     }
@@ -140,6 +158,7 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance }, gira,
   const borda = Math.max(0, q.v.rua.l / 2 - 1), leve = beira || !lado && Math.abs(vira) > LEVE;
   const o = beira ? -lado * borda : leve ? prende(desvio - vira / FORTE * 3, -borda, borda) : daFaixa;
   const trechos = seguir(nos, atual, 45);
+  ajuda.vai = trechos.map(t => t.v);
   return { vira: mirar(linha(trechos, trechos.map((t, i) => i && !leve ? maisPerto(faixas(t), o) : o), q.t), 0, eu, gira, Math.max(6, eu.v * 0.8)), max: naDobra(trechos, -q.t) };
 }
 
@@ -152,8 +171,8 @@ export function proximaCurva(nos, campo, eu, ate = 90) {
   if (q.ux * Math.sin(eu.h) + q.uz * Math.cos(eu.h) < -0.5) return { volta: true, lado: 1, m: 0 };
   let t = trecho(nos, nos[q.v.no].viz.find(v => nos[v.no].viz.includes(q.v)).no, q.v), m = q.v.d - q.t;
   for (let i = 1; i < ids.length && m < ate; i++) {
-    const s = trecho(nos, ids[i - 1], nos[ids[i - 1]].viz.find(v => v.no === ids[i])), a = virada(t, s);
-    if (Math.abs(a) > 0.6 && nos[ids[i - 1]].viz.length > 2) return { lado: Math.sign(a), m, x: s.x, z: s.z, h: Math.atan2(s.ux, s.uz) };
+    const s = trecho(nos, ids[i - 1], nos[ids[i - 1]].viz.find(v => v.no === ids[i])), a = virada(t, s), lado = Math.abs(a) > 0.6 ? Math.sign(a) : ladoDoRamo(nos, t, s);
+    if (lado && nos[ids[i - 1]].viz.length > 2) return { lado, m, no: ids[i - 1], sai: ids[i], x: s.x, z: s.z, h: Math.atan2(s.ux, s.uz) };
     t = s; m += s.v.d;
   }
   return null;
