@@ -17,6 +17,7 @@ export function criarRelevo(mapa, planos = []) {
     if (!dentroDela.length) return;
     nivel ??= xs.map((x, i) => em(x, zs[i])).sort((a, b) => a - b)[xs.length >> 2];
     for (const [i, j] of dentroDela) g[j][i] = nivel;
+    return nivel;
   };
   // Curva suave (B-spline de grau 2) sobre os 9 pontos em volta. Com `sobe`, a derivada de cada peso.
   const pesos = (f, sobe) => sobe ? [f - 0.5, -2 * f, f + 0.5] : [(0.5 - f) ** 2 / 2, 0.75 - f * f, (0.5 + f) ** 2 / 2];
@@ -28,7 +29,12 @@ export function criarRelevo(mapa, planos = []) {
   };
   const em = (x, z) => ler(x, z, 0);
   for (const a of mapa.mar ?? []) aplainar(a, -base / 10, 0);
-  for (const a of mapa.agua) aplainar(a, undefined, BEIRA);
+  // O mesmo rio pode vir em contornos encostados: todos ficam no nível do primeiro
+  const niveis = new Map();
+  for (const a of mapa.agua) {
+    const cantos = a.flatMap((x, i) => i % 2 ? [] : [`${x},${a[i + 1]}`]), nivel = aplainar(a, cantos.map(c => niveis.get(c)).find(v => v !== undefined), BEIRA);
+    for (const c of cantos) niveis.set(c, nivel);
+  }
   for (const p of planos) aplainar(p, undefined, BEIRA / 2);
   // Quanto o chão sobe, por metro, para leste e para o sul
   const rampa = (x, z) => [ler(x, z, 1), ler(x, z, 2)];
