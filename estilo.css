@@ -22,6 +22,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 .app { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: 26px; border: 3px solid var(--tinta); } .app.entregas { background: var(--sol); } .app.corridas { background: #8fd6cc; } .app.passeio { background: #c3e59b; }
 #veiculos { display: flex; gap: 14px; } #veiculos button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 22px; border-radius: 20px; font-size: 20px; background: var(--creme); box-shadow: 0 6px 0 var(--tinta); } #veiculos button span { font-size: 32px; line-height: 1; }
 #veiculos button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tinta); } #veiculos [aria-pressed=true] { background: #fff; outline: 5px solid var(--mar); outline-offset: -5px; }
+#horas { display: flex; gap: 14px; } #horas button { min-width: 130px; min-height: 56px; padding: 8px 20px; border-radius: 20px; background: var(--creme); box-shadow: 0 6px 0 var(--tinta); font-size: 22px; font-weight: 700; }
+#horas button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tinta); } #horas [aria-pressed=true] { background: #fff; outline: 5px solid var(--mar); outline-offset: -5px; }
 #inicio .teclas { font-size: 16px; color: var(--tinta); text-shadow: none; }
 #inicio footer { font-size: 14px; } #inicio a { color: inherit; }
 

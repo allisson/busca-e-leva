@@ -47,7 +47,7 @@ O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY
 
 ### 3.1 Ciclo
 
-1. O jogador escolhe o tipo de Trabalho, Entregas ou Corridas, e a cidade. A terceira escolha é o Passeio, que não segue este ciclo (3.12).
+1. O jogador escolhe o tipo de Trabalho, Entregas ou Corridas, se é dia ou noite, e a cidade. A terceira escolha é o Passeio, que não segue este ciclo (3.12).
 2. O Celular toca com uma Oferta desse tipo, e ele aceita ou vê outra (3.11).
 3. Setas no chão e o minimapa mostram o caminho até a retirada.
 4. **Na Entrega,** ele para, desce, vai a pé até a Lanchonete, pega o Pedido e volta ao Veículo. **Na Corrida,** ele para a até 9 m do Passageiro 🎚️, que embarca sozinho.
@@ -278,6 +278,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
 - Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
 - Personagens adultos. Quem usa moto está sempre de capacete, e o jogador continua com ele a pé.
+- **Dia ou noite,** escolhido na tela de início. Começa em dia, a escolha não fica salva e a hora não passa durante a partida. É só visual: regras, trânsito e pagamento são iguais. De noite há lua e estrelas, parte das janelas e vitrines fica acesa, os postes iluminam o chão, e o veículo do jogador e os do trânsito andam de farol aceso. A noite é clara, para a criança ver a rua e as pessoas.
 - Som sintetizado e discreto, com botão para desligar.
 
 ## 6. Requisitos técnicos
@@ -311,6 +312,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
+| Dia ou noite | pronto, falta aprovar o visual |
 | Visual dos marcos | os sete aprovados; falta alguém da cidade conferir |
 | Passeio e mapa | prontos, falta testar com criança |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
@@ -318,7 +320,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 
 ## 8. Fora do escopo
 
-Multijogador, bicicleta, comprar veículo, entrar em prédio, usar veículo dos outros, polícia, clima, dia e noite, conta de usuário, ranking, compra com dinheiro real e cidade inteira num mapa só.
+Multijogador, bicicleta, comprar veículo, entrar em prédio, usar veículo dos outros, polícia, clima, passagem do tempo durante a partida, conta de usuário, ranking, compra com dinheiro real e cidade inteira num mapa só.
 
 ## 9. Em aberto
 

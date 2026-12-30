@@ -10,15 +10,16 @@ function quadro(l, a, desenhar) {
   t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-// Mistura a pintura no material. O que é azulado ou vermelho vivo é vidro ou lanterna, e brilha.
+// Mistura a pintura no material. Com `brilha`, o que é azulado ou vermelho vivo é vidro ou lanterna, e reflete; `aceso` é a força da luz própria, e `luzes`, onde ela sai.
 export function pintarMaterial(material, textura, brilha) {
   material.onBeforeCompile = s => {
-    s.uniforms.pintura = { value: textura };
+    s.uniforms.pintura = { value: textura }; if (brilha) Object.assign(s.uniforms, brilha);
     s.vertexShader = s.vertexShader.replace('void main() {', `attribute vec2 pele;\nvarying vec2 vPele;\n${brilha ? 'attribute vec2 brilho;\nvarying vec2 vBrilho;' : ''}\nvoid main() {\nvPele = pele;${brilha ? 'vBrilho = brilho;' : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform sampler2D pintura;\nvarying vec2 vPele;\n${brilha ? 'varying vec2 vBrilho;' : ''}\nvoid main() {`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform sampler2D pintura;\nvarying vec2 vPele;\n${brilha ? 'varying vec2 vBrilho;\nuniform sampler2D luzes;\nuniform float aceso;' : ''}\nvoid main() {`)
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 tinta = texture2D(pintura, vPele);\ndiffuseColor.rgb = mix(diffuseColor.rgb, tinta.rgb, tinta.a);');
     if (brilha) s.fragmentShader = s.fragmentShader
-      .replace('#include <roughnessmap_fragment>', 'float vidro = tinta.a * smoothstep(.12, .35, abs(tinta.b - tinta.r) / (max(tinta.r, tinta.b) + .015));\nfloat roughnessFactor = mix(mix(vBrilho.x, .6, tinta.a), .07, vidro);')
+      .replace('#include <roughnessmap_fragment>', 'float vidro = tinta.a * smoothstep(.12, .35, abs(tinta.b - tinta.r) / (max(tinta.r, tinta.b) + .015));\nfloat roughnessFactor = mix(mix(vBrilho.x > 1.5 ? vBrilho.x - 2. : vBrilho.x, .6, tinta.a), .07, vidro);')
+      .replace('#include <emissivemap_fragment>', 'if (aceso > 0.) totalEmissiveRadiance += (texture2D(luzes, vPele).rgb + vColor.rgb * step(1.5, vBrilho.x)) * aceso;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(vBrilho.y * (1. - tinta.a), .35, vidro);');
   };
   material.customProgramCacheKey = () => brilha ? 'pintura-brilho' : 'pintura';
@@ -132,6 +133,18 @@ const pinturaDosCarros = () => quadro(2048, 1024, x => {
       if (tipo !== 'seda') risco([[0, y0 + 0.02], [0.32, y0 + 0.07]], '#050607', 0.018);
       risco([[-0.12, y1 + 0.02], [0.12, y1 + 0.02]], '#7a1410', 0.02);
     });
+  });
+});
+
+// O que acende de noite, nos mesmos lugares da pintura e com metade do tamanho: farol e lanterna, de frente, de trás e onde dobram a quina
+export const luzesDosCarros = () => quadro(1024, 512, x => {
+  x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512);
+  const forma = (X, Y, meio, pts, cor) => { x.save(); x.beginPath(); x.rect(X / 2, Y / 2, meio * PX, LINHA / 2); x.clip(); x.setTransform(PX / 2, 0, 0, -PX / 2, (X + meio * PX) / 2, (Y + ALTO * PX) / 2); x.beginPath(); for (const p of pts) x.lineTo(...p); x.fillStyle = cor; x.fill(); x.restore(); };
+  TIPOS.forEach((tipo, i) => {
+    const { farol, lanterna, corpo } = CARROCERIAS[tipo], Y = i * LINHA, frente = corpo.at(-1)[0], tras = corpo[0][0], f = farol.map(p => p[1]), l = lanterna.map(p => p[1]), fy0 = Math.min(...f.slice(2)), ly0 = Math.min(...l), ly1 = Math.max(...l);
+    for (const s of [1, -1]) { forma(DE_FRENTE, Y, MEIO, farol.map(([a, b]) => [a * s, b]), '#fff3d6'); forma(DE_TRAS, Y, MEIO, lanterna.map(([a, b]) => [a * s, b]), '#d8281c'); }
+    forma(DE_LADO, Y, 2.3, [[frente - 0.34, f[2] + 0.02], [frente + 0.1, f[2] - 0.03], [frente + 0.1, fy0], [frente - 0.2, fy0 + 0.03]], '#fff3d6');
+    forma(DE_LADO, Y, 2.3, [[tras + (tipo === 'seda' ? 0.3 : 0.2), ly1], [tras - 0.1, ly1], [tras - 0.1, ly0], [tras + 0.16, ly0 + 0.03]], '#d8281c');
   });
 });
 

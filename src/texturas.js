@@ -129,12 +129,21 @@ export function criarTexturas() {
   };
 }
 
+// O que brilha de noite nos andares de cima: só o vidro, nos mesmos lugares de `casaAndar` e `apto`.
+export const texturasAcesas = () => {
+  const luz = vidros => tela(256, 256, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); for (const [X, Y, L, A] of vidros) { x.fillStyle = quente(x, Y, A); x.fillRect(X, Y, L, A); } });
+  return { casaAndar: luz([[72, 74, 54, 96], [130, 74, 54, 96]]), apto: luz([[40, 54, 84, 104], [130, 54, 86, 104]]) };
+};
+const quente = (x, Y, A) => { const g = x.createLinearGradient(0, Y, 0, Y + A); g.addColorStop(0, '#ffe2a0'); g.addColorStop(1, '#e09a48'); return g; };
+
 // Portas, janelas, portões e vitrines: quatro modelos de cada, em grade 4 x 4.
-export const texturaAberturas = () => tela(1024, 1024, (x, _l, _a, r) => {
+// Com `acesa`, sai o que brilha de noite: o vidro iluminado e a mercadoria, com o resto preto.
+export const texturaAberturas = acesa => tela(1024, 1024, (x, _l, _a, r) => {
   const celula = (i, j, f) => { x.save(); x.beginPath(); x.rect(i * 256, j * 256, 256, 256); x.clip(); x.translate(i * 256, j * 256); f(); // o vão fica fundo: sombra em cima e à esquerda
     const s = x.createLinearGradient(0, 0, 0, 42); s.addColorStop(0, '#000000a0'); s.addColorStop(1, '#00000000'); x.fillStyle = s; x.fillRect(0, 0, 256, 42); x.fillStyle = '#00000050'; x.fillRect(0, 0, 9, 256); x.restore(); };
-  const cheio = (c, X = 0, Y = 0, L = 256, A = 256) => { x.fillStyle = c; x.fillRect(X, Y, L, A); };
+  const cheio = (c, X = 0, Y = 0, L = 256, A = 256) => { if (acesa && c.length === 9) return; x.fillStyle = acesa && c[0] === '#' ? '#000' : c; x.fillRect(X, Y, L, A); }; // cor de 9 letras é sombra ou reflexo
   const vidro = (X, Y, L, A) => {
+    if (acesa) return cheio(quente(x, Y, A), X, Y, L, A);
     const g = x.createLinearGradient(X, Y, X + L * 0.6, Y + A); g.addColorStop(0, '#a5c0cc'); g.addColorStop(0.42, '#4d6876'); g.addColorStop(0.55, '#344a56'); g.addColorStop(1, '#1f2e37');
     cheio(g, X, Y, L, A); x.fillStyle = '#ffffff24'; x.beginPath(); x.moveTo(X + L * 0.55, Y); x.lineTo(X + L * 0.8, Y); x.lineTo(X + L * 0.35, Y + A); x.lineTo(X + L * 0.1, Y + A); x.fill();
   };
@@ -159,7 +168,7 @@ export const texturaAberturas = () => tela(1024, 1024, (x, _l, _a, r) => {
   for (const i of [0, 1, 2]) celula(i, 3, () => { // por dentro: fundo escuro com luz no teto e mercadoria em tons apagados
     const moldura = ['#e4e0d6', '#3b4146', '#6b4229'][i], tom = () => `hsl(${[18, 32, 45, 95, 205, 350][Math.floor(r() * 6)]} ${10 + r() * 24}% ${34 + r() * 34}%)`;
     cheio(moldura); vidro(12, 12, 232, 200);
-    const g = x.createLinearGradient(0, 12, 0, 212); g.addColorStop(0, '#5a4d3acc'); g.addColorStop(0.5, '#2c2824cc'); g.addColorStop(1, '#1a1715e6'); cheio(g, 12, 12, 232, 200);
+    const g = x.createLinearGradient(0, 12, 0, 212); g.addColorStop(0, '#5a4d3acc'); g.addColorStop(0.5, '#2c2824cc'); g.addColorStop(1, '#1a1715e6'); if (!acesa) cheio(g, 12, 12, 232, 200);
     for (const X of [50, 128, 206]) manchar(x, X, 24, 44, '#ffe9b8', 0.6);
     if (i === 1) for (const X of [52, 104, 172, 216]) { // manequins com roupa
       const c = `hsl(${[215, 350, 28, 160][Math.floor(r() * 4)]} ${16 + r() * 18}% ${26 + r() * 20}%)`, k = 0.9 + r() * 0.15; x.fillStyle = '#c9bca8'; x.beginPath(); x.ellipse(X, 72, 7 * k, 9 * k, 0, 0, 7); x.fill(); x.fillRect(X - 3, 78, 6, 10);
@@ -172,6 +181,13 @@ export const texturaAberturas = () => tela(1024, 1024, (x, _l, _a, r) => {
     cheio(moldura, 0, 0, 12, 256); cheio(moldura, 125, 0, 6, 256); cheio('#00000030', 0, 214, 256, 5);
   });
   celula(3, 3, () => ripas('#a9adaf', 0, 0, 256, 256, 15));
+});
+
+// Luz do poste no chão, que some antes da borda
+export const texturaClarao = () => tela(128, 128, x => {
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 63);
+  g.addColorStop(0, '#ffffffff'); g.addColorStop(0.35, '#ffffff9c'); g.addColorStop(0.7, '#ffffff30'); g.addColorStop(1, '#ffffff00');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
 });
 
 // Marcas do chão com fundo transparente, em grade 4 x 2: rachaduras (2 casas cada), remendo, mancha, bueiro e grelha.

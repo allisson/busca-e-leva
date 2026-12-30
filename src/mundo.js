@@ -1,6 +1,6 @@
 // Monta a cidade em 3D a partir de mapa.json, marcos.json e dos lotes inventados.
 import * as T from 'three';
-import { texturaAberturas, texturaMarcas, texturaPlacas, texturaPlantas, texturaReparos, texturaTexto } from './texturas.js';
+import { texturaAberturas, texturaClarao, texturaMarcas, texturaPlacas, texturaPlantas, texturaReparos, texturaTexto, texturasAcesas } from './texturas.js';
 import { peca, barra, juntar, pintar, tubo } from './formas.js';
 import { malha as malhaDe } from './personagens.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
@@ -67,6 +67,18 @@ function repartirChao(a, b, c, max, por) {
   else { const m = meio(c, a); repartirChao(a, b, m, max, por); repartirChao(m, b, c, max, por); }
 }
 
+// Cada vão tem um número inteiro no uv, que a textura repetida ignora. Dele sai se a luz está acesa, o que acontece em 42% deles.
+function acenderJanelas(mat, mapa) {
+  mat.emissiveMap = mapa; mat.emissive.set('#ffffff');
+  const base = mat.onBeforeCompile; // a de `envelhecer`, que traz o ruído e o reflexo do vidro
+  mat.onBeforeCompile = s => {
+    base(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= step(al(floor(vEmissiveMapUv) + .5), .42);\nspecularStrength *= 1. - step(.05, totalEmissiveRadiance.r);'); // luz de dentro apaga o reflexo
+  };
+  mat.customProgramCacheKey = () => 'parede-acesa';
+}
+const numero = (x, z) => Math.floor(Math.abs(x * 7.3 + z * 13.7)) % 89;
+
 // Manchas largas pela posição no mundo, para a textura repetida não formar xadrez.
 function gastar(mat, forca) {
   mat.onBeforeCompile = s => {
@@ -116,7 +128,7 @@ function misturarChao(mat, { lado, linhas }, grama) {
   return mat;
 }
 
-export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar, cenasDe }) {
+export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, noite, estacionar, cenasDe }) {
   const mats = {}, perto = toque ? 95 : 150, { relevo } = terreno;
   for (const [k, map] of Object.entries(tex)) mats[k] = new T.MeshLambertMaterial({ map, vertexColors: true });
   for (const [k, b] of [['telha', 4], ['casaAndar', 2], ['apto', 2]]) { mats[k].bumpMap = tex[k]; mats[k].bumpScale = b; }
@@ -125,6 +137,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
   // A janela espelha o céu, e a parede ganha escorrido e encardido. O vidro é o que a textura tem de azulado.
   for (const k of ['abertura', 'casaAndar', 'apto']) { Object.assign(mats[k], { envMap: reflexo, combine: T.MixOperation, reflectivity: 0.55 }); envelhecer(mats[k], true); }
   envelhecer(mats.liso, false);
+  if (noite) for (const [k, luz] of Object.entries({ ...texturasAcesas(), abertura: texturaAberturas(true) })) acenderJanelas(mats[k], luz);
   mats.placa = new T.MeshLambertMaterial({ map: texturaPlacas(LOJAS), vertexColors: true });
   mats.tinta = new T.MeshLambertMaterial({ vertexColors: true });
   mats.reparo = new T.MeshLambertMaterial({ map: texturaReparos(), vertexColors: true, transparent: true, depthWrite: false });
@@ -260,9 +273,9 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
   const tempo = { value: 0 };
   const aguaDe = (...fundo) => new T.ShaderMaterial({
     depthWrite: false,
-    uniforms: { tempo, fundo: { value: new T.Color(...fundo) }, sol: { value: SOL }, nevoa: { value: new T.Color(NEVOA) }, reflexo: { value: reflexo } },
+    uniforms: { tempo, fundo: { value: new T.Color(...fundo).multiplyScalar(noite ? 0.2 : 1) }, sol: { value: SOL }, brilho: { value: new T.Color(...noite ? [0.12, 0.14, 0.18] : [1.6, 1.44, 1.12]) }, nevoa: { value: new T.Color(LUZ[noite ? 'noite' : 'dia'].nevoa) }, reflexo: { value: reflexo } },
     vertexShader: 'varying vec3 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 p; uniform float tempo; uniform vec3 sol, nevoa, fundo; uniform samplerCube reflexo; ${RUIDO}
+    fragmentShader: `varying vec3 p; uniform float tempo; uniform vec3 sol, nevoa, fundo, brilho; uniform samplerCube reflexo; ${RUIDO}
       void main(){ vec3 d=p-cameraPosition; float L=length(d); d/=L; float f=1./(1.+L*.012);
         vec2 q=p.xz*.55; float e=.12;
         #define H(v) (ruido((v)+tempo*vec2(.35,.22))+.5*ruido((v)*2.3-tempo*vec2(.5,.3)))
@@ -272,7 +285,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
         // Olha um pouco acima do casario, que na água viraria manchas
         vec3 ceu=min(textureCube(reflexo,r+vec3(0.,.12,0.)).rgb,vec3(.8));
         vec3 c=mix(fundo+.03*h,ceu,fr*.85);
-        c+=vec3(1.,.9,.7)*pow(max(dot(r,sol),0.),220.)*1.6;
+        c+=brilho*pow(max(dot(r,sol),0.),220.);
         gl_FragColor=vec4(mix(c,nevoa,smoothstep(350.,1300.,L)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -343,7 +356,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     q.vagas.push(...vagas(q, malha, terreno, q.sorte()));
     q.longe = deLonge(q, matLonge, matRuaLonge, relevo); cena.add(q.longe);
   };
-  const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), rasteiras: FOLHAS(false), quadras: mapa.verde.filter(v => v.t === 'quadra'), agua: [...mapa.agua, ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)].flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
+  const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), rasteiras: FOLHAS(false), quadras: mapa.verde.filter(v => v.t === 'quadra'), agua: [...mapa.agua, ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)].flatMap(a => pares(a)) }, moveis = modelosDeMoveis(noite);
   function* montar(q) {
     const g = new T.Group(), s = q.sorte(), somem = [], { partes, parte } = juntador(), chao = chaoNovo(), telhados = [];
     q.cenas ??= cenasDe(q, QUADRA); yield;
@@ -396,7 +409,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     return true;
   }
   horizonte(cena, raio, mats, sorte, relevo, [...mapa.mar ?? [], ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)]);
-  cena.add(criarCeu());
+  cena.add(criarCeu(noite));
   return { lugares, ceu: new T.PMREMGenerator(render).fromCubemap(reflexo).texture, quadras, construir, animar: (t, eu) => {
     tempo.value = t; acender(t);
     for (const q of quadras.values()) if (q.grupo) for (const { o, x, z, ate } of q.somem) o.visible = Math.hypot(x - eu.x, z - eu.z) < ate;
@@ -441,24 +454,46 @@ function deLonge(q, mat, matRua, relevo) {
   return g;
 }
 
-export const NEVOA = '#c5dbe6';
+// `ambiente` e `sol`: cores e força das luzes. De noite o `sol` é a lua, no mesmo lugar do céu, e a noite é clara para a criança ver a rua.
+export const LUZ = {
+  dia: { nevoa: '#c5dbe6', ambiente: ['#cddcf0', '#a8957f', 1.9], sol: ['#ffe6c4', 3.5] },
+  noite: { nevoa: '#26345a', ambiente: ['#8ea6ea', '#74708c', 1.8], sol: ['#b4c8ff', 1.3] },
+};
 export const SOL = new T.Vector3(0.55, 0.62, 0.42).normalize();
 const RUIDO = `float al(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(al(i),al(i+vec2(1,0)),f.x),mix(al(i+vec2(0,1)),al(i+vec2(1,1)),f.x),f.y); }`;
 const AVENIDA = new Set(['primary', 'secondary', 'tertiary', 'trunk']);
 const pares = p => { const v = []; for (let i = 0; i < p.length; i += 2) v.push([p[i], p[i + 1]]); return v; };
 
-function criarCeu() {
+function criarCeu(noite) {
   const o = new T.Mesh(new T.SphereGeometry(1400, 32, 16), new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { sol: { value: SOL }, nevoa: { value: new T.Color(NEVOA) } },
+    side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { sol: { value: SOL }, nevoa: { value: new T.Color(LUZ[noite ? 'noite' : 'dia'].nevoa) } }, defines: noite ? { NOITE: 1 } : {},
     vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 d; uniform vec3 sol,nevoa; ${RUIDO}
       float nuvem(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*ruido(p); p=p*2.07+3.1; a*=.5; } return s; }
       void main(){ vec3 v=normalize(d); float y=max(v.y,0.);
-        vec3 c=mix(nevoa,vec3(.09,.27,.66),pow(y,.5));
+        #ifdef NOITE
+        #define ALTO vec3(.012,.022,.085)
+        #define CLARA vec3(.075,.095,.18)
+        #define ESCURA vec3(.03,.042,.09)
+        #else
+        #define ALTO vec3(.09,.27,.66)
+        #define CLARA vec3(1.)
+        #define ESCURA vec3(.66,.73,.82)
+        #endif
+        vec3 c=mix(nevoa,ALTO,pow(y,.5));
+        #ifdef NOITE
+        vec2 g=v.xz/(y+.35)*70., i=floor(g); float a=al(i);
+        c+=vec3(.9,.95,1.)*step(.965,a)*smoothstep(.22,.05,length(fract(g)-.5))*(.35+.65*fract(a*917.))*smoothstep(.05,.3,y);
+        #endif
         vec2 q=v.xz/(y+.12)*1.5; float n=smoothstep(.41,.66,nuvem(q)), s=nuvem(q+sol.xz*.12);
-        c=mix(c,mix(vec3(1.),vec3(.66,.73,.82),smoothstep(.45,.85,s)),n*.92*smoothstep(.02,.2,y));
-        c+=vec3(1.,.85,.6)*(pow(max(dot(v,sol),0.),900.)*3.+pow(max(dot(v,sol),0.),12.)*.13);
+        c=mix(c,mix(CLARA,ESCURA,smoothstep(.45,.85,s)),n*.92*smoothstep(.02,.2,y));
+        float l=max(dot(v,sol),0.);
+        #ifdef NOITE
+        c=mix(c,vec3(1.,.97,.86)*(.75+.25*ruido(v.xy*90.)),smoothstep(.9991,.9993,l))+vec3(.5,.6,.9)*pow(l,90.)*.16;
+        #else
+        c+=vec3(1.,.85,.6)*(pow(l,900.)*3.+pow(l,12.)*.13);
+        #endif
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -470,10 +505,10 @@ function criarCeu() {
 }
 
 // O céu e um horizonte simples, vistos do chão, para refletir na água, no vidro e na pintura.
-export function fotografarCeu(render) {
-  const cena = new T.Scene(), alvo = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), cor = c => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
+export function fotografarCeu(render, noite) {
+  const cena = new T.Scene(), alvo = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), cor = c => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(noite ? 0.12 : 1), side: T.DoubleSide });
   const casario = new T.Mesh(new T.CylinderGeometry(300, 300, 34, 32, 1, true).translate(0, 15, 0), cor('#a8937c'));
-  cena.add(criarCeu(), casario, new T.Mesh(new T.CircleGeometry(300, 32).rotateX(-Math.PI / 2).translate(0, -2, 0), cor('#6d675f')));
+  cena.add(criarCeu(noite), casario, new T.Mesh(new T.CircleGeometry(300, 32).rotateX(-Math.PI / 2).translate(0, -2, 0), cor('#6d675f')));
   new T.CubeCamera(0.3, 1800, alvo).update(render, cena);
   return alvo.texture;
 }
@@ -643,8 +678,9 @@ function parede(parte, mat, a, b, y0, y1, vao, alturaVao, tom, baixo = 1) {
   if (l < 0.05) return;
   const u = vao ? Math.max(1, Math.round(l / vao)) : l / 4, v = vao ? Math.max(1, Math.round((y1 - y0) / alturaVao)) : (y1 - y0) / 4;
   const n = [(b[1] - a[1]) / l, 0, -(b[0] - a[0]) / l], cb = rgb(tom, baixo), ct = rgb(tom);
+  const k = vao ? numero(...a) : 0;
   // de fora, `b` fica à esquerda
-  parte(mat, a[0], a[1]).quad([[b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]]], n, [[0, 0], [u, 0], [u, v], [0, v]], [cb, cb, ct, ct]);
+  parte(mat, a[0], a[1]).quad([[b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]]], n, [[k, 0], [k + u, 0], [k + u, v], [k, v]], [cb, cb, ct, ct]);
 }
 function orientar(v) {
   let s = 0;
@@ -678,8 +714,8 @@ function fachada(parte, a, b, y0, tipo, estilo, sorte) {
   const f = plano(a, b), m = parte('detalhe', a[0], a[1]), vao = parte('abertura', a[0], a[1]), modulos = Math.max(1, Math.round(f.l / 9)), larg = f.l / modulos;
   for (let k = 0; k < modulos; k++) for (const o of planejarAndar(larg, tipo, estilo, sorte)) {
     if (!y0) { const [x, , z] = f.P((k + 0.5) * larg, 0); m.base = vao.base = Math.min(parte.base, parte.relevo.em(x, z)); } // na ladeira, cada porta do térreo desce até a calçada
-    const x0 = k * larg + o.x, x1 = x0 + o.l, yb = y0 + o.y, yt = yb + o.a, i = o.tipo === 'enrolar' ? 3 : o.tipo === 'vitrine' ? o.modelo % 3 : o.tipo === 'varanda' ? 2 : o.modelo, w = 1 - LINHA[o.tipo] / 4, e = 0.004;
-    vao.quad([f.P(x0, yb, 0.03), f.P(x1, yb, 0.03), f.P(x1, yt, 0.03), f.P(x0, yt, 0.03)], f.n, [[i / 4 + e, w - 0.25 + e], [(i + 1) / 4 - e, w - 0.25 + e], [(i + 1) / 4 - e, w - e], [i / 4 + e, w - e]], [BRANCO, BRANCO, BRANCO, BRANCO]);
+    const x0 = k * larg + o.x, x1 = x0 + o.l, yb = y0 + o.y, yt = yb + o.a, i = o.tipo === 'enrolar' ? 3 : o.tipo === 'vitrine' ? o.modelo % 3 : o.tipo === 'varanda' ? 2 : o.modelo, w = 1 - LINHA[o.tipo] / 4, e = 0.004, [px, , pz] = f.P(x0, 0), c0 = numero(px, pz) + i / 4, l0 = Math.round(y0) + w;
+    vao.quad([f.P(x0, yb, 0.03), f.P(x1, yb, 0.03), f.P(x1, yt, 0.03), f.P(x0, yt, 0.03)], f.n, [[c0 + e, l0 - 0.25 + e], [c0 + 0.25 - e, l0 - 0.25 + e], [c0 + 0.25 - e, l0 - e], [c0 + e, l0 - e]], [BRANCO, BRANCO, BRANCO, BRANCO]);
     const g = 0.09, c = estilo.moldura;
     saliencia(m, f, x0 - g, x0, yb, yt, 0.1, c); saliencia(m, f, x1, x1 + g, yb, yt, 0.1, c); saliencia(m, f, x0 - g, x1 + g, yt, yt + g, 0.13, c);
     if (o.tipo === 'janela') saliencia(m, f, x0 - 0.15, x1 + 0.15, yb - 0.09, yb, 0.2, c);
@@ -1001,7 +1037,7 @@ function plantar(cena, mapa, { modelos, folhas, rasteiras, quadras, agua }, terr
 }
 
 // Postes com fios, lixeiras, bancos, jardineiras, orelhões, placas e caixas-d'água.
-function modelosDeMoveis() {
+function modelosDeMoveis(noite) {
   // Mesa de plástico com quatro cadeiras
   const mesa = cor => juntar([peca('caixa', [0.75, 0.05, 0.75], [0, 0.72, 0], cor), peca('caixa', [0.1, 0.7, 0.1], [0, 0.35, 0], cor), peca('caixa', [0.5, 0.04, 0.5], [0, 0.02, 0], cor),
     ...[0, 90, 180, 270].flatMap(g => [peca('caixa', [0.44, 0.05, 0.42], [0, 0.44, 0.75], cor), peca('caixa', [0.44, 0.42, 0.05], [0, 0.68, 0.96], cor), ...[-0.19, 0.19].map(x => peca('caixa', [0.05, 0.44, 0.4], [x, 0.22, 0.75], cor))].map(q => q.rotateY(g * Math.PI / 180)))]);
@@ -1040,7 +1076,11 @@ function modelosDeMoveis() {
   // Pano do guarda-sol, em oito gomos de duas cores, visto por cima e por baixo
   const guarda = (x, y, z, raio, cores) => [1, -1].map(s => { const g = new T.ConeGeometry(raio, 0.42, 8, 1, true).toNonIndexed(), a = g.attributes.position.array; if (s < 0) for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) [a[i + k], a[i + 3 + k]] = [a[i + 3 + k], a[i + k]]; g.computeVertexNormals(); return pintar(g.translate(x, y + 0.21, z), t => cores[(t >> 1) % 2]); });
   const cadeiras = cor => [-0.62, 0.62].flatMap(x => [peca('caixa', [0.5, 0.04, 0.46], [x, 0.43, -0.1], cor), peca('caixa', [0.5, 0.5, 0.04], [x, 0.7, -0.38], cor, [-14, 0, 0]), ...[-0.23, 0.23].flatMap(d => [barra([x + d, 0, 0.1], [x + d, 0.43, 0.1], 0.016, FERRO), barra([x + d, 0, -0.34], [x + d, 0.43, -0.34], 0.016, FERRO)])]);
-  return { mat, matSolto, matFio: new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }), modelos: {
+  const LUZ_DO_POSTE = '#ffd592', acesos = noite && {
+    lampada: peca('caixa', [0.18, 0.04, 0.46], [0, 7.14, 1.95], '#ffffff'), matLampada: new T.MeshBasicMaterial({ color: LUZ_DO_POSTE }),
+    clarao: new T.MeshBasicMaterial({ map: texturaClarao(), color: LUZ_DO_POSTE, vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, blending: T.AdditiveBlending, fog: false }),
+  };
+  return { acesos, mat, matSolto, matFio: new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }), modelos: {
     mesaVermelha: mesa('#b8433a'), mesaPreta: mesa('#4d4844'),
     poste: juntar([...fustes, ...luminaria]), posteCarregado: juntar([...fustes, ...luminaria, ...transformador]),
     lixeira: juntar([barra([0, 0, -0.03], [0, 1.12, -0.03], 0.035, FERRO), peca('cilindro', [0.2, 0.155, 0.52], [0, 0.7, 0.2], VERDE_LIXO), ...[0.5, 0.86].map(y => peca('cilindro', [0.21, 0.21, 0.035], [0, y, 0.2], '#2f553d')), peca('esfera', [0.205, 0.13, 0.205], [0, 0.97, 0.2], VERDE_LIXO), peca('caixa', [0.23, 0.075, 0.05], [0, 1.0, 0.375], '#121814'), peca('caixa', [0.12, 0.05, 0.12], [0, 0.8, 0], FERRO), peca('caixa', [0.15, 0.15, 0.012], [0, 0.68, 0.385], '#dfe5dc')]),
@@ -1075,7 +1115,7 @@ function modelosDeMoveis() {
 }
 
 const SOLTOS = new Set(['tijolos', 'areia', 'pedras', 'cocos']);
-function mobiliar({ cena, mapa, moveis: { mat, matSolto, matFio, modelos }, plantas, entulho, terreno, malha, sorte, telhados, somem, perto }) {
+function mobiliar({ cena, mapa, moveis: { mat, matSolto, matFio, modelos, acesos }, plantas, entulho, terreno, malha, sorte, telhados, somem, perto }) {
   const por = Object.fromEntries(Object.keys(modelos).map(k => [k, []])), fios = [], vago = (x, z) => !(terreno.em(x, z) & (RUA | SOLIDO | AGUA)), faixas = pares(mapa.faixas);
   por.caixaDagua = telhados;
   const cruzes = malha.filter(n => n.viz.length > 2), esquina = (x, z, d) => cruzes.some(n => Math.hypot(n.x - x, n.z - z) < d);
@@ -1136,6 +1176,17 @@ function mobiliar({ cena, mapa, moveis: { mat, matSolto, matFio, modelos }, plan
   }
   for (const [k, l] of Object.entries(por)) if (l.length) espalhar(cena, modelos[k], l, SOLTOS.has(k) ? matSolto : mat, terreno.relevo, /^(poste|semaforo)/.test(k) ? null : somem, perto);
   if (por.jardineira.length) espalhar(cena, plantas.modelos[FLOREIRA], por.jardineira, plantas.rasteiras, terreno.relevo, somem, perto);
+  // De noite a luz do poste é só pintada no chão: uma luz de verdade em cada um pesaria demais no celular
+  const postes = [...por.poste, ...por.posteCarregado];
+  if (acesos && postes.length) {
+    espalhar(cena, acesos.lampada, postes, acesos.matLampada, terreno.relevo);
+    const m = Object.assign(new Malha(), { base: null, chao: terreno.relevo }), R = 9, N = 4;
+    for (const { x, z, g } of postes) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(p => p.map(v => v / N));
+      m.quad(q.map(([u, v]) => [x + Math.sin(g) * 2.6 + (u * 2 - 1) * R, 0, z + Math.cos(g) * 2.6 + (v * 2 - 1) * R]), CIMA, q, [BRANCO, BRANCO, BRANCO, BRANCO]);
+    }
+    const o = new T.Mesh(m.geometria(), acesos.clarao); o.renderOrder = -36; cena.add(o);
+  }
   if (fios.length) cena.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(fios, 3)), matFio));
 }
 
