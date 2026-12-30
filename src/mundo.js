@@ -10,6 +10,7 @@ import { distancia } from './relevo.js';
 import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
+const NEVOEIRO = 900, VISTA = 1900; // até onde as quadras são preparadas na abertura (além disso a névoa já é forte) e, uma por quadro, durante o jogo (até onde a câmera enxerga)
 const MIUDO = 80; // lado dos pedaços de detalhe, que somem ao longe
 const PAREDES = ['#efe6d4', '#ecd2a0', '#dfb08a', '#bcd0c2', '#a9c3cd', '#e6bfae', '#dedacd', '#cfd6b4', '#e0ad9a', '#f4f1ea'];
 const TORRES = ['#f2f0ea', '#e8e1d2', '#cfd4d8', '#b98f78', '#a34f44', '#8f979d', '#e9dcc0'];
@@ -128,7 +129,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     chao.set(ordem, { m, mat });
     const tri = (p, q, r) => repartirChao(p, q, r, max, (a, b, d) => m.tri([a, b, d].map(p => [p[0], 0, p[1]]), CIMA, [a, b, d].map(p => [p[0] / escala, p[1] / escala]), [c, c, c]));
     return {
-      tri,
+      m, tri,
       quad: (a, b, d, e) => { tri(a, b, d); tri(a, d, e); },
       poligono: p => { const v = pares(p); for (const [i, j, k] of T.ShapeUtils.triangulateShape(v.map(q => new T.Vector2(...q)), [])) tri(v[i], v[j], v[k]); },
       fita(p, meia) {
@@ -166,7 +167,6 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
   return { camada, pousarEm };
   };
   const fixo = chaoNovo(), G = raio + 1400;
-  const piso = fixo.camada(-60, 'piso', 9, '#ffffff', 60);
   // O chão pintado não guarda profundidade. Quem esconde o que está atrás do morro é esta cópia invisível dele, um pouco mais baixa.
   // Entre dois pontos dela a reta corta o vale por cima da rua: ali ela desce também essa diferença.
   const N = 200, L = 2 * G / N, meios = Array.from({ length: 2 * N + 3 }, (_, i) => Array.from({ length: 2 * N + 3 }, (_, j) => relevo.em((i - 1) * L / 2 - G, (j - 1) * L / 2 - G)));
@@ -175,12 +175,28 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) for (const k of [1, -1]) sobra = Math.max(sobra, (aqui + (h(2 * a * k, 2 * b * k) ?? aqui)) / 2 - (h(a * k, b * k) ?? aqui));
     return [i * L - G, aqui - 0.35 - 1.5 * sobra, j * L - G];
   };
-  for (let i = 0; i < N; i += 25) for (let j = 0; j < N; j += 25) {
-    const m = new Malha();
-    for (let a = i; a < i + 25; a++) for (let b = j; b < j + 25; b++) { const q = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]]; piso.quad(...q.map(([a, b]) => [a * L - G, b * L - G])); m.quad(q.map(p => fundoEm(...p)), CIMA, NADA, [BRANCO, BRANCO, BRANCO, BRANCO]); }
-    const o = new T.Mesh(m.geometria(false), fundo); o.renderOrder = -61; cena.add(o);
-  }
-  const grama = fixo.camada(-55, 'grama', 7), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52'), areia = fixo.camada(AREIA, 'tinta', 1, '#d9c08c', 24);
+  // Malha regular de `n` × `n` quadrados, com os pontos divididos entre os vizinhos: triângulo por triângulo, custava meio segundo da abertura no celular
+  const grade = (n, ponto, atributos = {}) => {
+    const g = new T.BufferGeometry(), pos = new Float32Array((n + 1) ** 2 * 3), faces = new Uint16Array(n * n * 6);
+    for (let i = 0, k = 0, f = 0; i <= n; i++) for (let j = 0; j <= n; j++, k++) {
+      pos.set(ponto(i, j, k), k * 3);
+      if (i < n && j < n) { faces.set([k, k + n + 2, k + n + 1, k, k + 1, k + n + 2], f); f += 6; }
+    }
+    g.setIndex(new T.BufferAttribute(faces, 1)).setAttribute('position', new T.BufferAttribute(pos, 3));
+    for (const [k, at] of Object.entries(atributos)) g.setAttribute(k, at);
+    g.computeBoundingSphere();
+    for (const at of [g.index, ...Object.values(g.attributes)]) at.onUpload(function () { this.array = null; });
+    return g;
+  };
+  const pontos = (N + 1) ** 2, nor = new Int8Array(pontos * 4), uv = new Float32Array(pontos * 2);
+  const doPiso = grade(N, (i, j, k) => {
+    const x = i * L - G, z = j * L - G, [a, b] = relevo.rampa(x, z), l = Math.hypot(a, 1, b); // a luz mostra a ladeira
+    nor.set([-a / l * 127, 127 / l, -b / l * 127], k * 4); uv.set([x / 9, z / 9], k * 2);
+    return [x, meios[2 * i + 1][2 * j + 1], z];
+  }, { normal: new T.BufferAttribute(nor, 4, true), uv: new T.BufferAttribute(uv, 2), color: new T.BufferAttribute(new Uint16Array(pontos * 4).fill(65535), 4, true) });
+  Object.assign(fixo.camada(-60, 'piso', 9).m, { n: pontos, geometria: () => doPiso });
+  for (let i = 0; i < N; i += 25) for (let j = 0; j < N; j += 25) { const o = new T.Mesh(grade(25, (a, b) => fundoEm(i + a, j + b)), fundo); o.renderOrder = -61; cena.add(o); }
+  const grama = fixo.camada(-55, 'grama', 7, '#ffffff', 24), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52'), areia = fixo.camada(AREIA, 'tinta', 1, '#d9c08c', 24);
   for (const v of mapa.verde) ({ quadra: quadraDeEsporte, areia }[v.t] ?? grama).poligono(v.p);
   const patio = fixo.camada(-52, 'asfalto', 11), risco = fixo.camada(-51, 'tinta', 1, '#dcdad0'), noPatio = [];
   for (const { t, p } of mapa.patios ?? []) if (t === 'vagas') patio.poligono(p);
@@ -298,13 +314,16 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
   const matLonge = new T.MeshLambertMaterial({ vertexColors: true }), matRuaLonge = matLonge.clone();
   matRuaLonge.depthWrite = false;
   for (const v of noPatio) { terreno.poligono([v.q(0.8, -2), v.q(0.8, 2), v.q(-0.8, 2), v.q(-0.8, -2)].flat(), SOLIDO); quadra(v.x, v.z).vagas.push(v); }
-  for (const q of quadras.values()) {
-    q.nos = malha.filter(n => Math.abs(n.x - q.x) < QUADRA * 1.1 && Math.abs(n.z - q.z) < QUADRA * 1.1);
+  const nosDe = new Map();
+  for (const n of malha) { const k = `${Math.floor(n.x / QUADRA)},${Math.floor(n.z / QUADRA)}`; if (nosDe.has(k)) nosDe.get(k).push(n); else nosDe.set(k, [n]); }
+  const preparar = q => {
+    q.nos = [];
+    for (let i = q.i - 1; i <= q.i + 1; i++) for (let j = q.j - 1; j <= q.j + 1; j++) for (const n of nosDe.get(`${i},${j}`) ?? []) if (Math.abs(n.x - q.x) < QUADRA * 1.1 && Math.abs(n.z - q.z) < QUADRA * 1.1) q.nos.push(n);
     q.cruzes = q.nos.filter(n => n.viz.length > 2);
     q.sorte = () => sorteio((q.i + 500) * 1000 + q.j + 500);
     q.vagas.push(...vagas(q, malha, terreno, q.sorte()));
     q.longe = deLonge(q, matLonge, matRuaLonge, relevo); cena.add(q.longe);
-  }
+  };
   const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), agua: [...mapa.agua, ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)].flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
   function* montar(q) {
     const g = new T.Group(), s = q.sorte(), somem = [], { partes, parte } = juntador(), chao = chaoNovo(), telhados = [];
@@ -335,15 +354,20 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     q.somem = somem; q.grupo = g; q.longe.visible = false; cena.add(g);
   }
   const alcance = toque ? 260 : 360;
-  let obra = null;
+  let obra = null, aberta = false;
   // Usa até `folga` milissegundos do quadro para adiantar a quadra mais próxima que ainda falta
   function construir(eu, folga) {
     const fim = performance.now() + folga, d = q => Math.max(Math.abs(q.x - eu.x), Math.abs(q.z - eu.z));
     for (const q of quadras.values()) if (q.grupo && d(q) > alcance + 90) { cena.remove(q.grupo); q.grupo.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry && !o.geometry.deFora) o.geometry.dispose(); }); q.grupo = q.somem = null; q.longe.visible = true; }
+    if (!aberta) { for (const q of quadras.values()) if (d(q) < NEVOEIRO) preparar(q); aberta = true; } else {
+      let q = null;
+      for (const c of quadras.values()) if (!c.longe && d(c) < VISTA && (!q || d(c) < d(q))) q = c;
+      if (q) preparar(q);
+    }
     while (performance.now() < fim) {
       if (!obra) {
         let q = null;
-        for (const c of quadras.values()) if (!c.grupo && d(c) < alcance && (!q || d(c) < d(q))) q = c;
+        for (const c of quadras.values()) if (c.longe && !c.grupo && d(c) < alcance && (!q || d(c) < d(q))) q = c;
         if (!q) return false;
         obra = montar(q);
       }

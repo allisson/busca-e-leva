@@ -28,7 +28,7 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   assert.deepEqual(arquivos.filter(a => !a.endsWith('.json')), [], 'uma cidade só tem dados, nunca código');
   const [c, mapa, marcos] = await Promise.all(['cidade', 'mapa', 'marcos'].map(a => ler(`${id}/${a}.json`)));
   for (const k of ['nome', 'uf', 'lugar']) assert.ok(typeof c[k] === 'string' && c[k], k);
-  assert.ok(c.raio >= 300 && c.raio <= 1500, 'raio entre 300 e 1500 metros');
+  assert.ok(c.raio >= 300 && c.raio <= 2500, 'raio entre 300 e 2500 metros');
   assert.ok(c.comidas.length >= 3 && c.lanchonetes.length >= 3 && c.falas.length >= 3 && c.falasDePassageiro.length >= 3);
   assert.match(mapa.fonte, /OpenStreetMap/);
   const malha = criarMalha(mapa.ruas), circula = idaEVolta(malha);

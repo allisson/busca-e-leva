@@ -7,18 +7,38 @@ export const RUA = 1, AGUA = 2, VERDE = 4, SOLIDO = 8, CALCADA = 16, PATIO = 32;
 const CEL = 0.5;
 export const PASSEIO = 2.2;
 
+// A grade é pintada em ladrilhos, só quando alguém pergunta por um ponto deles: a cidade inteira de uma vez pesava na abertura e na memória
+const LADRILHO = 64; // células de lado
 export class Terreno {
   constructor(raio) {
     this.raio = raio;
     this.n = Math.ceil(raio * 2 / CEL);
-    this.cel = new Uint8Array(this.n * this.n);
+    this.nl = Math.ceil(this.n / LADRILHO);
+    this.cel = Array(this.nl * this.nl).fill(null); // ladrilhos já pintados
+    this.formas = Array.from(this.cel, () => []); // o que cai em cada um
+  }
+  // Guarda a forma nos ladrilhos do retângulo dela. No que já foi pintado, entra na hora.
+  guardar(x0, z0, x1, z1, forma) {
+    const { n, nl, raio } = this, lim = v => Math.max(0, Math.min(n - 1, Math.floor((v + raio) / CEL))) / LADRILHO | 0;
+    if (x1 < -raio || z1 < -raio || x0 > raio || z0 > raio) return;
+    for (let b = lim(z0); b <= lim(z1); b++) for (let a = lim(x0); a <= lim(x1); a++) {
+      this.formas[b * nl + a].push(forma);
+      if (this.cel[b * nl + a]) this.riscar(this.cel[b * nl + a], a, b, forma);
+    }
+  }
+  pintar(a, b) {
+    const k = b * this.nl + a, cel = this.cel[k] = new Uint8Array(LADRILHO * LADRILHO);
+    for (const f of this.formas[k]) this.riscar(cel, a, b, f);
+    return cel;
   }
   chaoEm(x, z) { const { lado, linhas } = this.chao; return linhas[Math.floor((z + this.raio) / lado)]?.[Math.floor((x + this.raio) / lado)] ?? '0'; }
   // Há planta neste quintal? Sem foto não se sabe, e o jogo pode inventar.
   temVerde(x, z) { const { lado } = this.chao; return !this.verde || this.verde[Math.floor((z + this.raio) / lado)]?.[Math.floor((x + this.raio) / lado)] === '1'; }
   em(x, z) {
     const i = Math.floor((x + this.raio) / CEL), j = Math.floor((z + this.raio) / CEL);
-    return i < 0 || j < 0 || i >= this.n || j >= this.n ? SOLIDO : this.cel[j * this.n + i];
+    if (!(i >= 0 && j >= 0 && i < this.n && j < this.n)) return SOLIDO;
+    const a = i / LADRILHO | 0, b = j / LADRILHO | 0;
+    return (this.cel[b * this.nl + a] ?? this.pintar(a, b))[(j % LADRILHO) * LADRILHO + i % LADRILHO];
   }
   // Ponte é rua por cima da água: dá para passar.
   // Com viaduto, depende do nível: `y` é a altura em que o jogador está, e `sobe`, quanto isso fica acima do chão. Em cima, a borda da pista é a barreira; embaixo, a rampa baixa.
@@ -32,36 +52,43 @@ export class Terreno {
     return (v & SOLIDO) !== 0 || (v & (AGUA | RUA)) === AGUA;
   }
   poligono(p, bit) {
-    const { n, raio } = this;
-    let z0 = Infinity, z1 = -Infinity;
-    for (let i = 1; i < p.length; i += 2) { z0 = Math.min(z0, p[i]); z1 = Math.max(z1, p[i]); }
-    const j1 = Math.min(n - 1, Math.floor((z1 + raio) / CEL));
-    for (let j = Math.max(0, Math.floor((z0 + raio) / CEL)); j <= j1; j++) {
-      const z = (j + 0.5) * CEL - raio, cruza = [];
-      for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) {
-        if ((p[i + 1] > z) !== (p[k + 1] > z)) cruza.push(p[i] + (z - p[i + 1]) / (p[k + 1] - p[i + 1]) * (p[k] - p[i]));
-      }
-      cruza.sort((a, b) => a - b);
-      for (let c = 0; c + 1 < cruza.length; c += 2) {
-        const i1 = Math.min(n - 1, Math.floor((cruza[c + 1] + raio) / CEL - 0.5));
-        for (let i = Math.max(0, Math.ceil((cruza[c] + raio) / CEL - 0.5)); i <= i1; i++) this.cel[j * n + i] |= bit;
-      }
-    }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+    this.guardar(x0, z0, x1, z1, { p, bit, z0, z1 });
   }
   linha(p, meia, bit) {
-    const { n, raio } = this, lim = v => Math.max(0, Math.min(n - 1, Math.floor((v + raio) / CEL)));
     for (let k = 2; k < p.length; k += 2) {
-      const [ax, az, bx, bz] = p.slice(k - 2, k + 2), dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
-      const j1 = lim(Math.max(az, bz) + meia);
-      for (let j = lim(Math.min(az, bz) - meia); j <= j1; j++) {
-        // Só as colunas que a linha alcança nesta fileira: na rua em diagonal, o retângulo inteiro seria quase todo vazio
-        const z = (j + 0.5) * CEL - raio, s = dz ? (z - az) / dz : 0.5, f = dz ? Math.abs(meia / dz) : 1, xa = ax + dx * Math.max(0, Math.min(1, s - f)), xb = ax + dx * Math.max(0, Math.min(1, s + f));
-        const fora = i => { const x = (i + 0.5) * CEL - raio, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 > meia * meia; };
-        let i = lim(Math.min(xa, xb) - meia), i1 = lim(Math.max(xa, xb) + meia);
-        while (i <= i1 && fora(i)) i++;
-        while (i1 > i && fora(i1)) i1--;
-        for (; i <= i1; i++) this.cel[j * n + i] |= bit; // a faixa não tem buraco: o que está entre as pontas é dela
+      const [ax, az, bx, bz] = p.slice(k - 2, k + 2);
+      this.guardar(Math.min(ax, bx) - meia, Math.min(az, bz) - meia, Math.max(ax, bx) + meia, Math.max(az, bz) + meia, { ax, az, bx, bz, meia, bit });
+    }
+  }
+  // Pinta uma forma no ladrilho (a, b)
+  riscar(cel, a, b, forma) {
+    const { n, raio } = this, i0 = a * LADRILHO, j0 = b * LADRILHO, fimI = Math.min(n, i0 + LADRILHO) - 1, fimJ = Math.min(n, j0 + LADRILHO) - 1, { p, bit } = forma;
+    const faixa = (j, de, ate) => { for (let i = Math.max(i0, de), k = (j - j0) * LADRILHO - i0; i <= ate && i <= fimI; i++) cel[k + i] |= bit; };
+    if (p) {
+      const cruza = [], ate = Math.min(fimJ, Math.floor((forma.z1 + raio) / CEL));
+      for (let j = Math.max(j0, Math.floor((forma.z0 + raio) / CEL)); j <= ate; j++) {
+        const z = (j + 0.5) * CEL - raio;
+        cruza.length = 0;
+        for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) {
+          if ((p[i + 1] > z) !== (p[k + 1] > z)) cruza.push(p[i] + (z - p[i + 1]) / (p[k + 1] - p[i + 1]) * (p[k] - p[i]));
+        }
+        cruza.sort((a, b) => a - b);
+        for (let c = 0; c + 1 < cruza.length; c += 2) faixa(j, Math.ceil((cruza[c] + raio) / CEL - 0.5), Math.floor((cruza[c + 1] + raio) / CEL - 0.5));
       }
+      return;
+    }
+    const { ax, az, bx, bz, meia } = forma, dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, lim = v => Math.max(0, Math.min(n - 1, Math.floor((v + raio) / CEL)));
+    const j1 = Math.min(fimJ, lim(Math.max(az, bz) + meia));
+    for (let j = Math.max(j0, lim(Math.min(az, bz) - meia)); j <= j1; j++) {
+      // Só as colunas que a linha alcança nesta fileira: na rua em diagonal, o retângulo inteiro seria quase todo vazio
+      const z = (j + 0.5) * CEL - raio, s = dz ? (z - az) / dz : 0.5, f = dz ? Math.abs(meia / dz) : 1, xa = ax + dx * Math.max(0, Math.min(1, s - f)), xb = ax + dx * Math.max(0, Math.min(1, s + f));
+      const fora = i => { const x = (i + 0.5) * CEL - raio, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 > meia * meia; };
+      let i = lim(Math.min(xa, xb) - meia), i1 = lim(Math.max(xa, xb) + meia);
+      while (i <= i1 && fora(i)) i++;
+      while (i1 > i && fora(i1)) i1--;
+      faixa(j, i, i1); // a faixa não tem buraco: o que está entre as pontas é dela
     }
   }
 }
@@ -97,8 +124,14 @@ export function criarTerreno(mapa, raio, planos) {
 export function canteiros(mapa, terreno, max = 12) {
   const vias = mapa.ruas.filter(r => r.m && !r.r && ['primary', 'secondary', 'tertiary', 'trunk'].includes(r.c)), l = [];
   const trechos = vias.flatMap(r => Array.from({ length: r.p.length / 2 - 1 }, (_, i) => { const [ax, az, bx, bz] = r.p.slice(i * 2, i * 2 + 4), d = Math.hypot(bx - ax, bz - az) || 1; return { ax, az, d, ux: (bx - ax) / d, uz: (bz - az) / d, meia: r.l / 2 }; }));
+  // Em ordem de x, só se olham os trechos que podem estar perto: comparar todos com todos pesa na cidade grande
+  const porX = [...trechos].sort((a, b) => a.ax - b.ax), maior = trechos.reduce((m, t) => Math.max(m, t.d), 0);
   for (const t of trechos) {
-    const opostos = trechos.filter(o => t.ux * o.ux + t.uz * o.uz < -0.9 && Math.abs(o.ax - t.ax) < t.d + o.d + max + 16 && Math.hypot(o.ax + o.ux * o.d / 2 - t.ax - t.ux * t.d / 2, o.az + o.uz * o.d / 2 - t.az - t.uz * t.d / 2) < (t.d + o.d) / 2 + max + 16);
+    const perto = t.d + maior + max + 16;
+    let i0 = 0, i1 = porX.length;
+    while (i0 < i1) { const k = (i0 + i1) >> 1; if (porX[k].ax < t.ax - perto) i0 = k + 1; else i1 = k; }
+    while (i1 < porX.length && porX[i1].ax <= t.ax + perto) i1++;
+    const opostos = porX.slice(i0, i1).filter(o => t.ux * o.ux + t.uz * o.uz < -0.9 && Math.hypot(o.ax + o.ux * o.d / 2 - t.ax - t.ux * t.d / 2, o.az + o.uz * o.d / 2 - t.az - t.uz * t.d / 2) < (t.d + o.d) / 2 + max + 16);
     if (!opostos.length) continue;
     // Vão à esquerda de quem dirige, da borda desta pista até a borda da outra
     const vao = s => {
@@ -218,7 +251,10 @@ export function casasDoMapa(mapa, terreno) {
 }
 
 // Construção sem id não tem como entrar em `substitui` pelo número: o marco aponta um lugar [lat, lon] dentro dela.
-export const semMarco = (casas, marcos, projetar) => casas.filter(c => !marcos.some(m => m.substitui?.some(s => Array.isArray(s) && dentro(c.p, ...projetar(s)))));
+export const semMarco = (casas, marcos, projetar) => {
+  const pontos = marcos.flatMap(m => m.substitui?.filter(Array.isArray) ?? []).map(s => projetar(s));
+  return casas.filter(c => !pontos.some(q => dentro(c.p, ...q)));
+};
 
 // Contorno do chão que cada marco grande ocupa: um só por marco, para as partes dele ficarem no mesmo nível.
 export const planosDosMarcos = (marcos, projetar) => marcos.flatMap(m => {

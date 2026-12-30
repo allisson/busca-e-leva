@@ -23,13 +23,26 @@ function criarDesenho(mapa, casas) {
   };
 }
 
-// A cidade inteira numa imagem só: é o que o minimapa mostra, e o mapa grande visto de longe
-export function criarFundo(mapa, casas, raio) {
-  const imagem = document.createElement('canvas'), escala = Math.min(1.5, 1500 / raio), g = imagem.getContext('2d'), desenhar = criarDesenho(mapa, casas); // pixels por metro
-  imagem.width = imagem.height = raio * 2 * escala;
-  g.fillStyle = '#e9dfcb'; g.fillRect(0, 0, imagem.width, imagem.width);
-  g.scale(escala, escala); g.translate(raio, raio); desenhar(g);
-  return { imagem, escala, desenhar };
+// A cidade pronta em imagens, em pedaços quadrados: é o que o minimapa mostra, e o mapa grande visto de longe.
+// Desenhar tudo de uma vez travava a abertura: começa pelos pedaços em volta de `eu`, e `completar` faz mais `n`.
+const PEDACO = 300; // pixels
+export function criarFundo(mapa, casas, raio, eu) {
+  const escala = Math.min(1.5, 1500 / raio), lado = PEDACO / escala, desenhar = criarDesenho(mapa, casas), pedacos = []; // `escala`: pixels por metro
+  for (let x = -raio; x < raio; x += lado) for (let z = -raio; z < raio; z += lado) pedacos.push({ x, z, d: Math.hypot(x + lado / 2 - eu.x, z + lado / 2 - eu.z) });
+  const faltam = [...pedacos].sort((a, b) => b.d - a.d);
+  const completar = (n = Infinity) => {
+    for (; n > 0 && faltam.length; n--) {
+      const q = faltam.pop(), imagem = q.imagem = document.createElement('canvas'), g = imagem.getContext('2d');
+      imagem.width = imagem.height = PEDACO + 2; // sobra um pixel de cada lado, para não aparecer emenda
+      g.fillStyle = '#e9dfcb'; g.fillRect(0, 0, PEDACO + 2, PEDACO + 2);
+      g.translate(1, 1); g.scale(escala, escala); g.translate(-q.x, -q.z);
+      desenhar(g, [q.x - 1 / escala, q.z - 1 / escala, q.x + lado + 1 / escala, q.z + lado + 1 / escala]);
+    }
+  };
+  // Põe em `g`, em metros, os pedaços que tocam a caixa
+  const pintar = (g, [a, b, c, d]) => { for (const { x, z, imagem } of pedacos) if (imagem && x < c && x + lado > a && z < d && z + lado > b) g.drawImage(imagem, x - 1 / escala, z - 1 / escala, lado + 2 / escala, lado + 2 / escala); };
+  completar(4);
+  return { escala, desenhar, completar, pintar };
 }
 
 // `estado()` diz o que mostrar: { eu, rota, alvo, destinos, veiculo, pe, alfinete }. `tocar(x, z, marco)` só existe no Passeio.
@@ -55,7 +68,8 @@ export function criarMapa({ tela, fundo, mapa, raio, lugares, icone, estado, toc
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d8cbb0'; g.fillRect(0, 0, tela.width, tela.height);
     mundo();
     g.save(); g.beginPath(); g.rect(-raio, -raio, raio * 2, raio * 2); g.clip();
-    if (s * nitidez <= fundo.escala * 1.4) g.drawImage(fundo.imagem, -raio, -raio, raio * 2, raio * 2); // de perto a imagem borra, e há pouco a desenhar
+    // De longe, a imagem pronta: até 1,4 pixel por metro há formas demais para desenhar a cada arrasto
+    if (s * nitidez <= Math.max(1, fundo.escala) * 1.4) { fundo.completar(); fundo.pintar(g, [a, b, c, d]); }
     else { g.fillStyle = '#e9dfcb'; g.fillRect(a, b, c - a, d - b); fundo.desenhar(g, [a, b, c, d]); }
     if (alfinete?.rua) for (const r of mapa.ruas) if (r.n === alfinete.rua) { caminho(g, r.p); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ffc42e'; g.lineWidth = Math.max(r.l, 6 / s); g.stroke(); }
     if (rota.length) { g.beginPath(); g.moveTo(eu.x, eu.z); for (const p of rota) g.lineTo(...p); g.strokeStyle = '#12b3a0'; g.lineWidth = 5 / s; g.lineJoin = 'round'; g.stroke(); }

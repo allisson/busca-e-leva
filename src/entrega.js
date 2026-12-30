@@ -45,16 +45,19 @@ export function lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte 
     return null;
   };
   const portas = new Map(), frenteDe = c => { if (!portas.has(c)) portas.set(c, frente(c)); return portas.get(c); }; // só confere as portas que interessam
+  const daRua = new Map();
+  for (const c of casas) if (daRua.has(c.rua)) daRua.get(c.rua).push(c); else daRua.set(c.rua, [c]);
   const maisPerto = (x, z) => {
     const no = noMaisPerto(malha, x, z), ruas = new Set(malha[no].viz.map(v => v.rua)); // porta de outra rua mudaria o caminho até lá
     let melhor = null, menor = 40;
-    for (const c of casas) { if (!ruas.has(c.rua)) continue; const d = Math.hypot(c.porta[0] - x, c.porta[1] - z); if (d < menor && frenteDe(c)) { menor = d; melhor = c; } }
+    for (const r of ruas) for (const c of daRua.get(r) ?? []) { const d = Math.hypot(c.porta[0] - x, c.porta[1] - z); if (d < menor && frenteDe(c)) { menor = d; melhor = c; } }
     return melhor ? { ...frenteDe(melhor) } : naCalcada(no);
   };
   const lanches = [];
   for (let i = 0; i < mapa.comidas.length; i += 2) lanches.push(maisPerto(mapa.comidas[i], mapa.comidas[i + 1]));
   for (let i = 0; lanches.filter(Boolean).length < 8 && i < 200; i++) { const n = malha[Math.floor(sorte() * malha.length)]; lanches.push(maisPerto(n.x, n.z)); } // cidade com pouca comida mapeada
-  const entregar = casas.flatMap((c, i) => { const f = i % 3 === 0 && frenteDe(c); return f ? [{ ...f, rua: c.rua.n }] : []; });
+  const salto = Math.max(3, Math.round(casas.length / 4500)); // conferir a porta custa: cidade maior tem mais casas, não mais portas
+  const entregar = casas.flatMap((c, i) => { const f = i % salto === 0 && frenteDe(c); return f ? [{ ...f, rua: c.rua.n }] : []; });
   const achados = [...new Map(lanches.filter(Boolean).map(l => [`${l.x},${l.z}`, l])).values()]; // duas comidas podem cair na mesma porta
   // Na ponta da cidade pode não haver cliente a uma distância boa
   const temCliente = l => { const { custo } = caminhosDe(malha, l.no, 520); return entregar.some(e => custo[e.no] >= 180 && custo[e.no] <= 520); };

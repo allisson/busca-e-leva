@@ -4,7 +4,7 @@ Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em
 
 Sem violência, sem palavrão, sem anúncio, sem cadastro e sem coleta de dados. Ninguém perde.
 
-A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e o Centro. A segunda é **João Pessoa (PB)**, em dois mapas do mesmo tamanho: o Centro, com a Lagoa, e a Orla, de Tambaú a Cabo Branco.
+A primeira cidade é **Campina Grande (PB)**: 5 km × 5 km, em volta do Açude Velho e do Centro. A segunda é **João Pessoa (PB)**, em dois mapas de 3 km × 3 km: o Centro, com a Lagoa, e a Orla, de Tambaú a Cabo Branco.
 
 ## Situação
 

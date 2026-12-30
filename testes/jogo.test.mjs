@@ -18,7 +18,7 @@ import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharCons
 import { sorteDaCasa } from '../ferramentas/overture.mjs';
 import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
-import { Terreno, canteiros, pisoDaBeira, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, PATIO, semMarco } from '../src/terreno.js';
+import { Terreno, canteiros, pisoDaBeira, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, VERDE, PATIO, semMarco } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -143,7 +143,17 @@ test('lotes inventados não invadem rua, água nem prédio real', () => {
   assert.ok(casas.length > 10);
   const so = new Terreno(100);
   for (const c of casas) so.poligono(c.p, SOLIDO);
-  so.cel.forEach((v, i) => { if (v) assert.equal(antes.cel[i] & (RUA | AGUA | SOLIDO), 0); });
+  let cheias = 0;
+  for (let x = -99.75; x < 100; x += 0.5) for (let z = -99.75; z < 100; z += 0.5) if (so.em(x, z)) { cheias++; assert.equal(antes.em(x, z) & (RUA | AGUA | SOLIDO), 0); }
+  assert.ok(cheias > 1000);
+});
+
+test('terreno: a forma vale também no ladrilho que já foi consultado, e fora do mapa é barreira', () => {
+  const t = new Terreno(100);
+  assert.equal(t.em(5, 5), 0);
+  t.poligono([-40, -40, 40, -40, 40, 40, -40, 40], VERDE); t.linha([-90, 0, 90, 0], 3, RUA);
+  assert.equal(t.em(5, 5), VERDE); assert.equal(t.em(5, 2), VERDE | RUA); assert.equal(t.em(80, -2), RUA); assert.equal(t.em(80, 5), 0);
+  assert.equal(t.em(100.5, 0), SOLIDO); assert.equal(t.em(NaN, 0), SOLIDO);
 });
 
 test('chão aberto: o mato do satélite fica, o uso do lugar cobre o resto, e a obra vale mais que os dois', () => {

@@ -20,8 +20,9 @@ export function corDoSinal({ grupo, fase }, t) {
 // Acha onde cada carro para antes do cruzamento e por quê. Marca as ligações da malha com `entra` (quem chega ao cruzamento)
 // e `parada` (a linha de retenção) e devolve a lista de linhas.
 export function criarParadas(nos, mapa) {
-  const vias = i => nos[i].viz.filter(v => v.rua.c !== 'service'), cruz = i => vias(i).length > 2;
-  const chegadas = i => vias(i).flatMap(v => { const e = nos[v.no].viz.find(w => w.no === i && w.rua === v.rua && w.livre); return e ? [{ de: v.no, v: e }] : []; });
+  const lembrar = f => { const l = []; return i => l[i] ??= f(i); }; // a mesma esquina é consultada muitas vezes
+  const vias = lembrar(i => nos[i].viz.filter(v => v.rua.c !== 'service')), cruz = i => vias(i).length > 2;
+  const chegadas = lembrar(i => vias(i).flatMap(v => { const e = nos[v.no].viz.find(w => w.no === i && w.rua === v.rua && w.livre); return e ? [{ de: v.no, v: e }] : []; }));
   const rumo = ({ de, v }) => [(nos[v.no].x - nos[de].x) / v.d, (nos[v.no].z - nos[de].z) / v.d];
   // Ligações que levam até esta, de trás para a frente, até o cruzamento anterior
   const recuar = (e, max) => {
@@ -91,7 +92,7 @@ export function criarParadas(nos, mapa) {
       const base = recuo;
       for (const { de, v } of cadeia) {
         const [a, b] = [nos[de], nos[v.no]], x = (a.x - b.x) / v.d, z = (a.z - b.z) / v.d;
-        for (const f of faixas) { const s = (f[0] - b.x) * x + (f[1] - b.z) * z; if (s >= 0 && s <= v.d && Math.hypot(b.x + x * s - f[0], b.z + z * s - f[1]) < 2 && m + s < base + 9) recuo = Math.max(recuo, m + s + 2.4); }
+        for (const f of faixas) { if (Math.abs(f[0] - b.x) > v.d + 2 || Math.abs(f[1] - b.z) > v.d + 2) continue; const s = (f[0] - b.x) * x + (f[1] - b.z) * z; if (s >= 0 && s <= v.d && Math.hypot(b.x + x * s - f[0], b.z + z * s - f[1]) < 2 && m + s < base + 9) recuo = Math.max(recuo, m + s + 2.4); }
         m += v.d;
       }
       if (p.tipo !== 'semaforo' && total < recuo + 6) continue; // sem espaço para esperar entre dois cruzamentos

@@ -12,7 +12,7 @@ Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
 - **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
 - **Endereço:** <https://buscaeleva.allisson.dev>, no Cloudflare Pages, que publica a `main` a cada merge. O arquivo `_headers` impede o Cloudflare de injetar o script de estatística dele na página.
-- **Primeira cidade:** Campina Grande (PB), num quadrado de 3 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas: o Centro e a Orla. As outras chegam por pull request.
+- **Primeira cidade:** Campina Grande (PB), num quadrado de 5 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas: o Centro e a Orla. As outras chegam por pull request.
 
 ### Princípios
 
@@ -226,7 +226,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 | `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, canais, verde, árvores (com a espécie, quando informada), muros e grades, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera, anel, bloco e tubo; `perto`, opcional, diz a quantos metros do centro o nome aparece (38, se faltar) | escrito à mão |
 
-- A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.
+- A área é um quadrado com `raio` de 300 a 2500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador. As distantes, o terreno e o desenho do mapa também ficam prontos aos poucos, para a cidade maior não demorar mais a abrir.
 - Com `"construcoes": "overture"` em `cidade.json`, o gerador acrescenta as construções da Overture Maps, que reúne contornos do OpenStreetMap, do Google e da Microsoft. Posição e contorno são reais; fachada, telhado e quase todas as alturas são inventados.
 - Com `"cobertura": "worldcover"`, o gerador acrescenta o chão visto por satélite pela ESA WorldCover, em quadrados de 10 m: mato, mata e terra. É de 2021, e fica numa camada separada, porque a licença é outra (CC BY 4.0).
 - Com `"foto"`, o gerador lê uma imagem do CBERS-4A, do INPE (CC BY 4.0), com 2 m por ponto em cinza e 8 m em cor. Dela saem o tipo de cada telhado (cerâmica, cinza, claro ou escuro) e o chão dos terrenos (mato, cimento ou terra), noutra camada separada. Saem também as construções que faltam nos mapas (mancha clara ou de cerâmica, em forma de retângulo e com sombra), conferidas uma a uma por uma pessoa ou agente, e os lugares com planta, onde nascem as árvores que o jogo inventa nos quintais. A foto não separa copa de grama, então essas árvores não são uma a uma as reais. A sombra na foto também dá a altura das torres que os mapas trazem baixas ou sem altura. A foto não entra no jogo. Onde ela deixa dúvida, valem as outras fontes ou o sorteio; o que o OpenStreetMap informa sobre um telhado vale mais que ela.
@@ -279,13 +279,13 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Nenhuma chamada a serviço externo durante o jogo.
 - Botões com nome acessível, foco visível e área de toque de pelo menos 44 px.
 
-**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 3 km, um Mac M1 e um Galaxy A54 ficam em 60. No A54, a cidade abre em cerca de 4 s, fora o download, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
+**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 5 km de lado, um Mac M1 e um Galaxy A54 ficam em 60. No A54, a cidade abre em cerca de 4 s, fora o download, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
 
 ## 7. Situação
 
 | Parte | Situação |
 |---|---|
-| Campina Grande, 3 km, com sete marcos | pronta |
+| Campina Grande, 5 km, com sete marcos | pronta |
 | João Pessoa, Centro e Orla, 3 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |

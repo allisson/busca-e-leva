@@ -372,7 +372,7 @@ async function jogar(id, cidade, app, meu) {
   const mostrarPlacar = () => { $('dinheiro').textContent = placar.dinheiro; $('entregas').textContent = placar.trabalhos; $('estrelas').textContent = placar.estrelas; };
 
   // ---- Mapa ----
-  const fundo = criarFundo(mapa, casas, raio), chaoDoMapa = { malha, circula, terreno, raio, ruas: mapa.ruas }, indice = criarIndice(mapa.ruas, mundo.lugares);
+  const fundo = criarFundo(mapa, casas, raio, eu), chaoDoMapa = { malha, circula, terreno, raio, ruas: mapa.ruas }, indice = criarIndice(mapa.ruas, mundo.lugares);
   const alvoDoMapa = () => pedido.ativo ? pedido.lugar : null, paradasDoMapa = () => fone.trabalho?.segundo && pedido.ativo ? levas(fone.trabalho).map(l => l.destino) : [];
   const noMapa = criarMapa({
     tela: $('cidade'), fundo, mapa, raio, lugares: mundo.lugares, icone: V.icone,
@@ -630,7 +630,7 @@ async function jogar(id, cidade, app, meu) {
     camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   }
 
-  const mini = criarMiniMapa(fundo, raio, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), r4 = new T.Euler(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
+  const mini = criarMiniMapa(fundo, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), r4 = new T.Euler(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
   // A placa da próxima curva, a seta grande na esquina e o botão que pisca na hora de virar
   function avisarCurva() {
     if (quadros % 6 === 0 && !(curva && (ajuda.curva || auto.meia))) curva = !eu.pe && toque && seguindo() && pedido.ativo && guia.campo && !guia.campo.aPe ? proximaCurva(malha, guia.campo, eu) : null;
@@ -684,7 +684,7 @@ async function jogar(id, cidade, app, meu) {
       if (d < melhor) { melhor = d; nome = r.n; }
     }
     const marco = mundo.lugares.map(l => [Math.hypot(l.x - eu.x, l.z - eu.z) / l.perto, l]).filter(([d]) => d < 1).sort((a, b) => a[0] - b[0])[0]?.[1];
-    $('rua').textContent = marco ? `📍 ${marco.nome}` : nome || cidade.lugar;
+    $('rua').textContent = marco ? `📍 ${marco.nome}` : nome || cidade.nome;
   }
 
   let relogio = 0, antes = performance.now(), quadros = 0;
@@ -704,12 +704,13 @@ async function jogar(id, cidade, app, meu) {
     feixe.userData.animar(relogio);
     mundo.construir(eu, toque ? 5 : 4);
     mundo.animar(relogio, eu);
+    if (quadros % 3 === 1) fundo.completar(1);
     if (quadros++ % 3 === 0) mini(eu, rota, alvoDoMapa(), paradasDoMapa(), eu.pe && veiculo, CAMERAS[vista].alto ? hCam : eu.h);
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);
   }
   mostrarPlacar(); if (passeio) cartao(); else tocar(); filmar(0);
-  mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
+  mundo.construir(eu, 500); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
   globalThis.trampos = { eu, get curva() { return curva; }, app, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
@@ -745,14 +746,14 @@ function criarFeixe() {
   return g;
 }
 
-function criarMiniMapa(fundo, raio, lugares, icone) {
+function criarMiniMapa(fundo, lugares, icone) {
   const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;
   return (eu, rota, alvo, destinos, veiculo, giro) => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.width);
     x.save(); x.beginPath(); x.arc(R, R, R - 5, 0, 7); x.clip();
     x.fillStyle = '#d8cbb0'; x.fillRect(0, 0, c.width, c.width);
     x.translate(R, R); x.scale(1.25, 1.25); x.rotate(giro + Math.PI); x.translate(-eu.x, -eu.z);
-    x.drawImage(fundo.imagem, -raio, -raio, raio * 2, raio * 2);
+    fundo.pintar(x, [eu.x - R, eu.z - R, eu.x + R, eu.z + R]);
     if (rota.length) { x.beginPath(); x.moveTo(eu.x, eu.z); for (const p of rota) x.lineTo(...p); x.strokeStyle = '#12b3a0'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); }
     x.fillStyle = '#8e5ea2';
     for (const l of lugares) { x.beginPath(); x.arc(l.x, l.z, 6, 0, 7); x.fill(); }
