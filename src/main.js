@@ -8,7 +8,7 @@ import { alfineteEm, alfineteNaRua, alfineteNoMarco, chegouAoAlfinete, criarIndi
 import { criarFundo, criarMapa } from './tela-do-mapa.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { comandar } from './direcional.js';
-import { ajudar, atrasDe, criarAjuda, pararEm, proximaCurva } from './ajuda.js';
+import { ajudar, atrasDe, criarAjuda, lembrar, pararEm, proximaCurva } from './ajuda.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { criarBando, criarCenas, criarPontos, cuidarDoBando, avesDe, humor, noAlto, ocupar, passe } from './vida.js';
 import { ONIBUS, PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, partes, raspar } from './veiculos.js';
@@ -490,16 +490,17 @@ async function jogar(id, cidade, app, meu) {
     $('pino').style.translate = `${dedo.x * RAIO}px ${dedo.y * RAIO}px`;
   }
   // No Veículo, a metade esquerda da tela vira para a esquerda, e a direita, para a direita. O jogo acelera.
-  let volante = null, freio = null;
-  const qualLado = e => { volante = { id: e.pointerId, lado: e.clientX < innerWidth / 2 ? 1 : -1 }; mostrarVolante(); };
-  function mostrarVolante() { $('esq').classList.toggle('uso', volante?.lado === 1); $('dir').classList.toggle('uso', volante?.lado === -1); $('freio').classList.toggle('uso', freio !== null); }
-  function soltarVolante() { volante = freio = null; mostrarVolante(); }
+  let volante = 0, freio = null;
+  const dedos = new Map(); // com dois dedos vale o último, e soltar um devolve a vez ao outro
+  const qualLado = e => { dedos.set(e.pointerId, e.clientX < innerWidth / 2 ? 1 : -1); mostrarVolante(); };
+  function mostrarVolante() { volante = [...dedos.values()].at(-1) ?? 0; $('esq').classList.toggle('uso', volante === 1); $('dir').classList.toggle('uso', volante === -1); $('freio').classList.toggle('uso', freio !== null); }
+  function soltarVolante() { dedos.clear(); freio = null; mostrarVolante(); }
   $('freio').onpointerdown = e => { e.preventDefault(); $('freio').setPointerCapture(freio = e.pointerId); mostrarVolante(); };
   $('freio').onpointerup = $('freio').onpointercancel = $('freio').onlostpointercapture = e => { if (e.pointerId === freio) { freio = null; mostrarVolante(); } };
   area.onpointerdown = e => { if (!eu.pe) { e.preventDefault(); area.setPointerCapture(e.pointerId); return qualLado(e); } // vale o último dedo
     if (dono !== null) return; e.preventDefault(); area.setPointerCapture(dono = e.pointerId); meioX = e.clientX; meioY = e.clientY; base.classList.add('uso'); mover(e); };
-  area.onpointermove = e => { if (e.pointerId === volante?.id) qualLado(e); mover(e); };
-  area.onpointerup = area.onpointercancel = area.onlostpointercapture = e => { if (e.pointerId === dono) largar(); if (e.pointerId === volante?.id) { volante = null; mostrarVolante(); } };
+  area.onpointermove = e => { if (dedos.has(e.pointerId)) qualLado(e); mover(e); };
+  area.onpointerup = area.onpointercancel = area.onlostpointercapture = e => { if (e.pointerId === dono) largar(); if (dedos.delete(e.pointerId)) mostrarVolante(); };
   const norte = () => CAMERAS[vista].alto && !CAMERAS[vista].gira ? hCam - eu.h : null;
   // Sem trabalho aceito ele espera parado, para dar tempo de atender o celular; no Passeio, anda sempre
   const porToque = () => toque && !Object.values(tecla).some(Boolean), seguindo = () => porToque() && !eu.pe && (passeio || pedido.ativo);
@@ -581,7 +582,7 @@ async function jogar(id, cidade, app, meu) {
   recomecar();
   // O jogo acelera, mantém a faixa e para no lugar; virar e frear são do jogador
   function guiarPorToque(dt, gira) {
-    const lado = volante?.lado ?? 0, alvo = passeio ? null : pedido.lugar, a = auto;
+    const lado = volante, alvo = passeio ? null : pedido.lugar, a = auto;
     if (a.alvo !== alvo) Object.assign(a, { alvo, ignora: null, parado: 0 });
     if (freio !== null) {
       a.espera = 1.5; a.meia = null; a.freou = eu.v < 0.3 ? a.freou + dt : 0; // parou, espera um instante para dar tempo de tocar em Descer
@@ -597,7 +598,10 @@ async function jogar(id, cidade, app, meu) {
     if (a.meia) {
       r = { vira: a.meia.lado, max: 3 };
       if (Math.abs(Math.atan2(Math.sin(a.meia.h - eu.h), Math.cos(a.meia.h - eu.h))) < 0.7) { a.meia = null; curva = null; }
-    } else r = ajudar(ajuda, malha, eu, { baixo: false, vira: lado, para: lado * Math.PI / 2, alcance: ALCANCE, placa: curva?.m < VIRE ? curva : null }, gira, dt) ?? { vira: lado, max: Infinity };
+    } else {
+      const placa = curva?.m < VIRE ? curva : null, l = lembrar(ajuda, lado, { curva, vire: !!placa, livre: !pedido.ativo }, dt);
+      r = ajudar(ajuda, malha, eu, { baixo: false, vira: l, para: l * Math.PI / 2, alcance: ALCANCE, placa, fila: a.fila > 0, solto: !lado }, gira, dt) ?? { vira: lado, max: Infinity };
+    }
     let max = Math.min(r.max, atrasDe(a, eu, carros.filter(c => !c.fora && Math.abs(c.y - eu.y) < 3), V.comp, dt));
     if (max < 1) solto = false;
     if (alvo && a.ignora !== alvo && Math.hypot(alvo.x - eu.x, alvo.z - eu.z) < 20 && caminhoLivre(terreno, eu, alvo)) {
@@ -695,7 +699,8 @@ async function jogar(id, cidade, app, meu) {
     if (quadros % 6 === 0 && !(curva && (ajuda.curva || auto.meia))) curva = !eu.pe && toque && seguindo() && pedido.ativo && guia.campo && !guia.campo.aPe ? proximaCurva(malha, guia.campo, eu) : null;
     escolhida.visible = !!curva && !curva.volta; $('curva').hidden = !curva;
     const ja = curva && curva.m < VIRE;
-    $('esq').classList.toggle('agora', !!ja && curva.lado > 0); $('dir').classList.toggle('agora', !!ja && curva.lado < 0);
+    const aceso = volante || ajuda.pedida?.lado; // o botão fica aceso até a curva pedida
+    for (const [id, lado] of [['esq', 1], ['dir', -1]]) { $(id).classList.toggle('agora', !!ja && curva.lado === lado && aceso !== lado); $(id).classList.toggle('uso', aceso === lado); }
     if (!curva) return;
     if (!curva.volta) { escolhida.position.set(curva.x, terreno.viadutos.piso(curva.x, curva.z, eu.y).y + 0.05, curva.z); escolhida.rotation.y = curva.h; }
     $('curvaSeta').textContent = curva.volta ? '↶' : curva.lado > 0 ? '↰' : '↱';

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta, ruaEm } from '../src/rotas.js';
 import { comandar } from '../src/direcional.js';
-import { ajudar, atrasDe, criarAjuda, pararEm, proximaCurva } from '../src/ajuda.js';
+import { ajudar, atrasDe, criarAjuda, lembrar, pararEm, proximaCurva } from '../src/ajuda.js';
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { avesDe, criarBando, criarPontos, cuidarDoBando, humor, ocupar, passe } from '../src/vida.js';
@@ -635,8 +635,8 @@ test('o direcional anda, vira, freia e aponta para o rumo na vista que não gira
 });
 
 // Um Veículo sem paredes, com a mesma conta de giro do jogo
-function dirigirCom(malha, eu, pede, segundos, V = VEICULOS.moto) {
-  const ajuda = criarAjuda(), dt = 1 / 30, trilha = [];
+function dirigirCom(malha, eu, pede, segundos, V = VEICULOS.moto, ajuda = criarAjuda()) {
+  const dt = 1 / 30, trilha = [];
   let giro = 0;
   for (let i = 0; i < segundos / dt; i++) {
     const p = { baixo: false, vira: 0, para: 0, ...pede(eu, i * dt) }, gira = V.vira - eu.v * 0.055, r = ajudar(ajuda, malha, eu, p, gira, dt), vira = r?.vira ?? p.vira;
@@ -752,6 +752,30 @@ test('com outra rua saindo pouco antes, o botão faz a curva da Placa e não vol
     const fim = dirigirCom(malha, { x: 140, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => { const c = proximaCurva(malha, campo, eu); return c && !c.volta && c.m < 30 ? { ...c.lado > 0 ? ESQUERDA : DIREITA, alcance: 14, placa: c } : { alcance: 14 }; }, 14).at(-1);
     assert.ok(Math.abs(fim.x - X) < 3.5 && -fim.z * lado > 20, `rua a ${g} graus, ${depois} m antes, lado ${lado}: parou em ${fim.x.toFixed(0)}, ${fim.z.toFixed(0)}`);
   }
+});
+
+test('um toque curto basta: a curva fica pedida até a esquina, e tocar no outro lado desiste', () => {
+  const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200]), via([0, 0, 0, -200])]);
+  // `aperta(x)`: o lado apertado em cada ponto da rua. A esquina fica em x = 0.
+  const vai = (aperta, destino, V = VEICULOS.moto) => {
+    const campo = destino && caminhosAte(malha, noMaisPerto(malha, 0, destino)), ajuda = criarAjuda();
+    return dirigirCom(malha, { x: -100, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => {
+      const curva = campo && proximaCurva(malha, campo, eu), placa = curva?.m < 30 ? curva : null, dedo = aperta(eu.x, eu.z), lado = lembrar(ajuda, dedo, { curva, vire: !!placa, livre: !campo }, 1 / 30);
+      return { vira: lado, para: lado * Math.PI / 2, alcance: 14, placa, solto: !dedo };
+    }, 16, V, ajuda).at(-1);
+  };
+  for (const V of [VEICULOS.moto, VEICULOS.carro]) for (const lado of [1, -1]) {
+    for (const onde of [60, 29, 20, 10]) assert.ok(vai(x => x > -onde && x < 2 - onde ? lado : 0, -200 * lado, V).z * -lado > 20, `toque a ${onde} m, lado ${lado}`);
+    assert.ok(vai(x => x > -25 && x < -23 ? lado : 0, 0, V).z * -lado > 20, 'sem caminho a seguir, vale para a esquina que vier logo');
+    assert.ok(vai(x => x > -80 && x < -78 ? lado : 0, 0, V).x > 20, 'sem caminho a seguir, o toque de longe não vale');
+    assert.ok(vai(x => x > -29 && x < -27 ? lado : x > -25 && x < -23 ? -lado : 0, -200 * lado, V).x > 20, 'o outro lado desiste');
+  }
+});
+
+test('parado na fila com o botão apertado, o Veículo não gira no lugar', () => {
+  const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200])]), eu = { x: -12, z: 1.75, h: Math.PI / 2, v: 0, sobe: 0 }, ajuda = criarAjuda();
+  let r; for (let i = 0; i < 90; i++) r = ajudar(ajuda, malha, eu, { baixo: false, ...DIREITA, alcance: 14, fila: true }, 1.5, 1 / 30);
+  assert.ok(r && Math.abs(r.vira) < 0.9, 'a ajuda continua com a curva');
 });
 
 // ---- Cidade viva ----
