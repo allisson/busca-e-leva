@@ -310,6 +310,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [x] Moto e baú com placa, faixa refletiva e corrente.
 - [x] Paredes com marca de chuva, janelas que espelham o céu e cores mais sóbrias.
 - [x] Palmeiras e coqueiros novos, e terra com capim nos terrenos vazios.
+- [x] Acabamento da rua: desgaste das paredes, vitrines, quiosques, jardineiras, lixeiras, postes e sobras de obra.
 - [x] **Pronto quando:** o estilo é aprovado no A54 e o jogo segue a 60 quadros por segundo nas três cidades.
 
 ---
@@ -434,6 +435,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 ## Registro
 
+- **Sessão V4, acabamento da rua, 2026-12-30:** aprovado no A54, com 60 quadros por segundo nas três cidades. A cena ficou com 11% a 13% mais triângulos, e há até 10 quadros acima de 20 ms em 1.440, quase todos na câmera inclinada do Centro de João Pessoa. Peça que se repete em todo poste precisa de poucas faces: os primeiros aros e luminárias somavam 45%. O chão não esconde o que passa para baixo dele, então pedra e areia acabam no zero. Corrigido também o tranco para trás ao abrir a cidade: o primeiro quadro contava tempo negativo.
 - **Sessão V4, 2026-12-30:** estilo dos carros, das pessoas e das fachadas aprovado no A54; palmeiras, terrenos, moto, baú, mãos e sapatos vieram depois. No A54, 60 quadros por segundo nas três cidades e nas três câmeras. Falta medir num iPhone e num celular mais fraco. Para as próximas: `src/pinturas.js` pinta faróis, vidros, roupas e rostos por cima do modelo; em `src/texturas.js`, só vidro pode ser azulado, porque é pela cor que a parede sabe o que reflete; o capim usa um sorteio próprio, para não mudar o resto da quadra.
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 

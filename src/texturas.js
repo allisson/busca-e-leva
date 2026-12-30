@@ -156,11 +156,20 @@ export const texturaAberturas = () => tela(1024, 1024, (x, _l, _a, r) => {
   celula(2, 2, () => { cheio('#8a5a36'); ripas('#8a5a36', 6, 0, 244, 256, 21); cheio('#5a3920', 124, 0, 7, 256); });
   celula(3, 2, () => { cheio('#4a6b60'); for (const X of [10, 134]) { relevo('#587c70', X, 12, 112, 120); relevo('#587c70', X, 144, 112, 100); } });
   // vitrines e porta de enrolar
-  for (const i of [0, 1, 2]) celula(i, 3, () => {
-    cheio(['#f1eee6', '#3b4146', '#7a4b2c'][i]); vidro(12, 12, 232, 200); cheio('#00000040', 12, 146, 232, 66);
-    for (let k = 0; k < 7; k++) { const A = 24 + r() * 46; cheio(`hsl(${r() * 360} 38% ${46 + r() * 20}%)`, 20 + k * 32, 210 - A, 25, A); cheio('#ffffff28', 20 + k * 32, 210 - A, 6, A); }
-    cheio('#c9b48c', 12, 92, 232, 5); for (let k = 0; k < 9; k++) cheio(`hsl(${r() * 360} 35% 58%)`, 20 + k * 25, 92 - 18 - r() * 14, 17, 20);
-    cheio(['#f1eee6', '#3b4146', '#7a4b2c'][i], 125, 0, 6, 256);
+  for (const i of [0, 1, 2]) celula(i, 3, () => { // por dentro: fundo escuro com luz no teto e mercadoria em tons apagados
+    const moldura = ['#e4e0d6', '#3b4146', '#6b4229'][i], tom = () => `hsl(${[18, 32, 45, 95, 205, 350][Math.floor(r() * 6)]} ${10 + r() * 24}% ${34 + r() * 34}%)`;
+    cheio(moldura); vidro(12, 12, 232, 200);
+    const g = x.createLinearGradient(0, 12, 0, 212); g.addColorStop(0, '#5a4d3acc'); g.addColorStop(0.5, '#2c2824cc'); g.addColorStop(1, '#1a1715e6'); cheio(g, 12, 12, 232, 200);
+    for (const X of [50, 128, 206]) manchar(x, X, 24, 44, '#ffe9b8', 0.6);
+    if (i === 1) for (const X of [52, 104, 172, 216]) { // manequins com roupa
+      const c = `hsl(${[215, 350, 28, 160][Math.floor(r() * 4)]} ${16 + r() * 18}% ${26 + r() * 20}%)`, k = 0.9 + r() * 0.15; x.fillStyle = '#c9bca8'; x.beginPath(); x.ellipse(X, 72, 7 * k, 9 * k, 0, 0, 7); x.fill(); x.fillRect(X - 3, 78, 6, 10);
+      x.fillStyle = c; x.beginPath(); x.moveTo(X - 17, 90); x.lineTo(X + 17, 90); x.lineTo(X + 13, 140); x.lineTo(X + 19 * k, 178); x.lineTo(X - 19 * k, 178); x.lineTo(X - 13, 140); x.fill(); for (const [a, L] of [[-13, 3], [-5, 2], [4, 4], [11, 3]]) cheio(a < 0 ? '#ffffff18' : '#00000038', X + a, 92, L, 84); cheio('#00000048', X - 13, 137, 26, 5); cheio('#8b8272', X - 2, 178, 4, 26); cheio('#8b8272', X - 11, 204, 22, 4);
+    } else for (const [Y, alto] of [[72, 30], [118, 32], [164, 34], [208, 34]]) { // prateleiras de caixas, potes e latas
+      for (let X = 17; X < 236;) { const L = 6 + r() * 13, A = alto * (0.45 + r() * 0.5), n = 1 + Math.floor(r() * 3), c = tom(); for (let k = 0; k < n && X + L < 241; k++, X += L + 1) { cheio(c, X, Y - A, L, A); cheio('#ffffff22', X, Y - A, L * 0.25, A); cheio('#00000038', X + L * 0.75, Y - A, L * 0.25, A); if (A > 16) cheio('#e9e3d480', X + 1, Y - A * 0.6, L - 2, A * 0.25); } X += r() * 5; }
+      cheio(i ? '#8a6a45' : '#a9a59b', 12, Y, 232, 4); cheio('#00000060', 12, Y + 4, 232, 7);
+    }
+    x.fillStyle = '#ffffff1c'; for (const [X, L] of [[150, 46], [60, 16]]) { x.beginPath(); x.moveTo(X, 12); x.lineTo(X + L, 12); x.lineTo(X + L - 90, 212); x.lineTo(X - 90, 212); x.fill(); }
+    cheio(moldura, 0, 0, 12, 256); cheio(moldura, 125, 0, 6, 256); cheio('#00000030', 0, 214, 256, 5);
   });
   celula(3, 3, () => ripas('#a9adaf', 0, 0, 256, 256, 15));
 });
@@ -177,6 +186,30 @@ export const texturaMarcas = () => tela(1024, 512, (x, _l, _a, r) => {
   x.fillStyle = '#6d6f70'; x.fillRect(780, 40, 232, 176); x.fillStyle = '#121314'; for (let i = 0; i < 9; i++) x.fillRect(794 + i * 24, 54, 13, 148);
   x.restore();
 });
+
+// Marcas do tempo na parede com fundo transparente, em grade 4 x 2: dois buracos no reboco, remendo e trinca; embaixo, umidade e escorrido (2 casas cada).
+export const texturaReparos = () => {
+  const t = tela(1024, 512, (x, _l, _a, r) => {
+    const mancha = (X, Y, RX, RY, folga) => { const f = [r() * 6, r() * 6, r() * 6], p = []; x.beginPath(); for (let k = 0; k < 90; k++) { const a = k / 90 * 6.283, d = 1 - folga * (0.5 + 0.25 * Math.sin(a * 3 + f[0]) + 0.17 * Math.sin(a * 7 + f[1]) + 0.05 * Math.sin(a * 13 + f[2]) + (r() - 0.5) * 0.16); p.push([Math.cos(a) * RX * d, Math.sin(a) * RY * d]); x.lineTo(X + p[k][0], Y + p[k][1]); } x.closePath(); return p; };
+    for (const X of [0, 256]) { // tijolo à mostra, com a beirada do reboco clara e a sombra dela
+      x.save(); const beira = mancha(X + 128, 128, 112, 104, X ? 0.62 : 0.45), aro = (k, dx = 0, dy = 0) => { x.beginPath(); for (const [a, b] of beira) x.lineTo(X + 128 + a * k + dx, 128 + b * k + dy); x.closePath(); };
+      x.fillStyle = '#cfc7b670'; aro(1.09); x.fill(); aro(1.04); x.fill(); aro(1); x.save(); x.clip();
+      x.fillStyle = '#9c9082'; x.fillRect(X, 0, 256, 256);
+      for (let j = 0; j < 11; j++) for (let i = -1; i < 6; i++) { const bx = X + i * 50 + (j % 2) * 25; x.fillStyle = `hsl(${14 + r() * 9} ${34 + r() * 14}% ${36 + r() * 14}%)`; x.fillRect(bx, j * 24, 46, 20); x.fillStyle = '#00000030'; x.fillRect(bx, j * 24 + 16, 46, 4); }
+      for (let i = 0; i < 900; i++) { x.fillStyle = r() < 0.5 ? '#0000002a' : '#e8dcc82a'; x.fillRect(X + r() * 256, r() * 256, 3, 3); }
+      x.strokeStyle = '#1e140e88'; x.lineWidth = 9; aro(1, 2, 3); x.stroke(); x.restore(); x.restore(); // sombra da espessura do reboco, só por dentro
+    }
+    x.save(); mancha(640, 128, 116, 104, 0.35); x.fillStyle = '#918c84b0'; x.fill(); x.clip(); for (let i = 0; i < 700; i++) { x.fillStyle = r() < 0.5 ? '#0000001e' : '#ffffff22'; x.fillRect(512 + r() * 256, r() * 256, 10 + r() * 16, 1.5); } x.restore();
+    x.strokeStyle = '#3a332bb0'; x.lineCap = 'round'; for (const [X, g] of [[800, 0.9], [900, 1.3]]) rachar(x, X, 20, g, 20, r, 2.4);
+    // As pontas de cada faixa casam com a do pedaço vizinho
+    const onda = (X, f) => 0.5 + 0.22 * Math.sin(X / 512 * 6.283 * 2 + f) + 0.16 * Math.sin(X / 512 * 6.283 * 5 + f * 2) + 0.12 * Math.sin(X / 512 * 6.283 * 13 + f * 3);
+    for (let X = 0; X < 512; X += 2) { const h = 60 + 185 * onda(X, 1), g = x.createLinearGradient(0, 512, 0, 512 - h); g.addColorStop(0, '#3a3a2cb8'); g.addColorStop(0.35, '#4c483a70'); g.addColorStop(0.85, '#5a55482e'); g.addColorStop(1, '#5a554800'); x.fillStyle = g; x.fillRect(X, 512 - h, 2, h); }
+    for (let i = 0; i < 260; i++) { const Y = 512 - r() ** 2 * 150; x.fillStyle = ['#2f351f40', '#23231c38', '#c9bfa930'][i % 3]; x.beginPath(); x.ellipse(r() * 512, Y, 2 + r() * 9, 1 + r() * 4, 0, 0, 7); x.fill(); }
+    for (let i = 0; i < 80; i++) { const X = 514 + r() * 500, h = 30 + r() ** 2 * 215, L = 2 + r() * 9, g = x.createLinearGradient(0, 256, 0, 256 + h); g.addColorStop(0, '#2b2822' + ['60', '40', '78'][i % 3]); g.addColorStop(1, '#2b282200'); x.fillStyle = g; x.fillRect(X, 256, L, h); }
+  });
+  t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+  return t;
+};
 
 // Folhas em tons de cinza, que cada árvore colore: ramo, folha de palmeira, folhagem fechada, casca e, embaixo, dois tufos de capim.
 export const texturaPlantas = () => {
