@@ -312,7 +312,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
-| Dia ou noite | pronto, falta aprovar o visual |
+| Dia ou noite | pronto |
 | Visual dos marcos | os sete aprovados; falta alguém da cidade conferir |
 | Passeio e mapa | prontos, falta testar com criança |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
