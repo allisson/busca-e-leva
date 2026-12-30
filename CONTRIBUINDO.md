@@ -4,7 +4,7 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 
 1. Crie `cidades/<id>/cidade.json`. Copie o de `campina-grande` e troque tudo:
    - `centro`: latitude e longitude do meio da área (no OpenStreetMap, botão direito → "Mostrar endereço").
-   - `raio`: metros do centro até a borda, de 300 a 1500. Comece com 600.
+   - `raio`: metros do centro até a borda, de 300 a 2500. Comece com 600.
    - `construcoes` (opcional): `"overture"` acrescenta as construções reais da Overture Maps. Sem isso, o jogo inventa casas onde faltam. Vale a pena quando a cidade tem poucos prédios no OpenStreetMap.
    - `cobertura` (opcional): `"worldcover"` acrescenta o chão visto por satélite da ESA WorldCover: mato, mata e terra nos terrenos vazios.
    - `foto` (opcional): o código de uma imagem CBERS-4A/WPM do INPE, como `"CBERS_4A_WPM_20250418_193_122_L2"`, para tirar dela o tipo de cada telhado, o chão dos terrenos, os lugares com planta e as construções grandes que faltam nos mapas. O gerador ajusta as cores pelo asfalto das ruas e calcula a direção da sombra pela data. Confira o resultado na foto, porque os limites de cor foram medidos em Campina Grande. Procure no [catálogo do INPE](https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L2-DN-1) uma data sem nuvem sobre a cidade. O servidor é lento: a primeira vez baixa perto de 100 MB, e a cópia fica na pasta temporária do computador.

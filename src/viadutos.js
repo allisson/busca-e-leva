@@ -26,12 +26,12 @@ export function criarViadutos(ruas, relevo) {
   const sobem = prontos.filter(({ grupo }) => !grupo.some(g => g.n && naoCabem.has(g.n))), trechos = sobem.flatMap(v => v.feito.trechos), altas = new Set(sobem.flatMap(v => v.grupo));
   for (const { feito } of sobem) for (const r of feito.rampas) rampas.add(r);
   // Procura rápida: em cada quadrado de 20 m, os trechos que passam por ele
-  const LADO = 20, grade = new Map();
-  for (const t of trechos) for (let i = Math.floor((Math.min(t.a[0], t.b[0]) - t.meia) / LADO); i <= (Math.max(t.a[0], t.b[0]) + t.meia) / LADO; i++) for (let j = Math.floor((Math.min(t.a[1], t.b[1]) - t.meia) / LADO); j <= (Math.max(t.a[1], t.b[1]) + t.meia) / LADO; j++) { const k = `${i},${j}`; if (!grade.has(k)) grade.set(k, []); grade.get(k).push(t); }
+  const LADO = 20, grade = new Map(), casa = (i, j) => i * 100003 + j; // número, e não texto: a busca se repete por toda a malha
+  for (const t of trechos) for (let i = Math.floor((Math.min(t.a[0], t.b[0]) - t.meia) / LADO); i <= (Math.max(t.a[0], t.b[0]) + t.meia) / LADO; i++) for (let j = Math.floor((Math.min(t.a[1], t.b[1]) - t.meia) / LADO); j <= (Math.max(t.a[1], t.b[1]) + t.meia) / LADO; j++) { const k = casa(i, j); if (!grade.has(k)) grade.set(k, []); grade.get(k).push(t); }
   // A pista que passa por este ponto: a altura dela e para onde sobe, ou null
   const pista = (x, z, folga = 0) => {
     let melhor = null;
-    for (const t of grade.get(`${Math.floor(x / LADO)},${Math.floor(z / LADO)}`) ?? []) {
+    for (const t of grade.get(casa(Math.floor(x / LADO), Math.floor(z / LADO))) ?? []) {
       const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], l = Math.hypot(dx, dz), s = Math.max(0, Math.min(1, ((x - t.a[0]) * dx + (z - t.a[1]) * dz) / l ** 2)), d = Math.hypot(t.a[0] + dx * s - x, t.a[1] + dz * s - z);
       if (d <= t.meia + folga && !(melhor?.d <= d)) melhor = { d, h: t.ha + (t.hb - t.ha) * s, rampa: [dx * (t.hb - t.ha) / l ** 2, dz * (t.hb - t.ha) / l ** 2] };
     }
@@ -52,7 +52,7 @@ export function criarViadutos(ruas, relevo) {
   // Passa alguma pista perto deste caminho? Quase toda rua fica longe de viaduto, e aí não há parede a procurar
   const temPista = (a, b, folga) => {
     const i1 = Math.floor((Math.max(a.x, b.x) + folga) / LADO), j1 = Math.floor((Math.max(a.z, b.z) + folga) / LADO);
-    for (let i = Math.floor((Math.min(a.x, b.x) - folga) / LADO); i <= i1; i++) for (let j = Math.floor((Math.min(a.z, b.z) - folga) / LADO); j <= j1; j++) if (grade.has(`${i},${j}`)) return true;
+    for (let i = Math.floor((Math.min(a.x, b.x) - folga) / LADO); i <= i1; i++) for (let j = Math.floor((Math.min(a.z, b.z) - folga) / LADO); j <= j1; j++) if (grade.has(casa(i, j))) return true;
     return false;
   };
   // Distância do eixo a cada faixa. A que entra na rampa vai para o lado mais próximo em que o carro cabe, dentro da rua.
@@ -77,7 +77,9 @@ export function criarViadutos(ruas, relevo) {
 function cruzamentos(g, outras) {
   const l = [], v = pares(g.p);
   for (let i = 1; i < v.length; i++) for (const o of outras) for (let k = 2; k < o.p.length; k += 2) {
-    const [a, b] = [v[i - 1], v[i]], [x, z, u, w] = o.p.slice(k - 2, k + 2), dx = b[0] - a[0], dz = b[1] - a[1], D = dx * (w - z) - dz * (u - x);
+    const a = v[i - 1], b = v[i], x = o.p[k - 2], z = o.p[k - 1], u = o.p[k], w = o.p[k + 1];
+    if (Math.max(x, u) < Math.min(a[0], b[0]) || Math.min(x, u) > Math.max(a[0], b[0]) || Math.max(z, w) < Math.min(a[1], b[1]) || Math.min(z, w) > Math.max(a[1], b[1])) continue; // quase toda rua está longe da ponte
+    const dx = b[0] - a[0], dz = b[1] - a[1], D = dx * (w - z) - dz * (u - x);
     if (!D) continue;
     const t = ((x - a[0]) * (w - z) - (z - a[1]) * (u - x)) / D, s = ((x - a[0]) * dz - (z - a[1]) * dx) / D, p = [a[0] + dx * t, a[1] + dz * t];
     if (t >= 0 && t <= 1 && s >= 0 && s <= 1 && [v[0], v.at(-1)].every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 1)) l.push({ p, meia: o.l / 2 });
