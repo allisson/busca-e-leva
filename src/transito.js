@@ -112,6 +112,7 @@ export function criarParadas(nos, mapa) {
 // `o` vem da direita de quem anda no rumo `e`?
 const daDireita = (e, o) => o.ux * -e.uz + o.uz * e.ux < -0.5;
 
+const LINHA = 6, NO_PONTO = 5; // movimento mínimo da rua por onde passa ônibus, e quantos segundos ele fica no ponto
 const VISTA = 30; // metros de caminho que cada carro conhece à frente
 export function criarTransito(nos, mapa, sorte = Math.random) {
   const paradas = criarParadas(nos, mapa), porLugar = new Map(nos.map((n, i) => [`${n.x.toFixed(1)},${n.z.toFixed(1)}`, i]));
@@ -127,16 +128,16 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
   const podeVirar = (de, via, para) => (proibidas.get(via) ?? []).every(r => r.de !== de || (r.so ? r.para === para : r.para !== para));
 
   // Próxima rua: quem está numa avenida costuma seguir nela
-  function escolher(de, via) {
+  function escolher(de, via, onibus) {
     const n = nos[via.no], ux = (n.x - nos[de].x) / via.d, uz = (n.z - nos[de].z) / via.d, abertas = n.viz.filter(v => v.livre && v.no !== de);
     const l = abertas.filter(v => podeVirar(de, via.no, v.no)), op = l.length ? l : abertas.length ? abertas : n.viz.filter(v => v.livre);
-    const pesos = op.map(v => (0.05 + fluxo(v.rua)) * (((nos[v.no].x - n.x) * ux + (nos[v.no].z - n.z) * uz) / v.d > 0.8 ? 3 : 1));
+    const pesos = op.map(v => (0.05 + fluxo(v.rua)) * (onibus && fluxo(v.rua) < LINHA ? 0.02 : 1) * (((nos[v.no].x - n.x) * ux + (nos[v.no].z - n.z) * uz) / v.d > 0.8 ? 3 : 1));
     let k = sorte() * pesos.reduce((a, b) => a + b, 0);
     return op[Math.max(0, pesos.findIndex(p => (k -= p) <= 0))];
   }
   function planejar(a) {
     let de = a.vias.length > 1 ? a.vias.at(-2).no : a.de, m = a.vias.reduce((s, v) => s + v.d, 0);
-    while (m < VISTA + a.vias[0].d) { const v = escolher(de, a.vias.at(-1)); if (!v) return; de = a.vias.at(-1).no; a.vias.push(v); m += v.d; }
+    while (m < VISTA + a.vias[0].d) { const v = escolher(de, a.vias.at(-1), a.onibus); if (!v) return; de = a.vias.at(-1).no; a.vias.push(v); m += v.d; }
   }
   const faixa = (a, { rua, mao = pistas(rua).mao }) => mao[Math.floor(a.faixa * mao.length)];
 
@@ -146,10 +147,10 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
       const no = Math.floor(sorte() * nos.length), n = nos[no], d = Math.hypot(n.x - eu.x, n.z - eu.z);
       if (d < 70 || d > 330) continue;
       const l = n.viz.filter(v => v.livre), v = l[Math.floor(sorte() * l.length)];
-      if (!v || sorte() * 16 > fluxo(v.rua)) continue;
+      if (!v || sorte() * 16 > fluxo(v.rua) || a.onibus && fluxo(v.rua) < LINHA) continue;
       const ux = (nos[v.no].x - n.x) / v.d, uz = (nos[v.no].z - n.z) / v.d, o = faixa(a, v), x = n.x - uz * o, z = n.z + ux * o;
-      if (todos.some(q => q !== a && Math.hypot(q.x - x, q.z - z) < 9)) continue;
-      Object.assign(a, { fora: false, de: no, vias: [v], x, z, h: Math.atan2(ux, uz), v: velocidade(v.rua) * 0.6, espera: 0, aguarda: 0, ignora: 0, parado: 0, vai: null });
+      if (todos.some(q => q !== a && Math.hypot(q.x - x, q.z - z) < 9 + (a.sobra ?? 0) + (q.sobra ?? 0))) continue;
+      Object.assign(a, { fora: false, de: no, vias: [v], x, z, h: Math.atan2(ux, uz), v: velocidade(v.rua) * 0.6, espera: 0, aguarda: 0, ignora: 0, parado: 0, vai: null, servido: null, subindo: 0 });
       planejar(a);
       return;
     }
@@ -216,11 +217,17 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
     for (const [k, w] of a.vias.entries()) {
       const p = w.parada;
       if (p) {
-        const d = m + p.s - 2.6;
+        const d = m + p.s - 2.6 - (a.sobra ?? 0);
         if (d > -1 && d < VISTA && !(k && naLinha)) {
           if ((p.tipo === 'cede' || p.tipo === 'direita') && d > 10) frear(d - 6, 5);
           else if (fechado(a, p, d, t, todos, eu)) { frear(d); naLinha = d < 1.5; a.aguarda = 1; }
         }
+      }
+      if (a.onibus) for (const p of w.pontos ?? []) {
+        const d = m + p, qual = `${w.no} ${p}`;
+        if (d < -1 || d > VISTA || a.servido === qual) continue;
+        frear(d);
+        if (d < 1 && a.v < 0.6) { a.aguarda = 1; a.subindo += dt; if (a.subindo > NO_PONTO) { a.servido = qual; a.subindo = 0; } }
       }
       m += w.d;
       if (m > VISTA) break;
@@ -231,10 +238,11 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
 
     const sx = Math.sin(a.h), sz = Math.cos(a.h);
     let trava = false;
-    const ver = (q, folga, sempre, larg = 1.7) => {
+    const ver = (q, base, sempre, larg = 1.7) => {
+      const folga = base + (a.sobra ?? 0); // `sobra`: quanto a frente do ônibus passa da de um carro
       if (Math.abs((q.y ?? 0) - (a.y ?? 0)) > 3) return; // está no viaduto, ou embaixo dele
       const x = q.x - a.x, z = q.z - a.z, f = x * sx + z * sz;
-      if (f <= 0 || f > 10 + a.v * 1.6 || Math.abs(x * sz - z * sx) > larg) return;
+      if (f <= 0 || f > 10 + (a.sobra ?? 0) + (q.sobra ?? 0) + a.v * 1.6 || Math.abs(x * sz - z * sx) > larg) return;
       const junto = Math.max(0, q.v * (Math.sin(q.h) * sx + Math.cos(q.h) * sz));
       frear(f - folga - junto * 0.5, junto);
       if (f - folga > 2 || junto > 1) return;
@@ -242,7 +250,7 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
     };
     ver(eu, 4.2 + (eu.pe ? 0 : eu.sobra ?? 0), true, eu.pe ? 2.3 : 1.7); // `sobra`: o carro do jogador é mais comprido que a moto; a pé, param já quando o jogador pisa na rua
     a.ignora -= dt;
-    for (const q of todos) if (q !== a && !q.fora) { if (q.pe) ver(q, 3.4, true); else if (a.ignora <= 0 && Math.cos(q.h - a.h) > -0.2) ver(q, 5.4); }
+    for (const q of todos) if (q !== a && !q.fora) { if (q.pe) ver(q, 3.4, true); else if (a.ignora <= 0 && Math.cos(q.h - a.h) > -0.2) ver(q, 5.4 + (q.sobra ?? 0)); }
     // Dois carros travados um no outro, sem sinal fechado: depois de um tempo um deles segue
     a.espera = trava && a.v < 0.3 && !a.aguarda ? a.espera + dt : 0;
     if (a.espera > 5) { a.espera = 0; a.ignora = 2.5; }

@@ -2,6 +2,7 @@
 import { inclinar } from './relevo.js';
 import * as T from 'three';
 import { peca, barra, casca, tubo, contorno, pintar, juntar } from './formas.js';
+import { texturaTexto } from './texturas.js';
 import { CARROCERIAS, EIXOS, ESTAMPAS, pelar, pelarCarro, pelarPlaca, pintarMaterial, pinturas } from './pinturas.js';
 
 const PELES = ['#845c44', '#bb8c6d', '#6b4735', '#d6ad8f', '#9f7355'], CABELOS = ['#1d1512', '#3a2417', '#5b3a22', '#0f0d0d'];
@@ -140,6 +141,12 @@ export function criarPessoa(sorte, acenando = false, longe = 28, jeito) {
       ossos[COTOVELO + d].rotation.x = -0.14 - 0.25 * forca - 0.12 * s * l * forca;
     }
     if (pacote?.visible) for (const d of [0, 1]) { ossos[OMBRO + d].rotation.set(-0.35, 0, (d ? 1 : -1) * -0.06); ossos[COTOVELO + d].rotation.set(-1.1, 0, 0); }
+    if (g.userData.jeito === 'senta') {
+      ossos[RAIZ].position.y = -0.35; ossos[TRONCO].rotation.x = -0.08 + respira;
+      for (const d of [0, 1]) { ossos[COXA + d].rotation.x = -1.5; ossos[JOELHO + d].rotation.x = 1.42; ossos[OMBRO + d].rotation.x = -0.2; ossos[COTOVELO + d].rotation.x = -0.95; }
+    }
+    const chute = g.userData.chute ?? 0; // de 0 a 1, na hora do toque na bola
+    if (chute) { ossos[COXA].rotation.x -= 0.9 * chute; ossos[JOELHO].rotation.x += 0.3 * chute; ossos[OMBRO + 1].rotation.x -= 0.6 * chute; ossos[TRONCO].rotation.x -= 0.1 * chute; }
     if (acenando && v < 0.3) { ossos[OMBRO + 1].rotation.set(0, 0, 2.35); ossos[COTOVELO + 1].rotation.set(0, 0, 0.35 + Math.sin(tempo * 7) * 0.4); }
   };
   g.userData.animar(0, 0);
@@ -281,6 +288,105 @@ export function criarCarro(sorte, longe = 45) {
   let antes;
   niveis.userData.animar = (tempo, v) => { const dt = Math.min(0.1, tempo - (antes ?? tempo)); antes = tempo; for (const e of eixos) e.rotation.x += v * dt / 0.34; };
   return niveis;
+}
+
+// ---- Ônibus ----
+// Doze metros não cabem em toda esquina daqui: este é o curto, de uns dez. As cores são inventadas.
+const FROTA = [['#e9e7e0', '#2f6fa8'], ['#e6b13a', '#3c6b4c'], ['#e9e7e0', '#c2542f'], ['#dfe5e8', '#3c8a7a']], LETREIRO = {};
+export function criarOnibus(i) {
+  const [base, faixa] = FROTA[i % FROTA.length], C = pintura(base), F = pintura(faixa), g = new T.Group(), p = [];
+  const secao = (z, l, b, a) => contorno(l, (a - b) / 2, 0.16).map(([x, y]) => [x, (a + b) / 2 + y, z]);
+  p.push(casca([secao(-5.3, 1.16, 0.5, 2.95), secao(-5.2, 1.25, 0.36, 3.08), secao(4.9, 1.25, 0.36, 3.08), secao(5.22, 1.23, 0.36, 3.04), secao(5.3, 1.17, 0.42, 2.96)], C));
+  p.push(caixote([2.54, 0.34, 10.2], [0, 0.98, -0.1], F, 0.02), caixote([2.53, 0.14, 10.2], [0, 0.42, -0.1], PRETO, 0.02));
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 7; k++) { // janelas; do lado direito, as portas tomam o lugar de duas
+      const z = 3.9 - k * 1.36;
+      if (s < 0 && (k === 0 || k === 4)) { p.push(caixote([0.05, 2.1, 1.12], [s * 1.25, 1.5, z], PRETO, 0.01), ...[-0.27, 0.27].map(d => caixote([0.05, 1.86, 0.46], [s * 1.262, 1.52, z + d], VIDRO, 0.01))); continue; }
+      p.push(caixote([0.04, 0.86, 1.24], [s * 1.245, 1.94, z], PRETO, 0.01), caixote([0.04, 0.76, 1.14], [s * 1.255, 1.94, z], VIDRO, 0.01), caixote([0.03, 0.03, 1.14], [s * 1.27, 2.14, z], ACO, 0.005));
+    }
+    p.push(caixote([0.4, 0.2, 0.06], [s * 0.86, 0.8, 5.31], FAROL, 0.02), caixote([0.16, 0.42, 0.06], [s * 0.98, 1.15, -5.31], LANTERNA, 0.02), barra([s * 1.15, 2.5, 5.2], [s * 1.36, 2.35, 5.45], 0.02, PRETO), caixote([0.1, 0.42, 0.16], [s * 1.36, 2.12, 5.45], PRETO, 0.03));
+  }
+  p.push(caixote([2.16, 1.2, 0.06], [0, 1.72, 5.31], VIDRO, 0.03), caixote([1.76, 0.36, 0.06], [0, 2.58, 5.31], PRETO, 0.02), caixote([1.9, 0.8, 0.05], [0, 2.1, -5.31], VIDRO, 0.03), caixote([2.24, 0.22, 0.12], [0, 0.5, 5.29], PRETO, 0.03), caixote([2.2, 0.2, 0.1], [0, 0.48, -5.3], PRETO, 0.03), pelarPlaca(caixote([0.42, 0.14, 0.012], [0, 0.72, -5.34], ['#e4e6e4', 0.5, 0], 0.003), 0.72, 0.4, 0.13));
+  p.push(caixote([1.5, 0.22, 2], [0, 3.14, 0.8], ['#d3d6d4', 0.5, 0.1], 0.06), caixote([0.8, 0.12, 0.8], [0, 3.1, -2.6], ['#b9bdbb', 0.6, 0.1], 0.03));
+  const eixos = [3.0, -2.9].map(z => {
+    const e = malha([-1, 1].flatMap(s => [torno([[0.26, -0.13], [0.45, -0.135], [0.49, -0.09], [0.49, 0.09], [0.45, 0.135], [0.26, 0.13]], s * 1.16, 0, 0, BORRACHA, 20), peca('cilindro', [0.27, 0.27, 0.2], [s * 1.18, 0, 0], ACO, [0, 0, 90]), ...[0, 1, 2, 3, 4].map(k => peca('cilindro', [0.03, 0.03, 0.03], [s * 1.29, Math.cos(k * 1.257) * 0.17, Math.sin(k * 1.257) * 0.17], PRETO, [0, 0, 90]))]));
+    e.position.set(0, 0.49, z); return e;
+  });
+  for (const z of [3.0, -2.9]) for (const s of [-1, 1]) p.push(peca('cilindro', [0.55, 0.55, 0.03], [s * 1.25, 0.56, z], PRETO, [0, 0, 90]));
+  const nome = ['CENTRO', 'BAIRRO'][i % 2], letra = new T.Mesh(new T.PlaneGeometry(1.5, 0.26), LETREIRO[nome] ??= new T.MeshBasicMaterial({ map: texturaTexto(nome, 256, 48, '#ffb52e', '#131415') }));
+  letra.position.set(0, 2.58, 5.345);
+  g.add(malha(p), ...eixos, letra);
+  let antes;
+  g.userData.animar = (tempo, v) => { const dt = Math.min(0.1, tempo - (antes ?? tempo)); antes = tempo; for (const e of eixos) e.rotation.x += v * dt / 0.49; };
+  return g;
+}
+
+// ---- Cachorros ----
+const PELOS = [['#a38160', '#cdb698'], ['#2a2523', '#4a3d35'], ['#d8d2c6', '#7d5f49'], ['#7d5f45', '#a98c6c']], CAES = [], CAO = [[0, 0.43, -0.24, -1], [0.075, 0.4, 0.2, 0], [-0.075, 0.4, 0.2, 0], [0.075, 0.4, -0.24, 0], [-0.075, 0.4, -0.24, 0], [0, 0.5, -0.33, 0], [0, 0.56, 0.27, 0]];
+function corpoDeCachorro([pelo, claro]) {
+  const p = [], por = (g, osso) => p.push(prender(g, osso));
+  por(tubo([[0, 0.45, -0.34, 0.05, 0.06], [0, 0.45, -0.28, 0.088, 0.1], [0, 0.46, -0.1, 0.085, 0.1], [0, 0.44, 0.1, 0.1, 0.125], [0, 0.46, 0.22, 0.09, 0.115], [0, 0.52, 0.3, 0.062, 0.075]], pelo, 12), 0);
+  por(bola([0.066, 0.05, 0.14], [0, 0.365, 0.1], claro, 8), 0);
+  por(tubo([[0, 0.5, 0.25, 0.066, 0.075], [0, 0.6, 0.33, 0.056, 0.062], [0, 0.65, 0.37, 0.06, 0.06]], pelo, 10), 6);
+  por(bola([0.074, 0.07, 0.085], [0, 0.67, 0.38], pelo, 12), 6);
+  por(tubo([[0, 0.655, 0.43, 0.047, 0.044], [0, 0.642, 0.5, 0.036, 0.034], [0, 0.638, 0.54, 0.026, 0.024]], claro, 10), 6);
+  por(bola([0.018, 0.014, 0.014], [0, 0.655, 0.545], '#171313', 8), 6);
+  for (const s of [-1, 1]) {
+    por(bola([0.011, 0.012, 0.008], [s * 0.036, 0.692, 0.446], '#171313', 6), 6);
+    por(tubo([[s * 0.05, 0.72, 0.36, 0.03, 0.014], [s * 0.082, 0.715, 0.365, 0.034, 0.012], [s * 0.096, 0.655, 0.385, 0.022, 0.009]], pelo === '#e2dccf' ? claro : pelo, 7), 6);
+    const f = s > 0 ? 1 : 2, x = s * 0.075;
+    por(tubo([[x, 0.45, 0.2, 0.04, 0.05], [x, 0.33, 0.2, 0.03, 0.034], [x, 0.2, 0.19, 0.021, 0.024], [x, 0.05, 0.2, 0.019, 0.021]], pelo, 8), f);
+    por(bola([0.026, 0.022, 0.04], [x, 0.022, 0.215], claro, 8), f);
+    por(tubo([[x, 0.46, -0.24, 0.045, 0.07], [x, 0.33, -0.22, 0.036, 0.05], [x, 0.21, -0.28, 0.02, 0.025], [x, 0.05, -0.26, 0.019, 0.021]], pelo, 8), f + 2);
+    por(bola([0.026, 0.022, 0.04], [x, 0.022, -0.245], claro, 8), f + 2);
+  }
+  por(tubo([[0, 0.49, -0.32, 0.022], [0, 0.56, -0.4, 0.02], [0, 0.65, -0.43, 0.017], [0, 0.71, -0.4, 0.008]], pelo, 7), 5);
+  return juntar(p, ['skinIndex', 'skinWeight', 'pele']);
+}
+export function criarCachorro(i) {
+  const geo = CAES[i % PELOS.length] ??= corpoDeCachorro(PELOS[i % PELOS.length]), g = new T.Group(), ossos = CAO.map(() => new T.Bone());
+  CAO.forEach(([x, y, z, pai], k) => { const a = CAO[pai] ?? [0, 0, 0]; ossos[k].position.set(x - a[0], y - a[1], z - a[2]); if (k) ossos[pai].add(ossos[k]); });
+  ossos[0].updateMatrixWorld(true);
+  const m = new T.SkinnedMesh(geo, fosco);
+  m.bind(new T.Skeleton(ossos), new T.Matrix4()); m.boundingSphere = new T.Sphere(new T.Vector3(0, 0.4, 0), 0.9); m.castShadow = m.receiveShadow = true;
+  g.add(ossos[0], m); g.scale.setScalar(0.95 + i % 3 * 0.12);
+  let antes, fase = i, sentado = 0;
+  g.userData.animar = (tempo, v) => {
+    const dt = Math.min(0.1, tempo - (antes ?? tempo)), { quieto, feliz } = g.userData; antes = tempo;
+    fase += dt * v * 7.5;
+    sentado += ((quieto && !feliz && v < 0.2 ? 1 : 0) - sentado) * Math.min(1, dt * 5);
+    const forca = Math.min(1, v), p = 0.4 * sentado;
+    ossos[0].position.y = 0.43 - 0.21 * sentado + Math.abs(Math.sin(fase)) * 0.015 * forca; ossos[0].rotation.x = -p;
+    for (const k of [1, 2, 3, 4]) ossos[k].rotation.x = Math.sin(fase + (k === 1 || k === 4 ? 0 : Math.PI)) * 0.5 * forca + (k < 3 ? p : (p - 1.35) * sentado);
+    ossos[5].rotation.z = Math.sin(tempo * (feliz ? 20 : 6)) * (feliz ? 0.7 : 0.2 + 0.15 * forca);
+    ossos[6].rotation.x = p + Math.sin(tempo * 1.3 + i) * 0.06 - (feliz ? 0.25 : 0);
+  };
+  return g;
+}
+
+// Pombos e pássaros do alto: três chamadas de desenho para todos. `asa` é o ângulo dela; zero, dobrada junto ao corpo.
+export function criarAves(max) {
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), g = new T.Group();
+  const corpo = juntar([tubo([[0, 0.1, -0.19, 0.03, 0.006], [0, 0.11, -0.1, 0.034, 0.02], [0, 0.125, -0.02, 0.055, 0.055], [0, 0.14, 0.05, 0.05, 0.055], [0, 0.18, 0.09, 0.03, 0.034], [0, 0.215, 0.1, 0.027, 0.03], [0, 0.23, 0.115, 0.012, 0.014]], '#ffffff', 7), pintar(new T.ConeGeometry(0.009, 0.03, 4).toNonIndexed().rotateX(Math.PI / 2).translate(0, 0.212, 0.14), '#4a4038'), ...[-0.02, 0.02].map(x => barra([x, 0, 0.01], [x, 0.09, 0.01], 0.005, '#a8534a'))]);
+  const asa = pintar(new T.ShapeGeometry(new T.Shape([[0, 0.06], [0.14, 0.085], [0.3, 0.0], [0.27, -0.05], [0.12, -0.07], [0, -0.07]].map(q => new T.Vector2(...q)))).toNonIndexed().rotateX(Math.PI / 2), '#d5d8dc');
+  const partes = [corpo, asa, asa].map(geo => { const o = new T.InstancedMesh(geo, mat, max); o.frustumCulled = false; g.add(o); return o; });
+  const m = new T.Matrix4(), l = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), cor = new T.Color();
+  g.userData.pousar = lista => {
+    lista.forEach((a, i) => {
+      m.compose(p.set(a.x, a.y, a.z), q.setFromEuler(e.set(a.bico * 0.75, a.h, 0, 'YXZ')), s.setScalar(a.s ?? 1));
+      partes[0].setMatrixAt(i, m);
+      for (const k of [0, 1]) partes[1 + k].setMatrixAt(i, l.compose(p.set(k ? -0.03 : 0.03, 0.15, 0.03), q.setFromEuler(e.set(0, 0, k ? -a.asa : a.asa)), s.set(a.asa ? k ? -1 : 1 : 0.001, 1, 1)).premultiply(m));
+      cor.set(a.cor); for (const o of partes) o.setColorAt(i, cor);
+    });
+    for (const o of partes) { o.count = lista.length; o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = true; }
+  };
+  return g;
+}
+
+export function criarBolas(max) {
+  const g = new T.IcosahedronGeometry(0.11, 2), o = new T.InstancedMesh(pintar(g, t => t % 9 < 2 ? '#2b2e33' : '#f1eee6'), fosco, max);
+  g.setAttribute('pele', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); o.frustumCulled = false; o.castShadow = true;
+  return o;
 }
 
 // Sombra de contato: escurece o chão embaixo de cada um. Uma chamada de desenho para todos.

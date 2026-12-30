@@ -13,7 +13,10 @@ export const naSubida = rampa => 1 - Math.min(0.25, Math.max(0, rampa) * 2);
 
 export const PESSOA = { pontos: [0], raio: 0.35 }; // o jogador a pé, para a mesma conta de colisão
 
+// Ônibus do trânsito. `sobra`: metros a mais que um carro, da metade para a frente e para trás.
+export const ONIBUS = { larg: 2.9, comp: 10.8, sobra: 3.2, pontos: [-4.2, -2.1, 0, 2.1, 4.2] };
 export const corpo = (V, { x, z, h }) => V.pontos.map(d => ({ x: x + Math.sin(h) * d, z: z + Math.cos(h) * d }));
+export const partes = a => a.onibus ? corpo(ONIBUS, a) : [a]; // o carro do trânsito conta como um ponto só, e o ônibus, como vários
 export const cabe = (terreno, V, lugar) => corpo(V, lugar).every(p => livre(terreno, p.x, p.z, V.raio));
 
 // Ao virar encostado numa parede, o veículo se afasta um pouco dela. Devolve onde ele cabe com o novo rumo, ou null.
@@ -38,8 +41,10 @@ export function raspar(terreno, V, { x, z, h }, passo) {
 // Quanto o veículo do jogador entrou em outro, e para que lado sair: { x, z, falta }, ou null.
 // Entre carros, 1,6 m de lado: em rua estreita de mão dupla, com faixas de 1,75 m, dois têm que passar.
 export function batida(V, eu, outro) {
-  if (outro.pe || V.pontos.length === 1) return toca(corpo(V, eu), [outro], outro.pe ? V.raio + 0.4 : 1.9);
-  return Math.hypot(eu.x - outro.x, eu.z - outro.z) > 5 ? null : toca(corpo(V, eu), corpo(VEICULOS.carro, outro), 1.6);
+  if (outro.pe) return toca(corpo(V, eu), [outro], V.raio + 0.4);
+  if (Math.hypot(eu.x - outro.x, eu.z - outro.z) > 5 + (outro.sobra ?? 0)) return null;
+  if (V.pontos.length === 1) return toca(corpo(V, eu), partes(outro), 1.9);
+  return toca(corpo(V, eu), outro.onibus ? partes(outro) : corpo(VEICULOS.carro, outro), outro.onibus ? 1.9 : 1.6);
 }
 function toca(meus, dele, min) {
   let pior = null;

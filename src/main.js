@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { criarMalha, caminhosAte, caminhosAPe, ateAPorta, trajeto, noMaisPerto, deCarro, idaEVolta, partida, projecao, rumoCerto } from './rotas.js';
-import { criarTransito, corDoSinal } from './transito.js';
+import { criarTransito, corDoSinal, fluxo } from './transito.js';
 import { estrelas, lugaresDe, sorteio } from './entrega.js';
 import { CORES, PRECOS, comprar, gorjeta, lerProgresso, pagamento, velocidadeMaxima } from './ganhos.js';
 import { criarConversa } from './curiosidades.js';
@@ -10,10 +10,11 @@ import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntre
 import { comandar } from './direcional.js';
 import { ajudar, atrasDe, criarAjuda, pararEm, proximaCurva } from './ajuda.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
-import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, raspar } from './veiculos.js';
+import { criarBando, criarCenas, criarPontos, cuidarDoBando, avesDe, humor, noAlto, ocupar, passe } from './vida.js';
+import { ONIBUS, PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, partes, raspar } from './veiculos.js';
 import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, fotografarCeu, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
-import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
+import { criarMoto, criarCarro, criarCarroDoJogador, criarOnibus, criarCachorro, criarAves, criarBolas, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { inclinar } from './relevo.js';
 import { criarTexturas, texturaTexto } from './texturas.js';
 
@@ -106,7 +107,8 @@ async function jogar(id, cidade, app, meu) {
   };
   terreno.viadutos.marcar(malha);
   const transito = criarTransito(malha, mapa);
-  const mundo = criarMundo(cena, { paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
+  const pontos = criarPontos(malha, mapa, terreno.viadutos.altas);
+  const mundo = criarMundo(cena, { cenasDe: (q, lado) => criarCenas(mapa, pontos, terreno, q, lado, sorteio(Math.abs(q.x * 13 + q.z * 7) + 77)), paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
   refletir(mundo.ceu);
 
   const circula = idaEVolta(malha), lugares = lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte });
@@ -126,14 +128,16 @@ async function jogar(id, cidade, app, meu) {
   const nascer = a => {
     for (let i = 0; i < 40; i++) {
       const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz.find(v => v.aPe), d = Math.hypot(n.x - eu.x, n.z - eu.z);
-      if (!v || d < 15 || d > 170) continue;
+      if (!v || d < 15 || d > 170 || !(fluxo(v.rua) >= 6) && Math.random() < 0.5) continue; // mais gente nas avenidas
       Object.assign(a, { de: no, para: v.no, via: v, x: n.x, z: n.z, h: Math.atan2(malha[v.no].x - n.x, malha[v.no].z - n.z), v: 0 });
       const o = beirada(a); a.x += o[0]; a.z += o[1];
       return;
     }
   };
+  for (let i = 0; i < (toque ? 2 : 4); i++) carros.push({ objeto: criarOnibus(i), onibus: true, sobra: ONIBUS.sobra, ritmo: 0.9, faixa: 0.99, fora: true, x: 1e6, z: 0, h: 0, v: 0 });
   for (let i = 0; i < (toque ? 18 : 36); i++) carros.push({ objeto: criarCarro(sorte, toque ? 22 : 45), ritmo: 0.9 + sorte() * 0.2, faixa: Math.random(), fora: true, x: 1e6, z: 0, h: 0, v: 0 });
   for (let i = 0; i < (toque ? 18 : 34); i++) pessoas.push({ objeto: criarPessoa(sorte, false, toque ? 14 : 28), pe: true, ritmo: 1 + sorte() * 0.6, lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0 });
+  for (let i = 0; i < (toque ? 4 : 8); i++) pessoas.push({ objeto: criarCachorro(i), cao: true, pe: true, ritmo: 1.1 + sorte() * 0.5, lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0 });
   const andantes = [...carros, ...pessoas];
   for (const a of andantes) cena.add(a.objeto);
   for (const a of pessoas) nascer(a);
@@ -163,18 +167,73 @@ async function jogar(id, cidade, app, meu) {
     const alvo = Math.atan2(dx, dz), dif = Math.atan2(Math.sin(alvo - a.h), Math.cos(alvo - a.h));
     a.h += dif * Math.min(1, dt * 8);
     const sx = Math.sin(a.h), sz = Math.cos(a.h), x = eu.x - a.x, z = eu.z - a.z, f = x * sx + z * sz, parado = f > 0 && f < 1.6 && Math.abs(x * sz - z * sx) < 0.9; // espera a moto sair da frente
-    a.v += ((parado ? 0 : a.ritmo * (Math.abs(dif) > 0.6 ? 0.5 : 1)) - a.v) * Math.min(1, dt * (parado ? 6 : 1.5));
+    const quieto = a.cao && humor(a, eu, dt);
+    if (a.cao) Object.assign(a.objeto.userData, { quieto: a.quieto, feliz: a.feliz });
+    a.v += ((parado || quieto ? 0 : a.ritmo * (Math.abs(dif) > 0.6 ? 0.5 : 1)) - a.v) * Math.min(1, dt * (parado || quieto ? 6 : 1.5));
     // Anda direto para o alvo quando já está quase alinhado, para não orbitar o nó
     const h = Math.abs(dif) < 0.9 ? alvo : a.h;
     a.x += Math.sin(h) * a.v * dt; a.z += Math.cos(h) * a.v * dt;
     mostrar(a, t);
   }
 
+  // ---- Cenas de rua, pombos e pássaros ----
+  // Quem está numa cena não anda pela malha: o trânsito nem olha para ele, e só o jogador o empurra
+  const figurantes = Array.from({ length: toque ? 12 : 24 }, () => ({ objeto: criarPessoa(sorte, false, toque ? 14 : 28), pe: true, lugar: null, x: 1e6, z: 0, h: 0, v: 0 }));
+  const bandos = Array.from({ length: toque ? 2 : 3 }, () => criarBando(sorte)), aves = criarAves(40), bolas = criarBolas(4), presentes = [];
+  for (const f of figurantes) { f.objeto.visible = false; cena.add(f.objeto); }
+  cena.add(aves, bolas);
+  let rodas = [];
+  const matriz = new T.Matrix4();
+  const lugarDePombo = () => {
+    for (let i = 0; i < 12; i++) {
+      const n = malha[Math.floor(Math.random() * malha.length)], d = Math.hypot(n.x - eu.x, n.z - eu.z);
+      if (d < 25 || d > 110) continue;
+      const a = Math.random() * 6.3, x = n.x + Math.cos(a) * 8, z = n.z + Math.sin(a) * 8;
+      if ([[0, 0], [1.7, 1.7], [-1.7, 1.7], [1.7, -1.7], [-1.7, -1.7]].every(([i, j]) => !(terreno.em(x + i, z + j) & (RUA | AGUA | 8)))) return { x, z };
+    }
+  };
+  function viver(dt, t) {
+    if (quadros % 30 === 0) {
+      const cenas = [...mundo.quadras.values()].flatMap(q => q.grupo ? q.cenas : []);
+      rodas = cenas.filter(c => c.tipo === 'bola');
+      ocupar(figurantes, cenas, eu);
+      presentes.length = 0;
+      for (const f of figurantes) {
+        f.objeto.visible = !!f.lugar;
+        if (!f.lugar) { f.x = 1e6; f.em = null; continue; }
+        presentes.push(f);
+        if (f.em !== f.lugar) { f.em = f.lugar; Object.assign(f, { x: f.lugar.x, z: f.lugar.z, h: f.lugar.h }); f.objeto.userData.jeito = f.lugar.jeito; }
+      }
+    }
+    const p = passe(t);
+    for (const f of presentes) {
+      const dx = f.lugar.x - f.x, dz = f.lugar.z - f.z, d = Math.hypot(dx, dz), k = Math.min(1, dt * 1.5); // empurrado, volta para o lugar
+      if (d > 0.02) { f.x += dx * k; f.z += dz * k; }
+      f.v = 0;
+      f.objeto.userData.chute = f.lugar.jeito !== 'joga' ? 0 : f.lugar.vez === p.de ? Math.max(0, 1 - p.f * 4) : f.lugar.vez === p.para ? Math.max(0, p.f * 4 - 3) : 0;
+      mostrar(f, t);
+    }
+    let n = 0;
+    for (const { x, z, gente } of rodas) {
+      if (n >= 4 || Math.hypot(x - eu.x, z - eu.z) > 130 || !gente.every(g => presentes.some(f => f.lugar === g))) continue;
+      const a = gente[p.de], b = gente[p.para], perto = 0.87, bx = x + (a.x + (b.x - a.x) * p.f - x) * perto, bz = z + (a.z + (b.z - a.z) * p.f - z) * perto;
+      bolas.setMatrixAt(n++, matriz.makeRotationX(t * 7).setPosition(bx, relevo.em(bx, bz) + 0.12 + Math.sin(p.f * Math.PI) * 1.1, bz));
+    }
+    bolas.count = n; bolas.instanceMatrix.needsUpdate = true;
+    const lista = [];
+    for (const [i, b] of bandos.entries()) {
+      cuidarDoBando(b, eu, t, lugarDePombo);
+      if (b.x < 1e5) for (const [k, a] of avesDe(b, t).entries()) lista.push({ ...a, y: relevo.em(a.x, a.z) + a.y, cor: ['#8b929c', '#6f7682', '#a9a39c', '#c9c8c4'][(i + k * 3) % 4] });
+    }
+    for (let i = 0; i < (toque ? 6 : 9); i++) { const a = noAlto(i, eu, t); lista.push({ ...a, y: eu.y + a.y, s: 3, cor: i < 3 ? '#f4f3ee' : '#4a4d52' }); }
+    aves.userData.pousar(lista);
+  }
+
   const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
-  const contatos = criarContatos(andantes.length + 4 + MAX_VAGAS, terreno.viadutos.piso);
+  const contatos = criarContatos(andantes.length + figurantes.length + 4 + NOMES.length + MAX_VAGAS, terreno.viadutos.piso);
   cena.add(contatos);
   const pousar = () => contatos.userData.pousar([
-    { x: eu.x, z: eu.z, h: eu.h, y: eu.y, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5, y: a.y })),
+    { x: eu.x, z: eu.z, h: eu.h, y: eu.y, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...[...andantes, ...presentes].map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.cao ? 0.45 : a.pe ? 0.75 : a.onibus ? ONIBUS.larg : 2.5, comp: a.cao ? 0.95 : a.pe ? 0.75 : a.onibus ? ONIBUS.comp : 5, y: a.y })),
     ...fila.filter(f => f.visible).map(f => ({ x: f.position.x, z: f.position.z, h: 0, larg: 0.75, comp: 0.75 })),
   ]);
 
@@ -461,7 +520,7 @@ async function jogar(id, cidade, app, meu) {
     vaga = encostar(malha, terreno, eu, porta(), V);
     if (!podeDescer(eu, vaga) || pedido.passeio?.espera) return;
     veiculo = vaga;
-    const p = desembarque(terreno, veiculo, carros, V), l = pedido.lugar, perto = pedido.ativo && Math.hypot(l.x - p.x, l.z - p.z) < 25;
+    const p = desembarque(terreno, veiculo, carros.flatMap(partes), V), l = pedido.lugar, perto = pedido.ativo && Math.hypot(l.x - p.x, l.z - p.z) < 25;
     Object.assign(eu, p, { v: 0, giro: 0, pe: true, h: perto ? Math.atan2(l.x - p.x, l.z - p.z) : veiculo.h });
     trocarCorpo();
   }
@@ -499,8 +558,8 @@ async function jogar(id, cidade, app, meu) {
     else { const l = raspar(terreno, PESSOA, eu, eu.v * dt); if (l) Object.assign(eu, l); else eu.v = 0; }
     susto -= dt;
     const parados = [...corpo(V, veiculo).map(p => ({ ...p, r: deCarroVai ? 1.2 : 0.6 })), ...(barraca.visible ? [{ ...barraca.position, r: 1.1 }] : []), ...fila.filter(f => f.visible).map(f => ({ ...f.position, r: 0.6 }))];
-    for (const a of [...parados, ...andantes]) {
-      const x = eu.x - a.x, z = eu.z - a.z, d = Math.hypot(x, z) || 1, min = a.r ?? (a.pe ? 0.6 : 1.9);
+    for (const a of [...parados, ...andantes, ...presentes]) for (const q of partes(a)) {
+      const x = eu.x - q.x, z = eu.z - q.z, d = Math.hypot(x, z) || 1, min = a.r ?? (a.pe ? 0.6 : 1.9);
       if (d >= min) continue;
       if (a.pe) { a.x -= x / d * (min - d); a.z -= z / d * (min - d); continue; }
       const px = eu.x + x / d * (min - d), pz = eu.z + z / d * (min - d);
@@ -571,7 +630,7 @@ async function jogar(id, cidade, app, meu) {
       if (l) { Object.assign(eu, l); eu.v *= 1 - 2.5 * dt; } else eu.v *= -0.25;
     }
     susto -= dt;
-    for (const a of andantes) {
+    for (const a of [...andantes, ...presentes]) {
       const b = Math.abs(a.y - eu.y) < 3 && batida(V, eu, a);
       if (!b) continue;
       if (a.pe) { a.x -= b.x * b.falta; a.z -= b.z * b.falta; eu.v *= 1 - 4 * dt; continue; } // a pessoa dá um passo para o lado
@@ -698,6 +757,7 @@ async function jogar(id, cidade, app, meu) {
     oferecer();
     dirigir(dt, relogio);
     for (const a of pessoas) caminhar(a, dt, relogio);
+    viver(dt, relogio);
     filmar(dt); guiar(relogio); avisarCurva(); conferirMao(dt);
     levarPassageiro(dt); conversar(dt);
     pousar();
@@ -713,7 +773,7 @@ async function jogar(id, cidade, app, meu) {
   mundo.construir(eu, 500); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, get curva() { return curva; }, app, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, get curva() { return curva; }, app, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, pessoas, figurantes, bandos, pontos, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];
