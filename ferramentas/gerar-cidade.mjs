@@ -216,7 +216,7 @@ for (const e of elementos.values()) {
     } else if (agua || verde || praia || patio || t.leisure === 'pitch') {
       const p = plano(cortarPoligono(anel, praia ? LONGE : R));
       if (p.length < 6) continue;
-      if (agua) mapa.agua.push(p); else if (patio) mapa.patios.push({ t: patio, p }); else mapa.verde.push({ t: praia || t.surface === 'sand' || t.sport === 'beachvolleyball' ? 'areia' : verde ? 'grama' : 'quadra', p });
+      if (agua) mapa.agua.push(p); else if (patio) mapa.patios.push({ t: patio, p }); else mapa.verde.push({ t: praia || t.surface === 'sand' || t.sport === 'beachvolleyball' ? 'areia' : verde === 'scrub' ? 'mato' : verde ? 'grama' : 'quadra', p });
     }
   }
 }

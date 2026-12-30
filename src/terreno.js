@@ -109,7 +109,7 @@ export function criarTerreno(mapa, raio, planos) {
   const praias = mapa.mar ? mapa.verde.filter(v => v.t === 'areia').map(v => v.p) : [];
   t.naPraia = (x, z) => praias.some(p => dentro(p, x, z));
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
-  for (const v of mapa.verde) t.poligono(v.p, VERDE);
+  for (const v of mapa.verde) if (v.t !== 'mato') t.poligono(v.p, VERDE); // o mato é chão aberto, com moita e árvore, e não gramado
   for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) t.poligono(a, AGUA);
   for (const r of mapa.ruas) {
     if (deCarro(r) && !r.e) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
@@ -186,13 +186,12 @@ export function pisoDaBeira(mapa, max = 10, beira = 60) {
 // O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
 // A foto do INPE é mais fina e mais nova que a cobertura da ESA; só não distingue mata de mato.
 // O satélite manda onde vê mato; onde ele vê construção, vale o uso que o OpenStreetMap dá ao lugar.
-export function chaoAberto({ chao, foto, patios = [] }, raio) {
+export function chaoAberto({ chao, foto, patios = [], verde = [] }, raio) {
   const lado = chao?.lado ?? foto?.lado ?? 10, n = Math.round(raio * 2 / lado), l = chao ? chao.linhas.map(q => [...q]) : Array.from({ length: n }, () => Array(n).fill('0'));
   foto?.chao.forEach((q, j) => [...q].forEach((c, i) => { if (c !== '0' && !(c === '1' && l[j][i] === '2')) l[j][i] = c; }));
-  for (const { t, p } of patios) {
-    if (t === 'vagas') continue;
+  for (const { t, p } of [...patios.filter(q => q.t !== 'vagas'), ...verde.filter(q => q.t === 'mato')]) {
     const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2), de = v => Math.max(0, Math.floor((Math.min(...v) + raio) / lado)), ate = v => Math.min(n - 1, Math.floor((Math.max(...v) + raio) / lado));
-    for (let j = de(zs); j <= ate(zs); j++) for (let i = de(xs); i <= ate(xs); i++) if (dentro(p, (i + 0.5) * lado - raio, (j + 0.5) * lado - raio)) { if (t === 'terra') l[j][i] = '4'; else if (l[j][i] === '0') l[j][i] = '3'; }
+    for (let j = de(zs); j <= ate(zs); j++) for (let i = de(xs); i <= ate(xs); i++) if (dentro(p, (i + 0.5) * lado - raio, (j + 0.5) * lado - raio)) { if (t === 'terra') l[j][i] = '4'; else if (l[j][i] === '0') l[j][i] = t === 'mato' ? '1' : '3'; }
   }
   return { lado, linhas: l };
 }

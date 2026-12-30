@@ -197,7 +197,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
   Object.assign(fixo.camada(-60, 'piso', 9).m, { n: pontos, geometria: () => doPiso });
   for (let i = 0; i < N; i += 25) for (let j = 0; j < N; j += 25) { const o = new T.Mesh(grade(25, (a, b) => fundoEm(i + a, j + b)), fundo); o.renderOrder = -61; cena.add(o); }
   const grama = fixo.camada(-55, 'grama', 7, '#ffffff', 24), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52'), areia = fixo.camada(AREIA, 'tinta', 1, '#d9c08c', 24);
-  for (const v of mapa.verde) ({ quadra: quadraDeEsporte, areia }[v.t] ?? grama).poligono(v.p);
+  for (const v of mapa.verde) if (v.t !== 'mato') ({ quadra: quadraDeEsporte, areia }[v.t] ?? grama).poligono(v.p);
   const patio = fixo.camada(-52, 'asfalto', 11), risco = fixo.camada(-51, 'tinta', 1, '#dcdad0'), noPatio = [];
   for (const { t, p } of mapa.patios ?? []) if (t === 'vagas') patio.poligono(p);
   for (const v of criarVagas(mapa, terreno)) {
@@ -911,9 +911,11 @@ function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares,
     }
     if (sorte() < 0.4) continue;
     const x = mapa.x + a + (sorte() - 0.5) * lado, z = mapa.z + b + (sorte() - 0.5) * lado;
+    // No mato, uma ou outra árvore onde a foto vê planta: a moita some de longe, e o pasto parecia um vazio
+    const arvore = c === '1' && terreno.temVerde(x, z) && sorte() < 0.25;
     // A mata que o satélite vê fica também dentro de parque e bosque, menos onde o mapa já marca as árvores
     const chao = c === '2' && !mapa.arvores.some(o => Math.hypot(o[0] - x, o[1] - z) < 7) ? VERDE : 0;
-    if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => !(terreno.em(x + i, z + j) & ~chao))) por[c === '1' ? MOITA : chao ? DA_MATA : sorte() < 0.6 ? 0 : 1].push({ x, z, g: sorte() * 6.3, s: (0.7 + sorte() * 0.6) * (chao ? 1.5 : 1) });
+    if ([[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([i, j]) => !(terreno.em(x + i, z + j) & ~chao))) por[arvore ? DA_MATA : c === '1' ? MOITA : chao ? DA_MATA : sorte() < 0.6 ? 0 : 1].push({ x, z, g: sorte() * 6.3, s: (0.7 + sorte() * 0.6) * (chao ? 1.5 : 1) });
   }
   por.forEach((l, i) => l.length && espalhar(cena, modelos[i], l, folhas, terreno.relevo, i === MOITA ? somem : null, perto));
 }
