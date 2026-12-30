@@ -3,16 +3,20 @@ import { inclinar } from './relevo.js';
 import * as T from 'three';
 import { peca, barra, casca, tubo, contorno, pintar, juntar } from './formas.js';
 import { texturaTexto } from './texturas.js';
-import { CARROCERIAS, EIXOS, ESTAMPAS, pelar, pelarCarro, pelarPlaca, pintarMaterial, pinturas } from './pinturas.js';
+import { luzesDosCarros, CARROCERIAS, EIXOS, ESTAMPAS, pelar, pelarCarro, pelarPlaca, pintarMaterial, pinturas } from './pinturas.js';
 
 const PELES = ['#845c44', '#bb8c6d', '#6b4735', '#d6ad8f', '#9f7355'], CABELOS = ['#1d1512', '#3a2417', '#5b3a22', '#0f0d0d'];
 const ROUPAS = ['#a8503c', '#4b7f86', '#c2a050', '#66794c', '#6c5878', '#c08d92', '#41607f', '#e6e1d6', '#2e3238', '#8b9094'], CALCAS = ['#2b3a55', '#4a5a6c', '#85704f', '#2c3036'];
 const fosco = pintarMaterial(new T.MeshLambertMaterial({ vertexColors: true }), pinturas.pessoas);
 // Cada vértice traz a própria aspereza e metal: pintura, vidro, cromo e borracha saem numa chamada de desenho só.
-const brilhante = pintarMaterial(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), pinturas.carros, true);
-export function refletir(ceu) { brilhante.envMap = ceu; brilhante.envMapIntensity = 0.75; }
+// De noite acendem o farol e a lanterna: os pintados, pelo quadro `luzes`; os que são peça, pela aspereza de 2 para cima, em que só a parte quebrada é aspereza.
+const ACESO = { value: 0 }, LUZES = { value: null }, criarBrilhante = aceso => pintarMaterial(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), pinturas.carros, { aceso, luzes: LUZES });
+const brilhante = criarBrilhante(ACESO), apagado = criarBrilhante({ value: 0 });
+export function refletir(ceu, noite) { if (noite) { ACESO.value = 2.5; LUZES.value = luzesDosCarros(); } for (const m of [brilhante, apagado]) { m.envMap = ceu; m.envMapIntensity = 0.75; } }
+// Carro estacionado fica de farol apagado
+export function apagar(objeto) { objeto.traverse(o => { if (o.material === brilhante) o.material = apagado; }); }
 
-const pintura = hex => [hex, 0.28, 0.1], CROMO = ['#d5dade', 0.2, 0.9], ACO = ['#8d949b', 0.4, 0.75], PRETO = ['#1f2125', 0.5, 0.1], PLASTICO = ['#26282b', 0.8, 0], BORRACHA = ['#1b1c1e', 0.9, 0], VIDRO = ['#17242c', 0.06, 0.45], FAROL = ['#dfe9ee', 0.05, 0.35], LANTERNA = ['#c9241d', 0.15, 0.1];
+const pintura = hex => [hex, 0.28, 0.1], CROMO = ['#d5dade', 0.2, 0.9], ACO = ['#8d949b', 0.4, 0.75], PRETO = ['#1f2125', 0.5, 0.1], PLASTICO = ['#26282b', 0.8, 0], BORRACHA = ['#1b1c1e', 0.9, 0], VIDRO = ['#17242c', 0.06, 0.45], FAROL = ['#dfe9ee', 2.05, 0.35], LANTERNA = ['#c9241d', 2.15, 0.1];
 
 export function malha(pecas, material = brilhante) {
   const m = new T.Mesh(juntar(pecas, material === brilhante ? ['brilho', 'pele'] : ['pele']), material);
@@ -389,13 +393,25 @@ export function criarBolas(max) {
   return o;
 }
 
-// Sombra de contato: escurece o chão embaixo de cada um. Uma chamada de desenho para todos.
-export function criarContatos(max, piso) {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d'), d = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+// Sombra de contato: escurece o chão embaixo de cada um.
+export const criarContatos = (max, piso) => manchasNoChao(max, piso, x => {
+  const d = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   d.addColorStop(0, 'rgba(0,0,0,.6)'); d.addColorStop(0.55, 'rgba(0,0,0,.4)'); d.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = d; x.fillRect(0, 0, 64, 64);
-  const o = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), max);
+});
+// Luz do farol no chão: nasce estreita no para-choque, que fica em cima na textura, e se abre
+export const criarFarois = (max, piso) => manchasNoChao(max, piso, x => {
+  for (let j = 0; j < 64; j++) {
+    const t = (j + 0.5) / 64, meia = 9 + 21 * t, d = x.createLinearGradient(32 - meia, 0, 32 + meia, 0), f = 0.6 * Math.min(1, t * 8) * (1 - t) ** 1.3;
+    d.addColorStop(0, 'rgba(255,214,140,0)'); d.addColorStop(0.5, `rgba(255,214,140,${f})`); d.addColorStop(1, 'rgba(255,214,140,0)');
+    x.fillStyle = d; x.fillRect(32 - meia, j, meia * 2, 1);
+  }
+}, { blending: T.AdditiveBlending, fog: false });
+// Uma chamada de desenho para todas
+function manchasNoChao(max, piso, desenhar, extra) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  desenhar(c.getContext('2d'));
+  const o = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, ...extra }), max);
   o.frustumCulled = false; o.renderOrder = -28;
   const m = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), e = new T.Vector3(), r = new T.Euler();
   o.userData.pousar = lista => {

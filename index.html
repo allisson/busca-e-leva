@@ -23,7 +23,11 @@
     <button data-app="passeio" aria-pressed="false"><span class="app passeio" aria-hidden="true">🗺️</span><strong>Passeio</strong><span>Ande pela cidade</span></button>
   </div>
   <section id="passeio" hidden><h2>Passear como?</h2><div id="veiculos"><button data-veiculo="moto" aria-pressed="false"><span aria-hidden="true">🛵</span><strong>Moto</strong></button><button data-veiculo="carro" aria-pressed="false"><span aria-hidden="true">🚗</span><strong>Carro</strong></button></div></section>
-  <section id="lugares" hidden><h2>Escolha a cidade</h2><div id="cidades"></div></section>
+  <section id="lugares" hidden>
+    <h2>Dia ou noite?</h2>
+    <div id="horas"><button data-hora="dia" aria-pressed="true"><span aria-hidden="true">☀️</span> Dia</button><button data-hora="noite" aria-pressed="false"><span aria-hidden="true">🌙</span> Noite</button></div>
+    <h2>Escolha a cidade</h2><div id="cidades"></div>
+  </section>
   <p id="espera" class="teclas">Carregando… Se a cidade não aparecer, recarregue a página.</p>
   <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular, M para a garagem, P para o mapa. No celular, o jogo acelera: vire com ◀ e ▶ e freie com ✋.</p>
   <footer>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></footer>

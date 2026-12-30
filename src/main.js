@@ -13,8 +13,8 @@ import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, cheg
 import { criarBando, criarCenas, criarPontos, cuidarDoBando, avesDe, humor, noAlto, ocupar, passe } from './vida.js';
 import { ONIBUS, PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, partes, raspar } from './veiculos.js';
 import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, RUA, VERDE, AGUA } from './terreno.js';
-import { criarMundo, fotografarCeu, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
-import { criarMoto, criarCarro, criarCarroDoJogador, criarOnibus, criarCachorro, criarAves, criarBolas, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
+import { criarMundo, fotografarCeu, LUZ, SOL, MOTO_VISTA } from './mundo.js';
+import { criarMoto, criarCarro, criarCarroDoJogador, criarOnibus, criarCachorro, criarAves, criarBolas, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, criarFarois, apagar, refletir } from './personagens.js';
 import { inclinar } from './relevo.js';
 import { criarTexturas, texturaTexto } from './texturas.js';
 
@@ -30,8 +30,8 @@ const CAMERAS = [
   { nome: 'Câmera de cima', alto: 52, atras: 0, fov: 40, frente: 6, emPe: 0.88, gira: false },
 ];
 
-// ---- Tela inicial: escolher o trabalho ou o Passeio, o veículo dele e a cidade ----
-let trabalho, montado;
+// ---- Tela inicial: escolher o trabalho ou o Passeio, o veículo dele, dia ou noite e a cidade ----
+let trabalho, montado, hora = 'dia';
 const marcar = (grupo, b) => { for (const x of grupo.children) x.setAttribute('aria-pressed', x === b); };
 const abrirLugares = () => { $('lugares').hidden = false; $('lugares').scrollIntoView({ block: 'end' }); };
 for (const b of $('trabalhos').children) b.onclick = () => {
@@ -42,6 +42,7 @@ for (const b of $('trabalhos').children) b.onclick = () => {
   if (montado) abrirLugares(); else $('passeio').scrollIntoView({ block: 'end' });
 };
 for (const b of $('veiculos').children) b.onclick = () => { montado = b.dataset.veiculo; marcar($('veiculos'), b); abrirLugares(); };
+for (const b of $('horas').children) b.onclick = () => { hora = b.dataset.hora; marcar($('horas'), b); };
 // O que não depende da cidade fica pronto enquanto o jogador escolhe. Se ele for mais rápido, `jogar` faz o que faltar.
 const pronto = {}, PREPARO = {
   render: () => new T.WebGLRenderer({ canvas: $('jogo'), antialias: true, powerPreference: 'high-performance' }),
@@ -60,7 +61,7 @@ for (const id of await ler('cidades/indice.json')) {
     for (const x of botoes) x.disabled = true;
     l.textContent = 'Montando a cidade…';
     await new Promise(r => setTimeout(r, 50)); // deixa o texto aparecer antes do trabalho pesado
-    try { await jogar(id, c, trabalho, montado); $('inicio').hidden = true; $('hud').hidden = false; } catch (e) {
+    try { await jogar(id, c, trabalho, montado, hora); $('inicio').hidden = true; $('hud').hidden = false; } catch (e) {
       console.error(e);
       l.textContent = 'Não deu para abrir. Toque para tentar de novo.';
       for (const x of botoes) x.disabled = false;
@@ -69,7 +70,8 @@ for (const id of await ler('cidades/indice.json')) {
   $('cidades').append(b); $('espera').hidden = true;
 }
 
-async function jogar(id, cidade, app, meu) {
+async function jogar(id, cidade, app, meu, hora) {
+  const noite = hora === 'noite', luz = LUZ[hora];
   const V = VEICULOS[meu], corrida = app === 'corridas', passeio = app === 'passeio', deCarroVai = meu === 'carro';
   const [mapa, marcos] = await Promise.all([ler(`cidades/${id}/mapa.json`), ler(`cidades/${id}/marcos.json`)]);
   const sorte = sorteio(2024), raio = cidade.raio;
@@ -81,9 +83,9 @@ async function jogar(id, cidade, app, meu) {
   render.shadowMap.type = T.PCFShadowMap;
   render.toneMapping = T.NeutralToneMapping; // segura o branco estourado sem lavar as cores
   const cena = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 0.3, 1800);
-  cena.fog = new T.Fog(NEVOA, 120, 1150);
-  cena.add(new T.HemisphereLight('#cddcf0', '#a8957f', 1.9));
-  const sol = new T.DirectionalLight('#ffe6c4', 3.5);
+  cena.fog = new T.Fog(luz.nevoa, 120, 1150);
+  cena.add(new T.HemisphereLight(...luz.ambiente));
+  const sol = new T.DirectionalLight(...luz.sol);
   sol.castShadow = true;
   sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
   Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 420 });
@@ -100,6 +102,7 @@ async function jogar(id, cidade, app, meu) {
   const vazio = new T.Object3D();
   const estacionar = v => {
     const c = criarCarro(sorte, toque ? 22 : 45).addLevel(vazio.clone(), toque ? 110 : 190);
+    apagar(c);
     c.traverse(o => { if (o.geometry) o.geometry.deFora = true; }); // a forma é a mesma dos carros do trânsito: não some com a quadra
     pousarEm(c, v.x, v.z, v.h, true);
     c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
@@ -108,8 +111,8 @@ async function jogar(id, cidade, app, meu) {
   terreno.viadutos.marcar(malha);
   const transito = criarTransito(malha, mapa);
   const pontos = criarPontos(malha, mapa, terreno.viadutos.altas);
-  const mundo = criarMundo(cena, { cenasDe: (q, lado) => criarCenas(mapa, pontos, terreno, q, lado, sorteio(Math.abs(q.x * 13 + q.z * 7) + 77)), paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
-  refletir(mundo.ceu);
+  const mundo = criarMundo(cena, { cenasDe: (q, lado) => criarCenas(mapa, pontos, terreno, q, lado, sorteio(Math.abs(q.x * 13 + q.z * 7) + 77)), paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: noite ? fotografarCeu(render, true) : preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, noite, estacionar });
+  refletir(mundo.ceu, noite);
 
   const circula = idaEVolta(malha), lugares = lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte });
 
@@ -232,6 +235,10 @@ async function jogar(id, cidade, app, meu) {
   const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
   const contatos = criarContatos(andantes.length + figurantes.length + 4 + NOMES.length + MAX_VAGAS, terreno.viadutos.piso);
   cena.add(contatos);
+  const farois = noite && criarFarois(carros.length + 1, terreno.viadutos.piso);
+  if (farois) cena.add(farois);
+  // A luz do farol no chão, à frente de cada veículo. A moto do jogador fica acesa quando ele desce, para ser achada.
+  const iluminar = () => { const o = modelo.objeto; farois.userData.pousar([{ x: o.position.x, z: o.position.z, h: o.rotation.y, y: o.position.y }, ...carros.filter(a => !a.fora)].map(a => { const d = a.onibus ? 10.8 : 7.5; return { x: a.x + Math.sin(a.h) * d, z: a.z + Math.cos(a.h) * d, h: a.h, y: a.y, larg: 6.5, comp: 12 }; })); };
   const pousar = () => contatos.userData.pousar([
     { x: eu.x, z: eu.z, h: eu.h, y: eu.y, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...[...andantes, ...presentes].map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.cao ? 0.45 : a.pe ? 0.75 : a.onibus ? ONIBUS.larg : 2.5, comp: a.cao ? 0.95 : a.pe ? 0.75 : a.onibus ? ONIBUS.comp : 5, y: a.y })),
     ...fila.filter(f => f.visible).map(f => ({ x: f.position.x, z: f.position.z, h: 0, larg: 0.75, comp: 0.75 })),
@@ -765,7 +772,7 @@ async function jogar(id, cidade, app, meu) {
     viver(dt, relogio);
     filmar(dt); guiar(relogio); avisarCurva(); conferirMao(dt);
     levarPassageiro(dt); conversar(dt);
-    pousar();
+    pousar(); if (noite) iluminar();
     feixe.userData.animar(relogio);
     mundo.construir(eu, toque ? 5 : 4);
     mundo.animar(relogio, eu);
@@ -778,7 +785,7 @@ async function jogar(id, cidade, app, meu) {
   mundo.construir(eu, 500); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, get curva() { return curva; }, app, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, pessoas, figurantes, bandos, pontos, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, get curva() { return curva; }, app, noite, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, pessoas, figurantes, bandos, pontos, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];
