@@ -689,7 +689,7 @@ async function jogar(id, cidade, app, meu) {
 
   let relogio = 0, antes = performance.now(), quadros = 0;
   function quadro(agora) {
-    const dt = Math.min(0.05, (agora - antes) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (agora - antes) / 1000)); // no primeiro quadro `agora` pode ser de antes da montagem da cidade
     antes = agora;
     if (atlas.open) return; // o mapa cobre a tela toda
     if (pausado()) return render.render(cena, camera); // com o celular na mão ou na Garagem, o jogo e o tempo param
