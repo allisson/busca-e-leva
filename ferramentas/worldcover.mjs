@@ -2,8 +2,8 @@
 // Só o gerador usa isto. O jogo lê o resultado pronto em mapa.json.
 import { inflateSync } from 'node:zlib';
 
-// Classe do satélite → chão do jogo. O que não está aqui (construído, água) fica '0', o quintal comum.
-const CHAO = { 10: '2', 20: '1', 30: '1', 40: '1', 90: '1', 60: '4' };
+// Classe do satélite → chão do jogo. O que não está aqui (construído, água) fica '0', o quintal comum. O mangue (95) é mata.
+const CHAO = { 10: '2', 95: '2', 20: '1', 30: '1', 40: '1', 90: '1', 60: '4' };
 const TAMANHO = { 1: 1, 3: 2, 4: 4, 12: 8 };
 
 // Linhas de norte a sul, com um algarismo por quadrado de `lado` metros. `coordenada(x, z)` dá [lat, lon].

@@ -12,7 +12,7 @@ Busca e Leva é um jogo 3D de navegador em que um adulto trabalha com o próprio
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
 - **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
 - **Endereço:** <https://buscaeleva.allisson.dev>, no Cloudflare Pages, que publica a `main` a cada merge. O arquivo `_headers` impede o Cloudflare de injetar o script de estatística dele na página.
-- **Primeira cidade:** Campina Grande (PB), num quadrado de 5 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas: o Centro e a Orla. As outras chegam por pull request.
+- **Primeira cidade:** Campina Grande (PB), num quadrado de 5 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas, também de 5 km: o Centro e a Orla. As outras chegam por pull request.
 
 ### Princípios
 
@@ -228,7 +228,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 
 - A área é um quadrado com `raio` de 300 a 2500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador. As distantes, o terreno e o desenho do mapa também ficam prontos aos poucos, para a cidade maior não demorar mais a abrir.
 - Com `"construcoes": "overture"` em `cidade.json`, o gerador acrescenta as construções da Overture Maps, que reúne contornos do OpenStreetMap, do Google e da Microsoft. Posição e contorno são reais; fachada, telhado e quase todas as alturas são inventados.
-- Com `"cobertura": "worldcover"`, o gerador acrescenta o chão visto por satélite pela ESA WorldCover, em quadrados de 10 m: mato, mata e terra. É de 2021, e fica numa camada separada, porque a licença é outra (CC BY 4.0).
+- Com `"cobertura": "worldcover"`, o gerador acrescenta o chão visto por satélite pela ESA WorldCover, em quadrados de 10 m: mato, mata e terra. O mangue conta como mata. É de 2021, e fica numa camada separada, porque a licença é outra (CC BY 4.0).
 - Com `"foto"`, o gerador lê uma imagem do CBERS-4A, do INPE (CC BY 4.0), com 2 m por ponto em cinza e 8 m em cor. Dela saem o tipo de cada telhado (cerâmica, cinza, claro ou escuro) e o chão dos terrenos (mato, cimento ou terra), noutra camada separada. Saem também as construções que faltam nos mapas (mancha clara ou de cerâmica, em forma de retângulo e com sombra), conferidas uma a uma por uma pessoa ou agente, e os lugares com planta, onde nascem as árvores que o jogo inventa nos quintais. A foto não separa copa de grama, então essas árvores não são uma a uma as reais. A sombra na foto também dá a altura das torres que os mapas trazem baixas ou sem altura. A foto não entra no jogo. Onde ela deixa dúvida, valem as outras fontes ou o sorteio; o que o OpenStreetMap informa sobre um telhado vale mais que ela.
 - O mato que o OpenStreetMap marca é chão aberto, não gramado: tem moita e, onde a foto vê planta, uma ou outra árvore inventada. O minimapa e o mapa grande pintam mato, mata, cimento e terra, para um terreno vazio de verdade não parecer pedaço que falta.
 - Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap, a Overture, a ESA nem o INPE.
@@ -239,6 +239,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - Com `"relevo": "gedtm30"`, o gerador acrescenta a altitude do chão pela OpenLandMap GEDTM30 v1.2, com um ponto a cada 30 m, sem prédios nem árvores. Fica numa camada separada (CC BY 4.0). O jogo a suaviza e deixa planos a água, a margem e o chão dos marcos grandes. Cidade sem relevo é plana.
 - A ponte do OpenStreetMap que passa por cima de outra rua vira viaduto, com trânsito em cima e embaixo. As outras ficam no chão. Onde a rampa não cabe, a rua também fica no chão, como na Avenida José Américo, na Orla. No viaduto não se desce do veículo, e a borda segura.
 - Na subida o veículo perde até um quarto da velocidade 🎚️ e nunca para. Na descida nada muda.
+- Lago que o OpenStreetMap não tem pode entrar em `lagos`, no `cidade.json`, com o contorno traçado sobre a foto do INPE. Águas que se encostam ficam no mesmo nível.
 - O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover, à OpenLandMap e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
 
 Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude e longitude) é opcional:
@@ -287,7 +288,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Parte | Situação |
 |---|---|
 | Campina Grande, 5 km, com sete marcos | pronta |
-| João Pessoa, Centro e Orla, 3 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
+| João Pessoa, Centro e Orla, 5 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |

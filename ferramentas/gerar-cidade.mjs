@@ -14,7 +14,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, relevo, foto, fotoEncaixe, fotoErros = [], fotoNuvens = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, relevo, foto, fotoEncaixe, fotoErros = [], fotoNuvens = [], lagos = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const LONGE = R + 1400; // o mar e a praia seguem além da borda, até onde o jogo desenha o chão
 const arred = v => Math.round(v * 10) / 10;
@@ -221,6 +221,11 @@ for (const e of elementos.values()) {
   }
 }
 
+// Corredor dentro de prédio-garagem: o jogo não entra em prédio
+const garagens = mapa.predios.filter(p => p.t === 'parking');
+mapa.ruas = mapa.ruas.filter(r => r.c !== 'service' || !garagens.some(g => r.p.every((x, i) => i % 2 || noContorno(g.p, x, r.p[i + 1]))));
+// Lago que o OpenStreetMap não tem: contorno traçado por uma pessoa sobre a foto do INPE
+for (const l of lagos) mapa.agua.push(plano(cortarPoligono(l.map(([lat, lon]) => metros({ lat, lon })), R)));
 if (costa.length) mapa.mar = marDe(costa, LONGE);
 // O rio largo costuma ter a linha do meio e também o contorno: fica o contorno. Vale o meio de cada trecho, porque a ponta pode cair na margem
 for (const [l, largura] of correntes) if (!l.slice(1).every(([x, z], i) => mapa.agua.some(a => noContorno(a, (x + l[i][0]) / 2, (z + l[i][1]) / 2)))) mapa.canais.push(plano(faixa(l, largura)));
