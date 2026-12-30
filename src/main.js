@@ -372,7 +372,7 @@ async function jogar(id, cidade, app, meu) {
   const mostrarPlacar = () => { $('dinheiro').textContent = placar.dinheiro; $('entregas').textContent = placar.trabalhos; $('estrelas').textContent = placar.estrelas; };
 
   // ---- Mapa ----
-  const fundo = criarFundo(mapa, casas, raio, eu), chaoDoMapa = { malha, circula, terreno, raio, ruas: mapa.ruas }, indice = criarIndice(mapa.ruas, mundo.lugares);
+  const fundo = criarFundo(mapa, casas, raio, eu, terreno.chao), chaoDoMapa = { malha, circula, terreno, raio, ruas: mapa.ruas }, indice = criarIndice(mapa.ruas, mundo.lugares);
   const alvoDoMapa = () => pedido.ativo ? pedido.lugar : null, paradasDoMapa = () => fone.trabalho?.segundo && pedido.ativo ? levas(fone.trabalho).map(l => l.destino) : [];
   const noMapa = criarMapa({
     tela: $('cidade'), fundo, mapa, raio, lugares: mundo.lugares, icone: V.icone,

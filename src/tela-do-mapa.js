@@ -3,17 +3,23 @@ import { deCarro } from './rotas.js';
 import { prediosDe } from './terreno.js';
 
 const caminho = (g, p) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); };
+const CHAO = { 0: [233, 223, 203, 255], 1: [207, 217, 164, 255], 2: [158, 195, 124, 255], 3: [221, 214, 202, 255], 4: [226, 201, 158, 255] }; // quintal, mato, mata, cimento e terra
 const PRINCIPAIS = new Set(['motorway', 'trunk', 'primary', 'secondary']);
 
 // Tudo que se desenha, na ordem, cada um com a caixa que ocupa, para pular o que está fora da vista
-function criarDesenho(mapa, casas) {
+function criarDesenho(mapa, casas, raio, chao) {
   const formas = [], por = (p, cor, l = 0) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i] - l); c = Math.max(c, p[i] + l); b = Math.min(b, p[i + 1] - l); d = Math.max(d, p[i + 1] + l); } formas.push({ p, cor, l, a, b, c, d }); };
-  for (const v of mapa.verde) por(v.p, { quadra: '#dba06d', areia: '#f6e3b0' }[v.t] ?? '#a9cf83');
+  for (const v of mapa.verde) if (v.t !== 'mato') por(v.p, { quadra: '#dba06d', areia: '#f6e3b0' }[v.t] ?? '#a9cf83');
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') por(p.p, '#d6d0c5');
   for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) por(a, '#5fb7dc');
   for (const c of [...casas, ...prediosDe(mapa)]) por(c.p, '#cfc0a6');
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) por(r.p, cor, r.l + mais);
+  // O chão aberto, um pixel por quadrado: sem ele, mato e terreno sem uso pareciam pedaços que faltam no mapa
+  const n = chao.linhas.length, solo = document.createElement('canvas'), gs = solo.getContext('2d'), pontos = gs.createImageData(solo.width = solo.height = n, n);
+  chao.linhas.forEach((l, j) => l.forEach((k, i) => pontos.data.set(CHAO[k], (j * n + i) * 4)));
+  gs.putImageData(pontos, 0, 0);
   return (g, [a, b, c, d] = [-Infinity, -Infinity, Infinity, Infinity]) => {
+    g.drawImage(solo, -raio, -raio, raio * 2, raio * 2);
     g.lineCap = g.lineJoin = 'round';
     for (const f of formas) {
       if (f.c < a || f.a > c || f.d < b || f.b > d) continue;
@@ -26,8 +32,8 @@ function criarDesenho(mapa, casas) {
 // A cidade pronta em imagens, em pedaços quadrados: é o que o minimapa mostra, e o mapa grande visto de longe.
 // Desenhar tudo de uma vez travava a abertura: começa pelos pedaços em volta de `eu`, e `completar` faz mais `n`.
 const PEDACO = 300; // pixels
-export function criarFundo(mapa, casas, raio, eu) {
-  const escala = Math.min(1.5, 1500 / raio), lado = PEDACO / escala, desenhar = criarDesenho(mapa, casas), pedacos = []; // `escala`: pixels por metro
+export function criarFundo(mapa, casas, raio, eu, chao) {
+  const escala = Math.min(1.5, 1500 / raio), lado = PEDACO / escala, desenhar = criarDesenho(mapa, casas, raio, chao), pedacos = []; // `escala`: pixels por metro
   for (let x = -raio; x < raio; x += lado) for (let z = -raio; z < raio; z += lado) pedacos.push({ x, z, d: Math.hypot(x + lado / 2 - eu.x, z + lado / 2 - eu.z) });
   const faltam = [...pedacos].sort((a, b) => b.d - a.d);
   const completar = (n = Infinity) => {

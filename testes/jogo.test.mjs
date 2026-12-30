@@ -161,6 +161,10 @@ test('chão aberto: o mato do satélite fica, o uso do lugar cobre o resto, e a 
   const patios = [{ t: 'cimento', p: quadrado(-20, -20, 20) }, { t: 'terra', p: quadrado(10, 10, 10) }, { t: 'vagas', p: quadrado(0, 0, 10) }];
   assert.deepEqual(chaoAberto({ chao, patios }, 20).linhas.map(l => l.join('')), ['3100', '3300', '0000', '0004']);
   assert.deepEqual(chaoAberto({}, 20).linhas.flat().join(''), '0'.repeat(16));
+  // O mato do OpenStreetMap entra no chão aberto, sem cobrir o que a foto vê, e não vira gramado
+  const verde = [{ t: 'mato', p: quadrado(0, -20, 20) }], comMato = { chao, foto: { lado: 10, chao: ['0004', '0000', '0000', '0000'] }, verde };
+  assert.deepEqual(chaoAberto(comMato, 20).linhas.map(l => l.join('')), ['0114', '0011', '0000', '0002']);
+  assert.equal(criarTerreno({ ruas: [], predios: [], agua: [], verde, chao }, 20).em(5, -5), 0);
   const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], chao }, 20);
   assert.deepEqual([t.chaoEm(-5, -15), t.chaoEm(15, 15), t.chaoEm(99, 0)], ['1', '2', '0']);
 });
