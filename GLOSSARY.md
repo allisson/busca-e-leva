@@ -16,6 +16,10 @@ _Avoid_: Ponto turístico, landmark
 Uma casa ou loja fictícia que ocupa um espaço vazio à beira da rua, onde o mapa real não registra prédio.
 _Avoid_: Prédio falso, preenchimento
 
+**Cena de rua**:
+Gente parada fazendo algo que dá vida à **Cidade**: esperar o ônibus, jogar bola, vender coco. Não pede nada ao jogador.
+_Avoid_: Evento, missão, figuração
+
 ## Passeio
 
 **Passeio**:

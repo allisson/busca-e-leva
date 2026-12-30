@@ -5,12 +5,13 @@ import { comandar } from '../src/direcional.js';
 import { ajudar, atrasDe, criarAjuda, pararEm, proximaCurva } from '../src/ajuda.js';
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
+import { avesDe, criarBando, criarPontos, cuidarDoBando, humor, ocupar, passe } from '../src/vida.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { alfineteEm, alfineteNaRua, alfineteNoMarco, chegouAoAlfinete, criarIndice, procurar } from '../src/mapa.js';
 import { PERTO, criarConversa, tempoDeLer } from '../src/curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
-import { VEICULOS, ajeitar, batida, cabe, naSubida, raspar } from '../src/veiculos.js';
+import { ONIBUS, VEICULOS, ajeitar, batida, cabe, naSubida, raspar } from '../src/veiculos.js';
 import { criarRelevo } from '../src/relevo.js';
 import { criarViadutos } from '../src/viadutos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
@@ -751,4 +752,67 @@ test('com outra rua saindo pouco antes, o botão faz a curva da Placa e não vol
     const fim = dirigirCom(malha, { x: 140, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, eu => { const c = proximaCurva(malha, campo, eu); return c && !c.volta && c.m < 30 ? { ...c.lado > 0 ? ESQUERDA : DIREITA, alcance: 14, placa: c } : { alcance: 14 }; }, 14).at(-1);
     assert.ok(Math.abs(fim.x - X) < 3.5 && -fim.z * lado > 20, `rua a ${g} graus, ${depois} m antes, lado ${lado}: parou em ${fim.x.toFixed(0)}, ${fim.z.toFixed(0)}`);
   }
+});
+
+// ---- Cidade viva ----
+test('ônibus: para no ponto do lado dele, espera e segue; o carro passa direto', () => {
+  const mapa = { ruas: [rua([-300, 0, 300, 0], { c: 'primary', l: 14 })], onibus: [20, 8] }, nos = criarMalha(mapa.ruas), t = criarTransito(nos, mapa, sorteio(3)), pontos = criarPontos(nos, mapa);
+  assert.equal(pontos.length, 1);
+  assert.ok(Math.abs(pontos[0].x - 20) < 2.1 && pontos[0].z > 7, 'na calçada do lado do ponto');
+  assert.ok(Math.cos(pontos[0].h) < -0.99, 'de frente para a rua');
+  const parado = extra => {
+    const a = { faixa: 0.99, ritmo: 1, ...extra };
+    while (a.fora !== false || a.x > -60 || Math.sin(a.h) < 0) t.nascer(a, [], { ...LONGE, x: 0, z: 0 });
+    let s = 0, onde;
+    for (let i = 0; i < 60 * 60 && !a.fora && a.x < 100; i++) { t.andar(a, 1 / 60, i / 60, [a], LONGE); if (a.v < 0.6) { s += 1 / 60; onde = a.x; } }
+    assert.ok(a.x >= 100, 'segue viagem');
+    return { s, onde };
+  };
+  const o = parado({ onibus: true, sobra: ONIBUS.sobra });
+  assert.ok(o.s > 4.5 && o.s < 7 && Math.abs(o.onde - 20) < 2.6, JSON.stringify(o));
+  assert.equal(parado({}).s, 0);
+});
+
+test('ônibus: carro e jogador guardam distância da traseira, e a batida conta o comprimento todo', () => {
+  const onibus = { x: 0, z: 0, h: 0, v: 0, onibus: true, sobra: ONIBUS.sobra };
+  assert.ok(batida(VEICULOS.moto, { x: 0, z: -5.5, h: 0 }, onibus) && batida(VEICULOS.carro, { x: 0, z: -6.5, h: 0 }, onibus));
+  assert.equal(batida(VEICULOS.moto, { x: 0, z: -7, h: 0 }, onibus), null);
+  assert.equal(batida(VEICULOS.moto, { x: 2.6, z: 3, h: 0 }, onibus), null, 'passa ao lado');
+  assert.ok(atrasDe({}, { x: 0, z: -12, h: 0 }, [onibus], VEICULOS.moto.comp, 0.1) < atrasDe({}, { x: 0, z: -12, h: 0 }, [{ ...onibus, sobra: 0 }], VEICULOS.moto.comp, 0.1));
+});
+
+test('cenas de rua: quem está perto aparece primeiro, e ninguém muda de lugar à toa', () => {
+  const cena = x => ({ x, z: 0, gente: [{ x, z: 0 }, { x: x + 1, z: 0 }] }), cenas = [cena(100), cena(10), cena(500)], b = [{}, {}, {}];
+  ocupar(b, cenas, { x: 0, z: 0 });
+  assert.deepEqual(b.map(q => q.lugar.x), [10, 11, 100]);
+  const antes = b.map(q => q.lugar);
+  ocupar(b, cenas, { x: 3, z: 0 });
+  assert.deepEqual(b.map(q => q.lugar), antes);
+  ocupar(b, cenas, { x: 500, z: 0 });
+  assert.deepEqual(b.map(q => q.lugar?.x), [500, 501, undefined]);
+});
+
+test('roda de bola: cada passe sai de quem recebeu o anterior, e todos jogam', () => {
+  const vistos = new Set();
+  for (let k = 0; k < 10; k++) { const a = passe(k * 1.15 + 0.5), b = passe((k + 1) * 1.15 + 0.5); assert.equal(a.para, b.de); assert.notEqual(a.de, a.para); vistos.add(a.de); }
+  assert.equal(vistos.size, 5);
+});
+
+test('pombos: ciscam no chão, voam para longe de quem chega e pousam em outro lugar', () => {
+  const b = Object.assign(criarBando(sorteio(1)), { x: 0, z: 0 }), eu = { x: 0, z: -20 };
+  cuidarDoBando(b, eu, 0, () => null);
+  assert.ok(avesDe(b, 0).every(a => a.y === 0));
+  eu.z = -5; cuidarDoBando(b, eu, 1, () => null);
+  const voo = avesDe(b, 3);
+  assert.ok(voo.every(a => a.y > 3 && a.z > 5), 'sobem e fogem para o outro lado');
+  cuidarDoBando(b, eu, 6, () => ({ x: 60, z: 0 }));
+  assert.ok(b.voa === null && b.x === 60);
+});
+
+test('cachorro: para e senta de vez em quando, e fica feliz com o jogador a pé por perto', () => {
+  const c = { x: 0, z: 0 }, sorte = sorteio(2); let quieto = 0;
+  for (let i = 0; i < 1200; i++) if (humor(c, { x: 99, z: 0 }, 0.05, sorte)) quieto++;
+  assert.ok(quieto > 60 && quieto < 800, `${quieto}`);
+  humor(c, { x: 2, z: 0, pe: true }, 0.05, sorte); assert.ok(c.feliz);
+  humor(c, { x: 2, z: 0 }, 0.05, sorte); assert.ok(!c.feliz);
 });

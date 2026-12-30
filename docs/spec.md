@@ -71,7 +71,7 @@ O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️, resp
 - Para trocar, um botão no Celular volta à tela de início. Isso cancela, sem custo, o Trabalho em andamento, e o progresso salvo continua.
 - Fora da rua todos andam mais devagar. Prédio e água barram a passagem, ponte não.
 - Acelerando contra uma parede ainda dá para virar e sair.
-- Bater em carro só freia, com buzina e aviso. Pedestres dão um passo para o lado e nunca se machucam.
+- Bater em carro só freia, com buzina e aviso. Pedestres e cachorros dão um passo para o lado e nunca se machucam.
 
 ### 3.3 Dinheiro
 
@@ -256,6 +256,9 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - **Terreno vazio** tem terra, pedrisco e capim, que some ao longe. Parede tem marca de chuva, e janela espelha o céu.
 - **Desgaste e sobras:** parede livre tem umidade no pé, escorrido no alto e cano de chuva. A que não tem janela ganha basculantes, reboco caído e trincas. Junto às casas há mato, pedras, tijolos e areia, que não barram a passagem.
 - **Quiosque da praia** tem banquinhos e cocos no balcão, e mesas na areia. Vitrine mostra roupas, caixas e potes, sem marca.
+- **Ônibus** passam só nas ruas de mais movimento, com cores inventadas. Param uns 5 segundos 🎚️ nos pontos que o mapa traz, onde há abrigo e gente esperando. Dá para ultrapassar.
+- **Cenas de rua:** gente no ponto de ônibus, pipoqueiro, roda de bola nas quadras de esporte e, na praia, roda de bola, guarda-sóis e vendedor de coco. O lugar de cada uma é sempre o mesmo. São inventadas, menos os pontos de ônibus. Quem está nelas dá um passo para o lado e volta.
+- **Bichos:** cachorros andam pelas calçadas, sentam de vez em quando e abanam o rabo para o jogador a pé. Pombos levantam voo quando ele chega perto, e pássaros rodam no alto. Nenhum se machuca.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
 - Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo, que é a inicial. Tudo que é visual precisa funcionar nas três.
 - **A pé, no toque,** um direcional só faz tudo: para cima anda, para o lado anda virando, para baixo anda para trás. Ele aparece onde o dedo encosta, em qualquer ponto da parte de baixo da tela, e acompanha o dedo. Pouco dedo anda devagar e vira pouco. Na câmera de cima, o jogador vai para onde o dedo aponta na tela.

@@ -116,7 +116,7 @@ function misturarChao(mat, { lado, linhas }, grama) {
   return mat;
 }
 
-export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar }) {
+export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar, cenasDe }) {
   const mats = {}, perto = toque ? 95 : 150, { relevo } = terreno;
   for (const [k, map] of Object.entries(tex)) mats[k] = new T.MeshLambertMaterial({ map, vertexColors: true });
   for (const [k, b] of [['telha', 4], ['casaAndar', 2], ['apto', 2]]) { mats[k].bumpMap = tex[k]; mats[k].bumpScale = b; }
@@ -346,6 +346,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
   const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), rasteiras: FOLHAS(false), quadras: mapa.verde.filter(v => v.t === 'quadra'), agua: [...mapa.agua, ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)].flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
   function* montar(q) {
     const g = new T.Group(), s = q.sorte(), somem = [], { partes, parte } = juntador(), chao = chaoNovo(), telhados = [];
+    q.cenas ??= cenasDe(q, QUADRA); yield;
     yield* calcar(chao, q.ruas); yield;
     const canteiro = chao.camada(-47.2, 'grama', 7); // por cima da calçada e por baixo do meio-fio
     for (const c of q.canteiros) canteiro.quad(...c);
@@ -1005,7 +1006,7 @@ function modelosDeMoveis() {
   const mesa = cor => juntar([peca('caixa', [0.75, 0.05, 0.75], [0, 0.72, 0], cor), peca('caixa', [0.1, 0.7, 0.1], [0, 0.35, 0], cor), peca('caixa', [0.5, 0.04, 0.5], [0, 0.02, 0], cor),
     ...[0, 90, 180, 270].flatMap(g => [peca('caixa', [0.44, 0.05, 0.42], [0, 0.44, 0.75], cor), peca('caixa', [0.44, 0.42, 0.05], [0, 0.68, 0.96], cor), ...[-0.19, 0.19].map(x => peca('caixa', [0.05, 0.44, 0.4], [x, 0.22, 0.75], cor))].map(q => q.rotateY(g * Math.PI / 180)))]);
   // Peça repetida às centenas: poucas faces
-  const aro = (r, grosso, pos, hex, eixo) => pintar(new T.TorusGeometry(r, grosso, 4, 12).toNonIndexed()[eixo === 'x' ? 'rotateY' : 'rotateX'](Math.PI / 2).translate(...pos), hex);
+  const aro = (r, grosso, pos, hex, eixo) => pintar(new T.TorusGeometry(r, grosso, 4, 12).toNonIndexed()[eixo === 'x' ? 'rotateY' : 'rotateX'](eixo === 'z' ? 0 : Math.PI / 2).translate(...pos), hex);
   const gomo = (tam, pos, hex, faces = 0) => pintar(new T.IcosahedronGeometry(1, faces).scale(...tam).translate(...pos), hex);
   const CONCRETO = '#a5a39c', FERRO = '#4a5054', MADEIRA = '#8a5f3c';
   const fustes = [barra([0, 0, 0], [0, 8.4, 0], 0.16, CONCRETO, 0.1), peca('caixa', [1.9, 0.12, 0.1], [0, 7.9, 0.1], '#7d6a55'), ...[-0.85, 0.35, 0.85].map(x => peca('cilindro', [0.04, 0.05, 0.16], [x, 8.03, 0.1], '#c9c4b8')), peca('caixa', [0.2, 0.3, 0.12], [0, 3.1, 0.18], '#8f9499')].map((g, i) => i && i < 5 ? g.rotateY(Math.PI / 2) : g);
@@ -1036,6 +1037,9 @@ function modelosDeMoveis() {
     g.computeVertexNormals();
     return pintar(g.toNonIndexed().translate(x, 0, z), hex);
   }, pedra = (x, z, r, hex) => monte(x, z, [r, r * 0.75, r * 0.85], hex, 0.12);
+  // Pano do guarda-sol, em oito gomos de duas cores, visto por cima e por baixo
+  const guarda = (x, y, z, raio, cores) => [1, -1].map(s => { const g = new T.ConeGeometry(raio, 0.42, 8, 1, true).toNonIndexed(), a = g.attributes.position.array; if (s < 0) for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) [a[i + k], a[i + 3 + k]] = [a[i + 3 + k], a[i + k]]; g.computeVertexNormals(); return pintar(g.translate(x, y + 0.21, z), t => cores[(t >> 1) % 2]); });
+  const cadeiras = cor => [-0.62, 0.62].flatMap(x => [peca('caixa', [0.5, 0.04, 0.46], [x, 0.43, -0.1], cor), peca('caixa', [0.5, 0.5, 0.04], [x, 0.7, -0.38], cor, [-14, 0, 0]), ...[-0.23, 0.23].flatMap(d => [barra([x + d, 0, 0.1], [x + d, 0.43, 0.1], 0.016, FERRO), barra([x + d, 0, -0.34], [x + d, 0.43, -0.34], 0.016, FERRO)])]);
   return { mat, matSolto, matFio: new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }), modelos: {
     mesaVermelha: mesa('#b8433a'), mesaPreta: mesa('#4d4844'),
     poste: juntar([...fustes, ...luminaria]), posteCarregado: juntar([...fustes, ...luminaria, ...transformador]),
@@ -1051,6 +1055,15 @@ function modelosDeMoveis() {
     banco: juntar([...[-0.18, 0, 0.18].map(z => peca('caixa', [1.6, 0.045, 0.13], [0, 0.46, z], MADEIRA)), ...[0.66, 0.84].map(y => peca('caixa', [1.6, 0.13, 0.04], [0, y, -0.29], MADEIRA)), ...[-0.65, 0.65].flatMap(x => [peca('caixa', [0.06, 0.44, 0.42], [x, 0.22, 0], FERRO), peca('caixa', [0.05, 0.55, 0.04], [x, 0.7, -0.26], FERRO)])]),
     jardineira: juntar([pintar(new T.CylinderGeometry(0.78, 0.68, 0.4, 4).toNonIndexed().rotateY(Math.PI / 4).scale(1, 1, 0.46).translate(0, 0.23, 0), '#a9a294'), ...[-0.24, 0.24].map(z => peca('caixa', [1.18, 0.06, 0.07], [0, 0.45, z], '#bbb4a6')), ...[-0.555, 0.555].map(x => peca('caixa', [0.07, 0.06, 0.42], [x, 0.45, 0], '#bbb4a6')), peca('caixa', [1.06, 0.02, 0.44], [0, 0.43, 0], '#4a3a2b')]),
     orelhao: juntar([barra([0, 0, -0.2], [0, 1.6, -0.2], 0.05, FERRO), pintar(new T.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, 1.9).toNonIndexed().scale(1, 1.15, 0.9).translate(0, 1.72, 0), '#2f6fa8'), peca('caixa', [0.26, 0.4, 0.14], [0, 1.42, -0.16], '#d9d9d2')]),
+    // Ponto de ônibus: teto curvo, banco e a placa azul
+    abrigo: juntar([...[-1.35, 1.35].flatMap(x => [barra([x, 0, -0.55], [x, 2.35, -0.55], 0.04, FERRO), barra([x, 2.35, -0.55], [x, 2.5, 0.55], 0.03, FERRO)]), ...[-0.42, 0, 0.42].map((z, i) => peca('caixa', [3, 0.05, 0.46], [0, [2.4, 2.5, 2.54][i], z], '#3f6f8f', [[-16, -8, -2][i], 0, 0])),
+      peca('caixa', [2.7, 0.9, 0.03], [0, 1.45, -0.56], '#aab7b8'), peca('caixa', [2.7, 0.05, 0.05], [0, 1.92, -0.55], FERRO), peca('caixa', [1.9, 0.06, 0.36], [0.2, 0.43, -0.34], MADEIRA), ...[-0.6, 1].map(x => peca('caixa', [0.05, 0.42, 0.3], [x, 0.21, -0.34], FERRO)),
+      barra([-1.95, 0, 0.35], [-1.95, 2.6, 0.35], 0.03, '#9aa0a3'), peca('caixa', [0.5, 0.62, 0.03], [-1.95, 2.35, 0.37], '#2f62a0'), peca('caixa', [0.3, 0.24, 0.012], [-1.95, 2.4, 0.39], '#f2f2ec'), peca('caixa', [0.24, 0.1, 0.012], [-1.95, 2.43, 0.4], '#2f62a0'), ...[-0.08, 0.08].map(x => peca('caixa', [0.05, 0.05, 0.012], [-1.95 + x, 2.27, 0.39], '#f2f2ec'))]),
+    pipoca: juntar([peca('caixa', [1.1, 0.55, 0.62], [0, 0.72, 0], '#b8433a'), peca('caixa', [1.16, 0.05, 0.68], [0, 1.02, 0], '#e8e2d2'), ...[-0.5, 0.5].flatMap(x => [-0.27, 0.27].map(z => barra([x, 1.02, z], [x, 1.62, z], 0.018, '#c9c4b8'))), peca('caixa', [0.96, 0.3, 0.5], [0, 1.2, 0], '#f0dfa6'), ...Array.from({ length: 14 }, () => gomo([0.07, 0.06, 0.07], [(acaso() - 0.5) * 0.8, 1.36, (acaso() - 0.5) * 0.4], '#f7ecc4')),
+      ...[-2, -1, 0, 1, 2].map(i => peca('caixa', [0.25, 0.07, 0.8], [i * 0.25, 1.66, 0], i % 2 ? '#f3efe6' : '#b8433a')), ...[-0.4, 0.4].map(x => aro(0.28, 0.03, [x, 0.3, 0.34], '#2b2d30', 'z')), ...[-0.4, 0.4].flatMap(x => [barra([x - 0.26, 0.3, 0.34], [x + 0.26, 0.3, 0.34], 0.012, FERRO), barra([x, 0.04, 0.34], [x, 0.56, 0.34], 0.012, FERRO)]), ...[-0.4, 0.4].map(x => barra([x, 0, -0.25], [x, 0.46, -0.25], 0.025, FERRO))]),
+    coco: juntar([peca('caixa', [1.3, 0.62, 0.7], [0, 0.6, 0], '#3c7a56'), peca('caixa', [1.34, 0.05, 0.74], [0, 0.93, 0], '#e8e2d2'), peca('caixa', [1.32, 0.12, 0.72], [0, 0.6, 0], '#e3b341'), ...[-0.5, 0.5].flatMap(x => [-0.28, 0.28].map(z => barra([x, 0, z], [x, 0.3, z], 0.03, FERRO))), ...Array.from({ length: 11 }, (_, i) => gomo([0.1, 0.12, 0.1], [i < 7 ? -0.5 + i * 0.165 : -0.42 + (i - 7) * 0.2, i < 7 ? 1.06 : 1.22, i % 2 * 0.1], ['#6d8a3c', '#7d9646', '#62803a'][i % 3], 1)), barra([0.45, 0.9, -0.2], [0.45, 2.3, -0.2], 0.025, '#c9c4b8'), ...guarda(0.45, 2.1, -0.2, 1.15, ['#e3b341', '#3c7a56'])]),
+    guardaSol: juntar([barra([0, 0, 0], [0, 2.25, 0], 0.022, '#d8d3c6'), ...guarda(0, 2.0, 0, 1.25, ['#c9503c', '#f1ead8']), ...cadeiras('#e8e2d2')]),
+    guardaSolAzul: juntar([barra([0, 0, 0], [0, 2.25, 0], 0.022, '#d8d3c6'), ...guarda(0, 2.0, 0, 1.25, ['#2f7fa8', '#e9c24c']), ...cadeiras('#3a7f95')]),
     placa: juntar([barra([0, 0, 0], [0, 2.5, 0], 0.03, '#9aa0a3'), peca('caixa', [0.62, 0.62, 0.025], [0, 2.45, 0.03], '#26282a', [0, 0, 45]), peca('caixa', [0.57, 0.57, 0.03], [0, 2.45, 0.035], '#f0b92c', [0, 0, 45]), peca('esfera', [0.05, 0.05, 0.01], [0, 2.62, 0.052], '#1d1e20'), barra([0, 2.56, 0.052], [0, 2.42, 0.052], 0.03, '#1d1e20'), barra([0, 2.43, 0.052], [-0.1, 2.28, 0.052], 0.02, '#1d1e20'), barra([0, 2.43, 0.052], [0.1, 2.28, 0.052], 0.02, '#1d1e20')]),
     // Sentido da rua: círculo branco de borda vermelha com seta preta
     maoUnica: juntar([barra([0, 0, 0], [0, 2.7, 0], 0.03, '#9aa0a3'), peca('cilindro', [0.36, 0.36, 0.025], [0, 2.45, 0.03], '#c22a24', [90, 0, 0]), peca('cilindro', [0.29, 0.29, 0.03], [0, 2.45, 0.035], '#f6f5f0', [90, 0, 0]), peca('caixa', [0.26, 0.07, 0.012], [0.06, 2.45, 0.055], '#1d1e20'), peca('cone', [0.11, 0.17], [-0.13, 2.45, 0.05], '#1d1e20', [0, 0, 90])]),
@@ -1097,6 +1110,7 @@ function mobiliar({ cena, mapa, moveis: { mat, matSolto, matFio, modelos }, plan
     }
   }
   for (const p of mapa.paradas) { const b = posteDe(p, terreno); if (b) por[p.tipo === 'semaforo' && b.lado < 0 ? 'semaforoEsquerdo' : p.tipo].push(b); }
+  for (const c of mapa.cenas) if (c.tipo !== 'bola') por[c.tipo === 'guardaSol' && Math.floor(c.h * 9) % 2 ? 'guardaSolAzul' : c.tipo].push({ x: c.x, z: c.z, g: c.h });
   // Sobras de obra rente às paredes e pedras soltas nos terrenos vazios
   const s = sorteio(Math.abs(mapa.x * 17 + mapa.z) + 3);
   for (const e of entulho) por[e.tipo].push({ ...e, s: 0.8 + s() * 0.4 });

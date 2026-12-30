@@ -45,6 +45,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, as J, do je
 | JP4 | Visual: marcos de João Pessoa | JP1 | ☐ |
 | J4 | Passeio e mapa | J3, 7 | ☑ |
 | V4 | Visual mais realista | V2 | ☑ |
+| V5 | Cidade viva | V4 | ☑ |
 | 8 | Teste com crianças e publicação | 6, 7, V2, V3, M2, J4 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
 | 10 | Marcos do Centro | M1 | ☐ |
@@ -313,6 +314,15 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [x] Acabamento da rua: desgaste das paredes, vitrines, quiosques, jardineiras, lixeiras, postes e sobras de obra.
 - [x] **Pronto quando:** o estilo é aprovado no A54 e o jogo segue a 60 quadros por segundo nas três cidades.
 
+### Sessão V5: Cidade viva
+
+**Objetivo:** a rua parece habitada, sem atrapalhar quem joga.
+
+- [x] Ônibus no trânsito, parando nos pontos do mapa, com abrigo e gente esperando.
+- [x] Cenas de rua: roda de bola, pipoqueiro, guarda-sóis e vendedor de coco.
+- [x] Cachorros nas calçadas, pombos que levantam voo e pássaros no alto.
+- [x] **Pronto quando:** aprovado no A54, com 60 quadros por segundo nas três cidades.
+
 ---
 
 ## Fase B: abrir ao público
@@ -435,6 +445,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 ## Registro
 
+- **Sessão V5, 2026-12-30:** aprovada no A54, com 60 quadros por segundo nas três cidades e câmeras, com 4 quadros acima de 20 ms em 4.320, e abertura de 4,4 a 4,8 s. As cenas nascem com cada quadra: conferir o terreno da cidade toda na abertura custava centenas de milésimos já no computador. Quem está numa cena fica fora da conta do trânsito, porque um carro esperaria para sempre por quem não anda. Sem latido nem canto: o som ficou de fora.
 - **Sessão V4, acabamento da rua, 2026-12-30:** aprovado no A54, com 60 quadros por segundo nas três cidades. A cena ficou com 11% a 13% mais triângulos, e há até 10 quadros acima de 20 ms em 1.440, quase todos na câmera inclinada do Centro de João Pessoa. Peça que se repete em todo poste precisa de poucas faces: os primeiros aros e luminárias somavam 45%. O chão não esconde o que passa para baixo dele, então pedra e areia acabam no zero. Corrigido também o tranco para trás ao abrir a cidade: o primeiro quadro contava tempo negativo.
 - **Sessão V4, 2026-12-30:** estilo dos carros, das pessoas e das fachadas aprovado no A54; palmeiras, terrenos, moto, baú, mãos e sapatos vieram depois. No A54, 60 quadros por segundo nas três cidades e nas três câmeras. Falta medir num iPhone e num celular mais fraco. Para as próximas: `src/pinturas.js` pinta faróis, vidros, roupas e rostos por cima do modelo; em `src/texturas.js`, só vidro pode ser azulado, porque é pela cor que a parede sabe o que reflete; o capim usa um sorteio próprio, para não mudar o resto da quadra.
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.

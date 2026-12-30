@@ -186,8 +186,8 @@ export function atrasDe(estado, eu, carros, comp, dt) {
   let livre = Infinity, junto = false;
   for (const c of carros) {
     const dx = c.x - eu.x, dz = c.z - eu.z, f = dx * sx + dz * sz;
-    if (f < 1 || f > 16 || Math.abs(dx * sz - dz * sx) > 1.7) continue;
-    const mesmo = Math.sin(c.h) * sx + Math.cos(c.h) * sz, cabe = Math.max(0, f - comp / 2 - 3.6) + Math.max(0, c.v * mesmo);
+    if (f < 1 || f > 16 + (c.sobra ?? 0) || Math.abs(dx * sz - dz * sx) > 1.7) continue;
+    const mesmo = Math.sin(c.h) * sx + Math.cos(c.h) * sz, cabe = Math.max(0, f - comp / 2 - 3.6 - (c.sobra ?? 0)) + Math.max(0, c.v * mesmo);
     if (cabe < livre) { livre = cabe; junto = mesmo > 0.5; }
   }
   estado.fila = livre < 0.8 ? (estado.fila ?? 0) + dt : 0;
