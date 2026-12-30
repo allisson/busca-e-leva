@@ -44,6 +44,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, as J, do je
 | JP3 | João Pessoa pelas fotos de rua | JP2 | ☐ |
 | JP4 | Visual: marcos de João Pessoa | JP1 | ☐ |
 | J4 | Passeio e mapa | J3, 7 | ☑ |
+| V4 | Visual mais realista | V2 | ☑ |
 | 8 | Teste com crianças e publicação | 6, 7, V2, V3, M2, J4 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
 | 10 | Marcos do Centro | M1 | ☐ |
@@ -300,6 +301,17 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [x] Se faltar forma para isso, acrescentar em `src/formas.js` e explicar em `CONTRIBUINDO.md`. O marco continua sendo só JSON.
 - [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
 
+### Sessão V4: Visual mais realista
+
+**Objetivo:** o jogo deixa de parecer desenho infantil, sem baixar imagem nem modelo.
+
+- [x] Carros em três formas, com faróis, vidros, portas e placa pintados.
+- [x] Pessoas com rosto, roupa, mãos e sapatos detalhados.
+- [x] Moto e baú com placa, faixa refletiva e corrente.
+- [x] Paredes com marca de chuva, janelas que espelham o céu e cores mais sóbrias.
+- [x] Palmeiras e coqueiros novos, e terra com capim nos terrenos vazios.
+- [x] **Pronto quando:** o estilo é aprovado no A54 e o jogo segue a 60 quadros por segundo nas três cidades.
+
 ---
 
 ## Fase B: abrir ao público
@@ -422,6 +434,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 ## Registro
 
+- **Sessão V4, 2026-12-30:** estilo dos carros, das pessoas e das fachadas aprovado no A54; palmeiras, terrenos, moto, baú, mãos e sapatos vieram depois. No A54, 60 quadros por segundo nas três cidades e nas três câmeras. Falta medir num iPhone e num celular mais fraco. Para as próximas: `src/pinturas.js` pinta faróis, vidros, roupas e rostos por cima do modelo; em `src/texturas.js`, só vidro pode ser azulado, porque é pela cor que a parede sabe o que reflete; o capim usa um sorteio próprio, para não mudar o resto da quadra.
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
 - **João Pessoa com 5 km de lado e sem os vazios, 2026-12-30:** `raio` foi de 1500 para 2500 m no Centro e na Orla; os dois quadrados não se sobrepõem. Vias de carro e a pé: 2.476 no Centro e 1.958 na Orla. Os 3 vazios que eram falha: o mangue do Sanhauá, que a ESA marca com uma classe que o gerador não lia; o lago de 42 ha da pedreira, que não está no OpenStreetMap e foi traçado sobre a foto do INPE; e o mato, com o desenho novo de Campina Grande. As 20 maiores áreas vazias de cada mapa foram olhadas na foto, sem bairro faltando; dois galpões da Orla, perto de (-2440, -2090) e (170, 1635), não estão em nenhuma fonte. Olhadas uma a uma as 141 construções que só a foto mostra e as 169 torres novas: saíram 29 e 23, erradas ou duvidosas. No Centro, 44 nuvens e sombras entraram em `fotoNuvens`; ali os telhados são inventados. Corredor de prédio-garagem deixou de virar rua. No A54, 60 quadros por segundo nas três câmeras e abertura de 4,4 s no Centro e 4,2 s na Orla. Aprovado no A54 por quem mantém o projeto. Falta alguém da cidade conferir as ruas da área nova, e alguém pôr o lago no OpenStreetMap.
