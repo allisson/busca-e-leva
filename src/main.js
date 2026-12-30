@@ -80,9 +80,9 @@ async function jogar(id, cidade, app, meu) {
   render.shadowMap.type = T.PCFShadowMap;
   render.toneMapping = T.NeutralToneMapping; // segura o branco estourado sem lavar as cores
   const cena = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 0.3, 1800);
-  cena.fog = new T.Fog(NEVOA, 260, 1250);
-  cena.add(new T.HemisphereLight('#cfe3ff', '#d0ae88', 2.5));
-  const sol = new T.DirectionalLight('#ffe0b0', 3.4);
+  cena.fog = new T.Fog(NEVOA, 120, 1150);
+  cena.add(new T.HemisphereLight('#cddcf0', '#a8957f', 1.9));
+  const sol = new T.DirectionalLight('#ffe6c4', 3.5);
   sol.castShadow = true;
   sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
   Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 420 });

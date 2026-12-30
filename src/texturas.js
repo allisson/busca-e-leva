@@ -90,15 +90,21 @@ export function criarTexturas() {
       for (const X of [0, 256]) { x.fillStyle = '#4d483fb0'; x.fillRect(X, 0, 4, a); }
     }),
     tatil: tela(128, 128, (x, l) => {
-      x.fillStyle = '#c9a23c'; x.fillRect(0, 0, l, l); x.strokeStyle = '#86691f'; x.lineWidth = 3; x.strokeRect(0, 0, l, l);
-      for (const Y of [20, 50, 80, 110]) { x.fillStyle = '#7d611c80'; x.fillRect(10, Y - 5, 108, 13); x.fillStyle = '#e3c05c'; x.fillRect(10, Y - 7, 108, 10); }
+      x.fillStyle = '#ab8f4c'; x.fillRect(0, 0, l, l); x.strokeStyle = '#75602d'; x.lineWidth = 3; x.strokeRect(0, 0, l, l);
+      for (const Y of [20, 50, 80, 110]) { x.fillStyle = '#6b572a80'; x.fillRect(10, Y - 5, 108, 13); x.fillStyle = '#bfa566'; x.fillRect(10, Y - 7, 108, 10); }
     }),
     grama: tela(1024, 1024, (x, l, a, r) => {
-      x.fillStyle = '#6d8a45'; x.fillRect(0, 0, l, a);
+      x.fillStyle = '#75805a'; x.fillRect(0, 0, l, a);
       for (let i = 0; i < 24; i++) manchar(x, r() * l, r() * a, 50 + r() * 90, r() < 0.5 ? '#4d6a30' : '#a59a58', 0.25);
-      for (let i = 0; i < 26000; i++) { x.fillStyle = `hsl(${72 + r() * 30} ${28 + r() * 20}% ${27 + r() * 24}%)`; x.fillRect(r() * l, r() * a, 1.6, 4 + r() * 7); }
+      for (let i = 0; i < 26000; i++) { x.fillStyle = `hsl(${62 + r() * 30} ${14 + r() * 16}% ${27 + r() * 22}%)`; x.fillRect(r() * l, r() * a, 1.6, 4 + r() * 7); }
     }),
-    piso: tela(1024, 1024, (x, l, a, r) => { granulado(x, l, a, r, '#a89a84', ['#a09279', '#b1a48f', '#988a72', '#b9ad98'], 26000, 3); for (let i = 0; i < 24; i++) manchar(x, r() * l, r() * a, 40 + r() * 90, r() < 0.5 ? '#6f7d45' : '#7a6750', 0.22); }),
+    piso: tela(1024, 1024, (x, l, a, r) => { // terra batida: manchas, pedrisco com sombra e capim seco ralo
+      granulado(x, l, a, r, '#9c8a72', ['#8f7d65', '#a8967e', '#85735c', '#b3a38c'], 30000, 2.6);
+      const volta = (X, Y, R, c, f) => { for (const dx of [-l, 0, l]) for (const dy of [-a, 0, a]) manchar(x, X + dx, Y + dy, R, c, f); };
+      for (let i = 0; i < 34; i++) volta(r() * l, r() * a, 50 + r() * 120, ['#6a5540', '#b9a888', '#6d6b42'][i % 3], 0.24);
+      for (let i = 0; i < 900; i++) { const X = r() * l, Y = r() * a, t = 1.2 + r() ** 4 * 7; x.fillStyle = '#3a2c1e70'; x.beginPath(); x.ellipse(X + t * 0.4, Y + t * 0.5, t, t * 0.8, 0, 0, 7); x.fill(); x.fillStyle = `hsl(${28 + r() * 12} ${8 + r() * 10}% ${50 + r() * 22}%)`; x.beginPath(); x.ellipse(X, Y, t, t * 0.75, r() * 3, 0, 7); x.fill(); }
+      for (let i = 0; i < 150; i++) { const X = r() * l, Y = r() * a, L = 9 + r() * 20; for (let k = 0; k < 26; k++) { const g = r() * 6.283; x.strokeStyle = `hsl(${44 + r() * 26} ${20 + r() * 16}% ${30 + r() * 30}%)`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X + (r() - 0.5) * L, Y + (r() - 0.5) * L); x.lineTo(X + Math.cos(g) * L, Y + Math.sin(g) * L); x.stroke(); } }
+    }),
     telha: tela(512, 512, (x, l, a, r) => {
       for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) {
         const w = l / 12, X = i * w, Y = j * 64, L = 40 + r() * 13, H = 12 + r() * 7, g = x.createLinearGradient(X, 0, X + w, 0);
@@ -136,14 +142,14 @@ export const texturaAberturas = () => tela(1024, 1024, (x, _l, _a, r) => {
   const ripas = (c, X, Y, L, A, passo) => { cheio(c, X, Y, L, A); for (let y = Y; y < Y + A; y += passo) { cheio('#00000058', X, y, L, passo * 0.3); cheio('#ffffff30', X, y + passo * 0.4, L, 2); } };
   // portas
   celula(0, 0, () => { cheio('#6b4327'); for (const X of [28, 140]) for (const [Y, A] of [[24, 92], [130, 104]]) relevo('#7f5130', X, Y, 88, A); cheio('#d9b650', 226, 128, 14, 26); });
-  celula(1, 0, () => { cheio('#33586e'); for (const X of [16, 134]) ripas('#3f6b85', X, 14, 106, 226, 13); cheio('#d5d5cc', 124, 122, 8, 28); });
+  celula(1, 0, () => { cheio('#4a5a4c'); for (const X of [16, 134]) ripas('#5b6d5c', X, 14, 106, 226, 13); cheio('#d5d5cc', 124, 122, 8, 28); });
   celula(2, 0, () => { cheio('#e8e6df'); vidro(22, 16, 212, 224); for (let X = 22; X < 236; X += 30) cheio('#e8e6df', X, 16, 7, 224); for (const Y of [84, 160]) cheio('#e8e6df', 16, Y, 224, 9); });
   celula(3, 0, () => { cheio('#5b6b4e'); for (let X = 10; X < 250; X += 34) { cheio('#6c7d5d', X, 8, 28, 240); cheio('#00000050', X + 28, 8, 5, 240); } vidro(76, 34, 104, 62); });
   // janelas
   celula(0, 1, () => { cheio('#ecebe6'); vidro(14, 14, 108, 226); vidro(134, 14, 108, 226); });
   celula(1, 1, () => { cheio('#6b4327'); vidro(76, 14, 104, 228); ripas('#84532f', 8, 10, 64, 236, 15); ripas('#84532f', 184, 10, 64, 236, 15); cheio('#84532f', 124, 14, 8, 228); });
   celula(2, 1, () => { cheio('#ecebe6'); vidro(12, 12, 232, 232); cheio('#ecebe6', 124, 12, 8, 232); for (let X = 20; X < 250; X += 27) cheio('#f7f5ee', X, 0, 6, 256); for (const Y of [60, 186]) cheio('#f7f5ee', 0, Y, 256, 7); });
-  celula(3, 1, () => { cheio('#3d6d7c'); for (const X of [16, 134]) for (const Y of [14, 132]) vidro(X, Y, 106, 108); });
+  celula(3, 1, () => { cheio('#5a5e5c'); for (const X of [16, 134]) for (const Y of [14, 132]) vidro(X, Y, 106, 108); });
   // portões
   celula(0, 2, () => { cheio('#77808a'); for (let X = 0; X < 256; X += 18) { cheio('#8d969f', X, 0, 9, 256); cheio('#00000040', X + 14, 0, 4, 256); } cheio('#5c646c', 124, 0, 8, 256); cheio('#5c646c', 0, 120, 256, 8); });
   celula(1, 2, () => { cheio('#2a2d2c'); cheio('#4d4a42', 0, 170, 256, 86); for (let X = 6; X < 256; X += 21) { cheio('#f0eee6', X, 0, 8, 256); } for (const Y of [24, 128, 232]) cheio('#f0eee6', 0, Y, 256, 10); });
@@ -172,16 +178,25 @@ export const texturaMarcas = () => tela(1024, 512, (x, _l, _a, r) => {
   x.restore();
 });
 
-// Folhas em tons de cinza, que cada árvore colore: ramo, folha de palmeira, folhagem fechada e casca.
+// Folhas em tons de cinza, que cada árvore colore: ramo, folha de palmeira, folhagem fechada, casca e, embaixo, dois tufos de capim.
 export const texturaPlantas = () => {
-  const t = tela(1024, 512, (x, _l, _a, r) => {
-    x.fillStyle = '#9a9a9a0c'; x.fillRect(0, 0, 1024, 512); // sem isto a borda das folhas escurece ao longe
+  const t = tela(1024, 1024, (x, _l, _a, r) => {
+    x.fillStyle = '#9a9a9a0c'; x.fillRect(0, 0, 1024, 1024); // sem isto a borda das folhas escurece ao longe
     const folha = (X, Y, a, c) => { const L = 60 + r() * 30; x.save(); x.translate(X, Y); x.rotate(a); x.fillStyle = `hsl(0 0% ${L}%)`; x.beginPath(); x.ellipse(c / 2, 0, c / 2, c * 0.21, 0, 0, 7); x.fill(); x.fillStyle = '#00000030'; x.fillRect(0, 0, c, 1.5); x.restore(); };
     for (let i = 0; i < 520; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (170 + 45 * Math.sin(a * 5 + 1)); folha(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, a + (r() - 0.5) * 2, 24 + r() * 18); }
-    x.fillStyle = '#8a8a8a'; x.fillRect(516, 124, 500, 7);
-    for (let X = 520; X < 1010; X += 7) for (const s of [-1, 1]) { const c = 112 * Math.sin(Math.min(1, (X - 505) / 160) * 1.57) * (1 - ((X - 512) / 520) ** 3); x.strokeStyle = `hsl(0 0% ${58 + r() * 32}%)`; x.lineWidth = 5; x.beginPath(); x.moveTo(X, 128); x.lineTo(Math.min(1020, X + c * 0.45), 128 + s * c); x.stroke(); }
+    for (let X = 522; X < 1012; X += 5.5) for (const s of [-1, 1]) { // folíolos pontudos, com falhas
+      if (r() < 0.07) continue;
+      const c = (100 + r() * 24) * Math.sin(Math.min(1, (X - 500) / 130) * 1.57) * (1 - ((X - 512) / 530) ** 3), px = Math.min(1021, X + c * (0.4 + r() * 0.25)), py = 128 + s * c, g = 3.4 + r() * 1.8;
+      x.fillStyle = `hsl(0 0% ${50 + r() * 42}%)`; x.beginPath(); x.moveTo(X - g, 128); x.quadraticCurveTo((X + px) / 2 - g, 128 + s * c * 0.45, px, py); x.quadraticCurveTo((X + px) / 2 + g, 128 + s * c * 0.4, X + g, 128); x.fill();
+    }
+    x.fillStyle = '#c4c4c4'; x.beginPath(); x.moveTo(512, 122); x.lineTo(1020, 127); x.lineTo(1020, 129); x.lineTo(512, 134); x.fill();
     x.save(); x.beginPath(); x.rect(512, 256, 256, 256); x.clip(); x.fillStyle = '#555'; x.fillRect(512, 256, 256, 256); for (let i = 0; i < 500; i++) folha(512 + r() * 256, 256 + r() * 256, r() * 6.3, 24 + r() * 14); x.restore();
     x.fillStyle = '#b5b5b5'; x.fillRect(768, 256, 256, 256); for (let i = 0; i < 260; i++) { x.fillStyle = r() < 0.6 ? '#00000030' : '#ffffff30'; x.fillRect(768 + r() * 256, 256 + r() * 256, 3 + r() * 5, 20 + r() * 50); }
+    for (const [X0, alto, qtd, semente] of [[0, 490, 95, 0.3], [512, 440, 80, 0]]) for (let i = 0; i < qtd; i++) { // touceiras: capim seco com espiga e mato baixo
+      const d = (r() - 0.5) * 2, X = X0 + 256 + d * 60, H = alto * (0.3 + r() * 0.7) * (1 - 0.45 * d * d), px = X0 + 256 + d * 150 + (r() - 0.5) * 170, py = 1022 - H, g = (X0 ? 5 : 3) + r() * 4;
+      x.fillStyle = `hsl(0 0% ${46 + r() * 46}%)`; x.beginPath(); x.moveTo(X - g, 1024); x.quadraticCurveTo(X - g, 1024 - H * 0.6, px, py); x.quadraticCurveTo(X + g * 1.6, 1024 - H * 0.55, X + g, 1024); x.fill();
+      if (r() < semente) { x.beginPath(); x.ellipse(px, py + 16, 4.5, 20, (px - X) / H * 0.8, 0, 7); x.fill(); }
+    }
   });
   t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
   return t;

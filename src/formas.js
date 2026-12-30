@@ -88,13 +88,14 @@ export function contorno(meiaLargura, meiaAltura, raio, passos = 3) {
   return p;
 }
 
+// Peça sem um dos `extras` entra com zeros nele.
 export function juntar(geos, extras = []) {
   const g = new T.BufferGeometry();
   for (const k of ['position', 'normal', 'color', ...extras]) {
-    const partes = geos.map(x => x.attributes[k].array), v = new Float32Array(partes.reduce((s, p) => s + p.length, 0));
+    const com = geos.find(x => x.attributes[k])?.attributes[k], de = com?.itemSize ?? 2, partes = geos.map(x => x.attributes[k]?.array ?? new Float32Array(x.attributes.position.count * de)), v = new Float32Array(partes.reduce((s, p) => s + p.length, 0));
     let i = 0;
     for (const p of partes) { v.set(p, i); i += p.length; }
-    g.setAttribute(k, new T.BufferAttribute(v, geos[0].attributes[k].itemSize));
+    g.setAttribute(k, new T.BufferAttribute(v, de));
   }
   return g;
 }

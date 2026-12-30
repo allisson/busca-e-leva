@@ -250,8 +250,10 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 
 ## 5. Visual e som
 
-- 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima e o nível de detalhe do Gêteá, sem copiar código, arte, vozes ou nome.
+- 3D realista, com cores sóbrias, céu com nuvens, sombras, água animada e trânsito. A referência é o clima e o nível de detalhe do Gêteá, sem copiar código, arte, vozes ou nome.
 - Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
+- **Carros** em três formas genéricas, hatch, sedã e utilitário, nas cores comuns da rua. Nenhuma copia um modelo real, e as placas são inventadas. A roupa das pessoas tem dobras e estampas.
+- **Terreno vazio** tem terra, pedrisco e capim, que some ao longe. Parede tem marca de chuva, e janela espelha o céu.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
 - Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo, que é a inicial. Tudo que é visual precisa funcionar nas três.
 - **A pé, no toque,** um direcional só faz tudo: para cima anda, para o lado anda virando, para baixo anda para trás. Ele aparece onde o dedo encosta, em qualquer ponto da parte de baixo da tela, e acompanha o dedo. Pouco dedo anda devagar e vira pouco. Na câmera de cima, o jogador vai para onde o dedo aponta na tela.

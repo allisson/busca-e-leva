@@ -1,6 +1,6 @@
 // Decide o que cada fachada tem e onde: portas, janelas, portões e vitrines. Sem 3D.
-const TONS = ['#f1ebdd', '#ecdcb8', '#e3c4a6', '#c5d5c8', '#b7ccd3', '#e6cbbf', '#e2dfd5', '#d5dabf', '#e0bdb0', '#cfc9d8', '#f6f4ee', '#e6d29c', '#c79c86', '#9db8ae'];
-const BARRADOS = [null, '#8a5a44', '#5f6f74', '#a9745a', '#6f7f6a', '#b9b2a4', '#7d6a86'];
+const TONS = ['#e0dbce', '#d6cbb0', '#cbb6a2', '#b9c4bb', '#aebcc1', '#d2beb5', '#d1cfc7', '#c4c8b5', '#cbb2a9', '#c1bcc7', '#e6e4dc', '#ccbf9b', '#af9487', '#96a7a1'];
+const BARRADOS = [null, '#745445', '#586366', '#906b59', '#657062', '#a7a093', '#625d57'];
 const TAMANHO = { porta: [0.95, 2.15, 0], janela: [1.4, 1.15, 1], portao: [2.6, 2.35, 0], vitrine: [2.7, 2.35, 0], enrolar: [2.3, 2.45, 0], varanda: [1.7, 2.2, 0] };
 const FOLGA = 0.42;
 
@@ -10,7 +10,7 @@ const um = (l, sorte) => l[Math.floor(sorte() * l.length)];
 export function sortearEstilo(sorte, vizinho) {
   let tom, barrado, topo;
   do { tom = um(TONS, sorte); barrado = um(BARRADOS, sorte); topo = um(['telhado', 'telhado', 'telhado', 'reta', 'degrau', 'frontao'], sorte); } while (vizinho && tom === vizinho.tom);
-  return { tom, barrado, topo, moldura: um(['#f7f4ec', '#f7f4ec', '#e9e2d2', tom], sorte), modelo: Math.floor(sorte() * 4), toldo: um(['#c8402f', '#2f6f78', '#3f7d3c', '#e0a030', '#2f5aa0'], sorte) };
+  return { tom, barrado, topo, moldura: um(['#dcd8ce', '#e6e2d8', '#c9c3b5', tom], sorte), modelo: Math.floor(sorte() * 4), toldo: um(['#8f3a2e', '#355c63', '#476646', '#b0843c', '#364f78'], sorte) };
 }
 
 // Aberturas de um andar, da esquerda para a direita de quem olha da rua: { tipo, modelo, x, y, l, a }.
