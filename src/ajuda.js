@@ -7,7 +7,7 @@ const NA_CURVA = 5, FREIA = 10; // m/s na esquina, e quanto ele reduz para chega
 const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
 const prende = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export const criarAjuda = () => ({ curva: null, solta: 0, preso: 0, vai: [], feita: -1 });
+export const criarAjuda = () => ({ curva: null, solta: 0, preso: 0, vai: [], feita: -1, pedida: null });
 
 const trecho = (nos, de, v) => { const a = nos[de], b = nos[v.no]; return { de, v, x: a.x, z: a.z, ux: (b.x - a.x) / v.d, uz: (b.z - a.z) / v.d }; };
 // Quanto se vira, para a esquerda, para passar de um trecho ao outro
@@ -114,11 +114,23 @@ function esquina(nos, atual, andou, para, v, ate = 12 + v * 2, placa) {
   return l[0] && !l[0].saida.v.livre ? l.find(q => q.saida.v.livre && q.m < l[0].m + 20) ?? l[0] : l[0];
 }
 
-// `vira`: o volante, de -1 a 1. `para`: o ângulo da saída pedida. `alcance`: a quantos metros a esquina já vale. `placa`: a curva que a Placa mostra, se já é hora de virar. `eu`: x, z, h, v e sobe. Devolve quanto virar e a velocidade máxima, ou null quando
+// Um toque basta, sem segurar o botão: a curva que a Placa mostra fica pedida até ele chegar nela, e tocar no outro lado desiste.
+// `curva`: a que a Placa mostra. `vire`: já é hora. `livre`: anda sem caminho a seguir, e o toque vale para a esquina que vier logo.
+const LEMBRA = 1.5; // segundos
+export function lembrar(ajuda, lado, { curva, vire, livre }, dt) {
+  const no = curva?.no ?? null;
+  if (lado) { ajuda.pedida = livre || no !== null && curva.lado === lado ? { lado, no, resta: LEMBRA } : null; return lado; }
+  const p = ajuda.pedida;
+  if (!p) return 0;
+  if (p.no === null ? !livre || !ajuda.curva && (p.resta -= dt) <= 0 : no !== null && no !== p.no) ajuda.pedida = null;
+  return ajuda.pedida && (livre || vire && no === p.no) ? p.lado : 0;
+}
+
+// `vira`: o volante, de -1 a 1. `para`: o ângulo da saída pedida. `alcance`: a quantos metros a esquina já vale. `placa`: a curva que a Placa mostra, se já é hora de virar. `fila`: parado atrás de alguém. `solto`: o lado vem de um toque que já acabou. `eu`: x, z, h, v e sobe. Devolve quanto virar e a velocidade máxima, ou null quando
 // a virada é toda do jogador: sem rua por perto, de ré, ou bem devagar com o dedo todo para um lado que não tem esquina.
-export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa }, gira, dt) {
+export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa, fila, solto }, gira, dt) {
   const lado = Math.abs(vira) > FORTE ? Math.sign(vira) : 0;
-  ajuda.preso = lado && Math.abs(eu.v) < 0.5 ? ajuda.preso + dt : 0;
+  ajuda.preso = lado && !fila && !solto && Math.abs(eu.v) < 0.5 ? ajuda.preso + dt : 0;
   ajuda.solta = lado ? ajuda.solta - dt : 0;
   if (baixo || eu.v < -0.1 || ajuda.preso > 1) { ajuda.curva = null; return null; }
 
@@ -126,7 +138,7 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa }
   if (c) {
     const { d, s } = naLinha(c.pts, eu, c.s), falta = c.esquina - s;
     c.s = Math.max(c.s, s);
-    if (falta < -3 && d < 1.5 && Math.abs(angulo(c.rumo - eu.h)) < 0.45) { ajuda.curva = null; ajuda.solta = 1.5; ajuda.vai = c.vai; ajuda.feita = c.no; } // o dedo ainda está de lado: não emenda outra curva
+    if (falta < -3 && d < 1.5 && Math.abs(angulo(c.rumo - eu.h)) < 0.45) { ajuda.curva = null; ajuda.solta = 1.5; ajuda.pedida = null; ajuda.vai = c.vai; ajuda.feita = c.no; } // o dedo ainda está de lado: não emenda outra curva
     else if (d > 12 || lado === -c.lado || !lado && falta > 6) ajuda.curva = null;
     else return naCurva(c, eu, gira);
   }
@@ -151,8 +163,8 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa }
       if (e.m < 0) ajuda.curva.pts = linha(depois, desvios.slice(1), 0);
       return naCurva(ajuda.curva, eu, gira);
     }
-    if (eu.v < LIVRE) return null;
-    beira = true;
+    if (eu.v < LIVRE && !solto && placa?.lado !== lado) return null;
+    beira = !solto;
   }
   // Pouco dedo desloca dentro da rua; sem ele, volta para o meio da faixa
   const borda = Math.max(0, q.v.rua.l / 2 - 1), leve = beira || !lado && Math.abs(vira) > LEVE;
