@@ -587,7 +587,7 @@ async function jogar(id, cidade, app, meu, hora) {
   let ajuda, curva, auto;
   function recomecar() { ajuda = criarAjuda(); curva = null; auto = { espera: 0, parado: 0, preso: 0, re: 0, freou: 0, meia: null, ignora: null, alvo: null }; }
   recomecar();
-  // O jogo acelera, mantém a faixa e para no lugar; virar e frear são do jogador
+  // O jogo acelera, para no lugar e, sem dedo na tela, mantém a faixa; virar e frear são do jogador
   function guiarPorToque(dt, gira) {
     const lado = volante, alvo = passeio ? null : pedido.lugar, a = auto;
     if (a.alvo !== alvo) Object.assign(a, { alvo, ignora: null, parado: 0 });

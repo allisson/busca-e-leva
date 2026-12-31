@@ -666,17 +666,17 @@ test('a ajuda na direção leva o Veículo torto de volta à faixa', () => {
 test('a ajuda na direção espera a esquina, completa a curva e sai na faixa', () => {
   const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200]), via([0, 0, 0, -200])]);
   for (const V of [VEICULOS.moto, VEICULOS.carro]) for (const [dedo, lado] of [[DIREITA, 1], [ESQUERDA, -1]]) for (const antes of [25, 12, -2]) {
-    const t = dirigirCom(malha, { x: -antes, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, (_, s) => s < 3 ? dedo : {}, 9, V), fim = t.at(-1);
+    const t = dirigirCom(malha, { x: -antes, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, (_, s) => s < 3 ? { ...dedo, solto: true } : {}, 9, V), fim = t.at(-1);
     assert.ok(Math.abs(fim.x + 1.75 * lado) < 0.4 && fim.z * lado > 30, `${antes} m antes, lado ${lado}: ${fim.x.toFixed(1)}, ${fim.z.toFixed(1)}`);
     if (antes > 0) assert.ok(t.every(p => Math.abs(p.z) < 4.5 || Math.abs(p.x) < 4.5), 'sem cortar pela calçada');
   }
 });
 
-test('a ajuda na direção só larga o guidão devagar, de ré e longe da rua', () => {
+test('a ajuda na direção larga o guidão com o dedo na tela, de ré e longe da rua', () => {
   const malha = criarMalha([via([0, 0, 400, 0])]), eu = { x: 100, z: 1.75, h: Math.PI / 2, v: 5, sobe: 0 }, livre = (e, p) => ajudar(criarAjuda(), malha, e, { baixo: false, vira: 0, ...p }, 1.5, 0.03);
-  assert.equal(livre({ ...eu, v: 2 }, DIREITA), null, 'bem devagar dá para sair da rua');
-  for (const V of [VEICULOS.moto, VEICULOS.carro]) for (const dedo of [DIREITA, ESQUERDA]) assert.ok(dirigirCom(malha, { ...eu }, () => dedo, 8, V).every(p => Math.abs(p.z) < 3.5), 'andando, o dedo todo para o lado não tira da rua');
+  for (const v of [2, 11]) for (const dedo of [DIREITA, ESQUERDA]) assert.equal(livre({ ...eu, v }, dedo), null, 'em qualquer velocidade, quem vira é o dedo');
   assert.equal(livre(eu, { baixo: true }), null);
+  for (const V of [VEICULOS.moto, VEICULOS.carro]) for (const dedo of [DIREITA, ESQUERDA]) for (const s of [0.5, 1]) assert.ok(Math.abs(dirigirCom(malha, { ...eu, x: 200, v: 9 }, (_, t) => t < s ? dedo : {}, s + 6, { ...V, max: 11 }).at(-1).z) < 3.5, `soltou depois de ${s} s: volta para a rua`);
   assert.equal(livre({ ...eu, z: 40 }, {}), null);
   assert.ok(livre(eu, {}));
 });
@@ -691,7 +691,7 @@ test('a ajuda na direção faz as esquinas das cidades', async () => {
       const h = Math.atan2(b.x - n.x, b.z - n.z), lados = b.viz.map(s => { const r = Math.atan2(malha[s.no].x - b.x, malha[s.no].z - b.z) - h; return Math.atan2(Math.sin(r), Math.cos(r)); }).filter(r => Math.abs(r) > 0.7 && Math.abs(r) < 2.4);
       if (!lados.length) continue;
       total++;
-      const o = pistas(v.rua).mao[0], t = dirigirCom(malha, { x: n.x - Math.cos(h) * o, z: n.z + Math.sin(h) * o, h, v: 8, sobe: 0 }, (_, s) => s < 2.5 ? (lados[0] < 0 ? DIREITA : ESQUERDA) : {}, 6);
+      const o = pistas(v.rua).mao[0], t = dirigirCom(malha, { x: n.x - Math.cos(h) * o, z: n.z + Math.sin(h) * o, h, v: 8, sobe: 0 }, (_, s) => s < 2.5 ? { ...lados[0] < 0 ? DIREITA : ESQUERDA, solto: true } : {}, 6);
       const longe = t.map(p => { const [q] = ruaEm(malha, p.x, p.z, true); return q.d > q.v.rua.l / 2; });
       passos += t.length; fora += longe.filter(Boolean).length; if (!longe.slice(-30).some(Boolean)) feitas++;
     }
@@ -700,14 +700,22 @@ test('a ajuda na direção faz as esquinas das cidades', async () => {
   }
 });
 
-test('com os botões de virar, o Veículo responde na hora e só pega a esquina perto dela', () => {
-  const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200]), via([0, 0, 0, -200])]);
-  for (const V of [VEICULOS.moto, VEICULOS.carro]) for (const dedo of [DIREITA, ESQUERDA]) {
-    const longe = dirigirCom(malha, { x: -100, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, () => ({ ...dedo, alcance: 14 }), 1, V);
-    assert.ok(Math.abs(longe.at(-1).z - 1.75) > 0.4 && longe.every(p => Math.abs(p.z) < 3.5), `desloca logo, sem sair da rua: ${longe.at(-1).z}`);
-    const perto = dirigirCom(malha, { x: -60, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, e => e.x > -14 && e.x < 6 && Math.abs(e.z) < 4 ? { ...dedo, alcance: 14 } : {}, 10, V).at(-1);
-    assert.ok(perto.z * -dedo.vira > 15 && Math.abs(perto.x + 1.75 * -dedo.vira) < 0.5, `faz a esquina: ${perto.x}, ${perto.z}`);
+test('com o dedo na tela, o Veículo vira na hora, menos na curva da Placa, que espera a esquina', () => {
+  const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200]), via([0, 0, 0, -200])]), campo = caminhosAte(malha, noMaisPerto(malha, 0, 200));
+  const placaDe = eu => { const c = proximaCurva(malha, campo, eu); return c && !c.volta && c.m < 30 ? c : null; };
+  for (const V of [VEICULOS.moto, VEICULOS.carro]) {
+    // No meio da quadra, e também a 20 m da esquina para o lado que a Placa não mostra
+    for (const [x, dedo] of [[-100, DIREITA], [-100, ESQUERDA], [-20, ESQUERDA]]) {
+      const fim = dirigirCom(malha, { x, z: 1.75, h: Math.PI / 2, v: 11, sobe: 0 }, eu => ({ ...dedo, alcance: 14, placa: placaDe(eu) }), 0.7, V).at(-1);
+      assert.ok((fim.h - Math.PI / 2) * dedo.vira > 0.4, `virou ${fim.h - Math.PI / 2} a partir de ${x}`);
+    }
+    // Quem demora a soltar depois da curva da Placa não vira de novo; quem solta e aperta, vira na hora
+    const curva = (segura, V) => { let fez = null; return dirigirCom(malha, { x: -40, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, (eu, s) => { if (fez === null && eu.z > 8) fez = s; const placa = placaDe(eu); return (placa || eu.x > -28) && (fez === null || s < fez + segura) ? { ...DIREITA, alcance: 14, placa } : { alcance: 14 }; }, 8, V).at(-1); };
+    for (const segura of [0, 1]) { const fim = curva(segura, V); assert.ok(fim.z > 20 && Math.abs(fim.x + 1.75) < 0.5, `segurou ${segura} s a mais: ${fim.x}, ${fim.z}`); }
   }
+  const ajuda = { ...criarAjuda(), solta: 1, virou: -1 }, pede = p => ajudar(ajuda, malha, { x: -100, z: 1.75, h: Math.PI / 2, v: 9, sobe: 0 }, { baixo: false, alcance: 14, ...p }, 1.5, 1 / 30);
+  assert.ok(pede(DIREITA)); assert.equal(pede(ESQUERDA), null, 'o outro lado vale na hora');
+  ajuda.solta = 1; pede({ vira: 0 }); assert.equal(pede(DIREITA), null, 'soltou e apertou de novo');
 });
 
 test('a placa avisa a próxima curva do caminho, e o Veículo para no lugar e atrás dos carros', () => {
@@ -770,11 +778,14 @@ test('um toque curto basta: a curva fica pedida até a esquina, e tocar no outro
     assert.ok(vai(x => x > -80 && x < -78 ? lado : 0, 0, V).x > 20, 'sem caminho a seguir, o toque de longe não vale');
     assert.ok(vai(x => x > -29 && x < -27 ? lado : x > -25 && x < -23 ? -lado : 0, -200 * lado, V).x > 20, 'o outro lado desiste');
   }
+  const ajuda = criarAjuda(), livre = { curva: null, vire: false, livre: true };
+  for (let i = 0; i < 12; i++) assert.equal(lembrar(ajuda, 1, livre, 1 / 30), 1);
+  assert.equal(lembrar(ajuda, 0, livre, 1 / 30), 0, 'sem caminho a seguir, segurar é volante e não deixa curva pedida');
 });
 
 test('parado na fila com o botão apertado, o Veículo não gira no lugar', () => {
-  const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200])]), eu = { x: -12, z: 1.75, h: Math.PI / 2, v: 0, sobe: 0 }, ajuda = criarAjuda();
-  let r; for (let i = 0; i < 90; i++) r = ajudar(ajuda, malha, eu, { baixo: false, ...DIREITA, alcance: 14, fila: true }, 1.5, 1 / 30);
+  const malha = criarMalha([via([-200, 0, 0, 0]), via([0, 0, 200, 0]), via([0, 0, 0, 200])]), eu = { x: -12, z: 1.75, h: Math.PI / 2, v: 0, sobe: 0 }, ajuda = criarAjuda(), placa = proximaCurva(malha, caminhosAte(malha, noMaisPerto(malha, 0, 200)), eu);
+  let r; for (let i = 0; i < 90; i++) r = ajudar(ajuda, malha, eu, { baixo: false, ...DIREITA, alcance: 14, fila: true, placa }, 1.5, 1 / 30);
   assert.ok(r && Math.abs(r.vira) < 0.9, 'a ajuda continua com a curva');
 });
 
