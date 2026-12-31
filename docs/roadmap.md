@@ -50,6 +50,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, as J, do je
 | 9 | Ladeiras | 8 | ☐ |
 | 10 | Marcos do Centro | M1 | ☐ |
 | V6 | Visual: dia ou noite | V5 | ☑ |
+| 11 | Detalhes do dia a dia | 10 | ☐ |
 
 ---
 
@@ -447,6 +448,20 @@ O que o OpenStreetMap tinha em 26/12/2026, para planejar. Construções da Overt
 - [x] Medir num celular de verdade, nas três câmeras.
 - [x] **Pronto quando:** quem mantém o projeto aprovou o visual, e a noite fica na meta de desempenho.
 
+### Sessão 11: Detalhes do dia a dia
+
+**Objetivo:** a rua tem o que a criança conhece e usa para se localizar, no lugar certo.
+
+- [x] Postos, escolas, igrejas, farmácias, bancos e estação, sem marca.
+- [x] Bancos, lixeiras, mesas, aparelhos de ginástica e brinquedos nas praças.
+- [x] Lombadas e travessias elevadas, com o trânsito reduzindo.
+- [x] Trilhos, passagens de nível e escadarias.
+- [x] Caixas-d'água, antenas e linhas de energia.
+- [x] Placas com o nome das ruas nas esquinas.
+- [ ] Medir no A54, nas três câmeras, de dia e de noite.
+- [ ] Gerar de novo os dois mapas de João Pessoa.
+- [ ] **Pronto quando:** alguém de Campina Grande passeou e reconheceu os lugares, e o A54 segue na meta.
+
 ---
 
 ## Depois
@@ -509,3 +524,4 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Mureta do Açude Velho, 2026-12-31:** vista da calçada, ela tinha frestas nas quinas, dentes perto do Museu dos Três Pandeiros e muretas cruzadas na esquina onde um canal deságua. Agora é uma linha só, com as quinas emendadas; o recuo em volta do calçadão é suave, e o vão até a mureta ganha piso. Vale para todo lago e canal das três telas: a mureta não entra mais em outra água. O gerador descarta a sobra de canal com menos de 10 m que sai de baixo da rua e já deságua no lago; só havia uma, em Campina Grande.
 - **Viaduto Elpídio de Almeida, 2026-12-31:** a mureta abria na emenda entre dois trechos do mapa e dava um degrau onde a largura muda, e havia carro estacionado na pista e colado na parede da rampa. Agora cada ponta se emenda com a do vizinho, no meio-termo das larguras (`ma` e `mb`, em `src/viadutos.js`), e `estaciona` recusa vaga a menos de 3 m da pista. Oito cabos desciam depois do fim da mureta: os do tronco agora ficam a 5,5 m um do outro, e todos acabam no topo dela. No A54, com toque, por cima nos dois sentidos e pelas ruas de baixo, apareceram mais dois defeitos: na ladeira a beirada da rampa passava do chão antes da mureta, e quem seguia pela Manoel Tavares ficava preso numa borda invisível (agora `altura`, em `src/viadutos.js`, faz a pista acompanhar o terreno quando está rente a ele); e a pintura mostrava 2 faixas onde o trânsito anda em 3. A ponta baixa da mureta agora também segura o carro, e se abre onde a rua do lado entra na rampa. Com a mesma rota, sem gravar a tela, 57 quadros por segundo antes e depois.
 - **Volante sem ajuda, 2026-12-31:** quem mantém o projeto achou que manter a faixa atrapalhava. A ajuda na direção saiu: no toque, o jogo não mira mais a faixa, não completa a esquina e não dá a meia-volta. Só com isso, a reta virou zigue-zague: um toque de 0,15 s virava o carro 13°, porque o botão pedia a força toda e o Veículo seguia girando depois de soltar. O volante agora começa com 35% da força, firma em 0,5 s e endireita depressa, e o mesmo toque vira 3°. Na simulação, a esquina sai cerca de 1,5 m mais aberta. A regra está em `src/direcional.js`. Aprovado no A54 por quem mantém o projeto. Falta ver uma criança usar e testar no iPhone.
+- **Sessão 11, em andamento, 2026-12-31:** os detalhes vêm todos do OpenStreetMap, pelo gerador (`ferramentas/detalhes.mjs`); as regras ficam em `src/detalhes.js`, e o desenho, em `src/mundo.js`. O VLT está marcado como em obra e os outros trilhos como parados, por isso não passa trem. Três casas da Overture que ficam em cima do ponto de um posto viraram cobertura. Doze das 16 mesas de piquenique ficaram de fora: no mapa elas estão dentro de um prédio. A chaminé do curtume continua esperando foto, na sessão 10. `criarDetalhes` precisa vir depois das casas e antes de `lugaresDe`, porque bombas, torres e brinquedos barram a passagem. No Mac, a abertura não ficou mais lenta que a da `main`; falta medir no celular.

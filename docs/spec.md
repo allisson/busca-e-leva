@@ -169,6 +169,7 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 - Os carros do trânsito seguem a mão, a faixa e as conversões proibidas. O movimento é típico, não ao vivo: avenida cheia, rua de bairro calma.
 - Cada carro anda a 70% do limite da via 🎚️, sempre abaixo da velocidade da moto. Rua sem limite no mapa usa o padrão do seu tipo.
 - Semáforos, placas de pare e de preferência ficam onde o OpenStreetMap informa, e os tempos do semáforo são inventados 🎚️: 9 s de verde e 3 s de amarelo. A linha no asfalto tem a cor do sinal, para ele ser visto também do alto.
+- Lombada e travessia elevada ficam onde o mapa marca. O trânsito reduz para passar, a 4,5 e 6 m/s 🎚️, e todo veículo balança por cima. O jogador não é obrigado a reduzir.
 - Sem sinal, passa primeiro quem está na rotatória, depois quem vem na rua maior e, entre iguais, quem vem da direita. O jogador não é obrigado a esperar.
 
 ### 3.10 A pé
@@ -223,7 +224,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
 | `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas de clientes e de passageiros, curiosidades | escrito à mão |
-| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, canais, verde, árvores (com a espécie, quando informada), muros e grades, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
+| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, canais, verde, árvores (com a espécie, quando informada), muros e grades, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios, móveis de praça, serviços (posto, escola, igreja, farmácia, banco e estação), trilhos, passagens de nível, lombadas, linhas de energia e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera, anel, bloco e tubo; `perto`, opcional, diz a quantos metros do centro o nome aparece (38, se faltar) | escrito à mão |
 
 - A área é um quadrado com `raio` de 300 a 2500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador. As distantes, o terreno e o desenho do mapa também ficam prontos aos poucos, para a cidade maior não demorar mais a abrir.
@@ -234,6 +235,12 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap, a Overture, a ESA nem o INPE.
 - Sem construções da Overture, o jogo cria Lotes inventados onde faltam prédios, iguais em todos os aparelhos.
 - A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões, onde uma rua os atravessa e no trecho que invade a pista dos carros. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas. Na beira de um açude ou lagoa, o chão entre a ciclovia, o calçadão e a água é todo de piso. A mureta segue a margem inteira numa linha contínua, pelo lado da água do calçadão, e só abre onde uma ponte ou um caminho a atravessa e onde outra água encosta, como na boca de um canal.
+- **Lugares do dia a dia** ficam onde o OpenStreetMap marca: posto, escola, igreja, farmácia, banco e estação ganham letreiro com o nome do serviço, nunca com o da empresa. O letreiro vai no prédio que contém o ponto ou no mais perto, e a forma do prédio continua inventada. Escola tem barra colorida, e igreja católica, torre com cruz. Templo sem religião informada, ou de religião que não é cristã, fica como prédio comum, para o jogo não inventar a forma dele.
+- **Posto** tem cobertura, bombas e totem sem marca. A construção vista do alto em cima do ponto do posto vira a cobertura; sem ela, o jogo põe uma, se couber.
+- **Praças** têm bancos, lixeiras, mesas de piquenique, aparelhos de ginástica e brinquedos no lugar marcado. O que cai em cima de rua ou prédio vai para o lugar livre mais perto, até 5 m (8 m nos brinquedos), ou some.
+- **Trilhos** aparecem onde o mapa os marca em uso, em obra ou parados, com placa na passagem de nível. Não passa trem.
+- **Escadaria** é caminho de pedestre com degraus. A de passarela fica de fora, porque o jogo não tem passarela.
+- **Caixas-d'água, antenas e torres de energia** ficam sempre à vista, para ajudar a se localizar. A posição é real; a altura e a forma são inventadas.
 - Fotos de rua do Mapillary só servem para melhorar o OpenStreetMap, nunca direto no jogo. As anotações de Campina Grande estão em [fotos-campina-grande.md](fotos-campina-grande.md).
 - As regras e os controles são os mesmos em todas as cidades.
 - Com `"relevo": "gedtm30"`, o gerador acrescenta a altitude do chão pela OpenLandMap GEDTM30 v1.2, com um ponto a cada 30 m, sem prédios nem árvores. Fica numa camada separada (CC BY 4.0). O jogo a suaviza e deixa planos a água, a margem e o chão dos marcos grandes. Cidade sem relevo é plana.
@@ -258,6 +265,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - **Quiosque da praia** tem banquinhos e cocos no balcão, e mesas na areia. Vitrine mostra roupas, caixas e potes, sem marca.
 - **Ônibus** passam só nas ruas de mais movimento, com cores inventadas. Param uns 5 segundos 🎚️ nos pontos que o mapa traz, onde há abrigo e gente esperando. Dá para ultrapassar.
 - **Cenas de rua:** gente no ponto de ônibus, pipoqueiro, roda de bola nas quadras de esporte e, na praia, roda de bola, guarda-sóis e vendedor de coco. O lugar de cada uma é sempre o mesmo. São inventadas, menos os pontos de ônibus. Quem está nelas dá um passo para o lado e volta.
+- **Placas de esquina** trazem o nome das duas ruas, na calçada, nos cruzamentos de ruas com nome. A placa é azul e genérica.
 - **Bichos:** cachorros andam pelas calçadas, sentam de vez em quando e abanam o rabo para o jogador a pé. Pombos levantam voo quando ele chega perto, e pássaros rodam no alto. Nenhum se machuca.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
 - Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo, que é a inicial. Tudo que é visual precisa funcionar nas três.
@@ -312,6 +320,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Dia ou noite | pronto |
 | Visual dos marcos de Campina Grande | os seis de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
 | Passeio e mapa | prontos, falta testar com criança |
+| Lugares do dia a dia, praças, trilhos, lombadas e placas de rua | prontos em Campina Grande, falta medir no A54 e conferir com moradores; os mapas de João Pessoa ainda não foram gerados com eles |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | no ar desde 2026-12-26 |
 

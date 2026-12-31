@@ -16,6 +16,7 @@ import { criarTerreno, preencherLotes, casasDoMapa, semMarco, planosDosMarcos, R
 import { criarMundo, fotografarCeu, LUZ, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarOnibus, criarCachorro, criarAves, criarBolas, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, criarFarois, apagar, refletir } from './personagens.js';
 import { inclinar } from './relevo.js';
+import { criarDetalhes, criarLombadas } from './detalhes.js';
 import { criarTexturas, texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
@@ -94,10 +95,11 @@ async function jogar(id, cidade, app, meu, hora) {
   const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', medir); medir();
 
-  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio, planosDosMarcos(marcos, projetar)), { relevo } = terreno, casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
+  const malha = criarMalha(mapa.ruas), lombadas = criarLombadas(malha, mapa), terreno = criarTerreno(mapa, raio, planosDosMarcos(marcos, projetar)), { relevo } = terreno, casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
+  const detalhes = criarDetalhes(mapa, terreno, marcos.map(m => { const [x, z] = projetar(m.em); return { x, z }; }));
   $('credito').textContent = $('creditoDoMapa').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.relevo ? ', OpenLandMap' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Põe um objeto no chão, virado para `h`. Veículo deita na ladeira; gente fica em pé.
-  const pousarEm = (o, x, z, h, deita, y, folga) => { const p = terreno.viadutos.piso(x, z, y, folga), [a, b] = deita ? inclinar(p.rampa, h) : [0, 0]; o.position.set(x, p.y, z); o.rotation.set(a, h, b, 'YXZ'); return p; };
+  const pousarEm = (o, x, z, h, deita, y, folga) => { const p = terreno.viadutos.piso(x, z, y, folga), alto = p.sobe > 0.5 ? 0 : lombadas.altura(x, z), k = deita && p.sobe <= 0.5 ? lombadas.subida(x, z, h) : 0, [a, b] = deita ? inclinar(k ? [p.rampa[0] + k * Math.sin(h), p.rampa[1] + k * Math.cos(h)] : p.rampa, h) : [0, 0]; o.position.set(x, p.y + alto, z); o.rotation.set(a, h, b, 'YXZ'); return p; };
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {
@@ -111,7 +113,7 @@ async function jogar(id, cidade, app, meu, hora) {
   terreno.viadutos.marcar(malha);
   const transito = criarTransito(malha, mapa);
   const pontos = criarPontos(malha, mapa, terreno.viadutos.altas);
-  const mundo = criarMundo(cena, { cenasDe: (q, lado) => criarCenas(mapa, pontos, terreno, q, lado, sorteio(Math.abs(q.x * 13 + q.z * 7) + 77)), paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: noite ? fotografarCeu(render, true) : preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, noite, estacionar });
+  const mundo = criarMundo(cena, { cenasDe: (q, lado) => criarCenas(mapa, pontos, terreno, q, lado, sorteio(Math.abs(q.x * 13 + q.z * 7) + 77)), paradas: transito.paradas, corDoSinal, render, tex: preparar('tex'), reflexo: noite ? fotografarCeu(render, true) : preparar('reflexo'), mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, noite, estacionar, detalhes, lombadas: lombadas.lista });
   refletir(mundo.ceu, noite);
 
   const circula = idaEVolta(malha), lugares = lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte });
@@ -778,7 +780,7 @@ async function jogar(id, cidade, app, meu, hora) {
   mundo.construir(eu, 500); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, get curva() { return curva; }, app, noite, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, carros, pessoas, figurantes, bandos, pontos, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, get curva() { return curva; }, app, noite, terreno, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, noMapa, detalhes, lombadas, carros, pessoas, figurantes, bandos, pontos, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];

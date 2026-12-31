@@ -13,6 +13,7 @@ import { VEICULOS, cabe } from '../src/veiculos.js';
 import { alfineteEm, alfineteNaRua, alfineteNoMarco, criarIndice, procurar } from '../src/mapa.js';
 import { PERTO } from '../src/curiosidades.js';
 import { FORMAS } from '../src/formas.js';
+import { criarDetalhes, criarLombadas } from '../src/detalhes.js';
 
 const raiz = new URL('../cidades/', import.meta.url);
 const ler = async f => JSON.parse(await readFile(new URL(f, raiz)));
@@ -83,6 +84,10 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
   assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));
+  const TIPOS = { moveis: ['banco', 'lixeira', 'piquenique', 'brinquedos', 'ginastica', 'reservatorio', 'antena'], servicos: ['posto', 'escola', 'farmacia', 'agencia', 'catolica', 'igreja', 'estacao'], trilhos: ['uso', 'obra', 'parado'], lombadas: ['lombada', 'elevada'] };
+  for (const [k, tipos] of Object.entries(TIPOS)) for (const { t, p, a = [] } of mapa[k] ?? []) assert.ok(tipos.includes(t) && naCidade(p) && naCidade(a) && (k === 'trilhos' ? p.length >= 4 : p.length === 2), k);
+  assert.ok((mapa.energia ?? []).every(p => p.length >= 4 && naCidade(p)) && naCidade(mapa.travessias ?? []), 'energia ou passagem de nível');
+  assert.ok(criarLombadas(malha, mapa).lista.length >= (mapa.lombadas ?? []).length * 0.8, 'lombada fora da rua');
   const { paradas } = criarTransito(malha, mapa);
   assert.ok(paradas.every(p => Number.isFinite(p.x + p.z + p.s) && deCarro(p.rua)));
   if (mapa.sinais.some(s => s.t === 'semaforo')) assert.ok(paradas.some(p => p.tipo === 'semaforo'), 'semáforo do mapa não entrou no jogo');
@@ -96,6 +101,9 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     assert.ok(antes < eixo.length * 0.005, `${antes} de ${eixo.length} pontos de rua tapados por prédio`);
   }
   const terreno = criarTerreno(mapa, c.raio), sorte = sorteio(2024), todas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte), casas = semMarco(todas, marcos, projecao(c.centro));
+  const semTapar = p => p.filter(q => terreno.em(q.x, q.z) & SOLIDO).length, tapadosAntes = semTapar(malha);
+  criarDetalhes(mapa, terreno, marcos.map(m => { const [x, z] = projecao(c.centro)(m.em); return { x, z }; }));
+  assert.equal(semTapar(malha), tapadosAntes, 'posto, torre ou brinquedo em cima da rua');
   assert.equal(todas.length - casas.length, marcos.flatMap(m => m.substitui ?? []).filter(Array.isArray).length, 'marco aponta para onde não há casa');
   for (const s of marcos.flatMap(m => m.substitui ?? [])) assert.ok(Array.isArray(s) || mapa.predios.some(p => p.id === s), `prédio ${s} não está no mapa`);
   const lugares = lugaresDe({ mapa, cidade: c, malha, circula, casas, terreno, sorte }), inicio = partida(malha, circula, ...projecao(c.centro)(c.inicio ?? c.centro));
