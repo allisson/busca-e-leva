@@ -13,6 +13,7 @@ function criarDesenho(mapa, casas, raio, chao) {
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') por(p.p, '#d6d0c5');
   for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) por(a, '#5fb7dc');
   for (const c of [...casas, ...prediosDe(mapa)]) por(c.p, '#cfc0a6');
+  for (const { p } of mapa.trilhos ?? []) por(p, '#8f8377', 2);
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) por(r.p, cor, r.l + mais);
   // O chão aberto, um pixel por quadrado: sem ele, mato e terreno sem uso pareciam pedaços que faltam no mapa
   const n = chao.linhas.length, solo = document.createElement('canvas'), gs = solo.getContext('2d'), pontos = gs.createImageData(solo.width = solo.height = n, n);

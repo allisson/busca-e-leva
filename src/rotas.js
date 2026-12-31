@@ -1,6 +1,6 @@
 // Malha de ruas: por onde se anda e qual o caminho até um destino.
 const PASSO = 20;
-const SO_A_PE = new Set(['footway', 'path', 'cycleway', 'pedestrian']);
+const SO_A_PE = new Set(['footway', 'path', 'cycleway', 'pedestrian', 'steps']);
 export const deCarro = rua => !SO_A_PE.has(rua.c);
 
 export function criarMalha(ruas) {

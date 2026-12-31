@@ -1,5 +1,6 @@
 // Trânsito: quanto movimento tem cada rua, semáforos, preferência e como os carros andam. Sem tela.
 import { pistas } from './rotas.js';
+import { COMPASSO } from './detalhes.js';
 
 // Limites do Código de Trânsito para rua sem placa, em km/h; `service` e `living_street` são escolha nossa.
 const LIMITE = { motorway: 80, trunk: 80, primary: 60, secondary: 60, tertiary: 40, residential: 30, unclassified: 30, living_street: 20, service: 20 };
@@ -229,6 +230,7 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
         frear(d);
         if (d < 1 && a.v < 0.6) { a.aguarda = 1; a.subindo += dt; if (a.subindo > NO_PONTO) { a.servido = qual; a.subindo = 0; } }
       }
+      for (const l of w.lombadas ?? []) { const d = m + l.s - 1.5; if (d > -2 && d < VISTA) frear(d, COMPASSO[l.t]); }
       m += w.d;
       if (m > VISTA) break;
       const q = a.vias[k + 1];

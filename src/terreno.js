@@ -109,6 +109,7 @@ export function criarTerreno(mapa, raio, planos) {
   const praias = mapa.mar ? mapa.verde.filter(v => v.t === 'areia').map(v => v.p) : [];
   t.naPraia = (x, z) => praias.some(p => dentro(p, x, z));
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
+  for (const r of mapa.trilhos ?? []) t.linha(r.p, 1.4, PATIO); // entre os trilhos não nasce árvore nem entulho
   for (const v of mapa.verde) if (v.t !== 'mato') t.poligono(v.p, VERDE); // o mato é chão aberto, com moita e árvore, e não gramado
   for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) t.poligono(a, AGUA);
   for (const r of mapa.ruas) {

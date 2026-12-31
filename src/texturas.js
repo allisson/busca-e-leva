@@ -274,3 +274,19 @@ export function texturaTexto(texto, l, a, cor, fundo) {
     x.fillText(texto, l / 2, a * 0.54, l * 0.94);
   });
 }
+
+// Placas de rua, uma por faixa da imagem: o tipo da via pequeno em cima e o nome grande embaixo. `nomes`: [tipo, nome].
+export function texturaDeRuas(nomes) {
+  const A = 80, t = tela(320, A * nomes.length, x => {
+    nomes.forEach(([tipo, nome], i) => {
+      const y = i * A;
+      x.fillStyle = '#1f4e9c'; x.fillRect(0, y, 320, A);
+      x.strokeStyle = '#f4f4ee'; x.lineWidth = 3; x.strokeRect(5, y + 5, 310, A - 10);
+      x.fillStyle = '#f4f4ee'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (tipo) { x.font = '700 20px "Trebuchet MS", sans-serif'; x.fillText(tipo, 160, y + 22, 290); }
+      x.font = '900 32px "Trebuchet MS", sans-serif'; x.fillText(nome, 160, y + (tipo ? 51 : 42), 294);
+    });
+  });
+  t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+  return t;
+}

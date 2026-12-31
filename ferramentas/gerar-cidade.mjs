@@ -7,6 +7,7 @@ import { altitudes } from './relevo.mjs';
 import { olhar } from './cbers.mjs';
 import { dentro as noContorno } from '../src/terreno.js';
 import { abrir, especieDe, faixa, fileira } from './plantas-e-muros.mjs';
+import { cobrirPostos, lombadaDe, movelDe, semRepetir, servicoDe, trechosDentro, trilhoDe } from './detalhes.mjs';
 
 const [id, ...arquivos] = process.argv.slice(2);
 if (!/^[a-z0-9-]+$/.test(id ?? '')) {
@@ -23,7 +24,7 @@ const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
 async function baixar() {
   const a = R / M_LAT, b = R / M_LON;
   const em = k => `(${LAT - a * k},${LON - b * k},${LAT + a * k},${LON + b * k})`, caixa = em(1);
-  const chaves = ['highway', 'building', 'natural', 'leisure', 'landuse', 'amenity', 'shop', 'waterway', 'barrier'];
+  const chaves = ['highway', 'building', 'natural', 'leisure', 'landuse', 'amenity', 'shop', 'waterway', 'barrier', 'railway', 'man_made', 'traffic_calming', 'power=line'];
   const consulta = `[out:json][timeout:60];(${chaves.map(k => `nwr[${k}]${caixa};`).join('')}relation[type=restriction]${caixa};way[natural=coastline]${em(LONGE / R)};);out geom;`;
   const servidores = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   for (let i = 0; i < 6; i++) {
@@ -138,7 +139,7 @@ function contornos(e) {
 
 const LARGURA = {
   motorway: 12, trunk: 11, primary: 10, secondary: 9, tertiary: 8, residential: 7, unclassified: 6.5,
-  living_street: 6, service: 4.5, pedestrian: 5, footway: 2.4, cycleway: 2.4, path: 1.8,
+  living_street: 6, service: 4.5, pedestrian: 5, steps: 2.4, footway: 2.4, cycleway: 2.4, path: 1.8,
 };
 const COMIDA = new Set(['restaurant', 'cafe', 'fast_food', 'ice_cream', 'food_court']);
 const VERDE = new Set(['park', 'garden', 'grass', 'grassland', 'wood', 'forest', 'recreation_ground', 'village_green', 'meadow', 'scrub', 'dog_park', 'cemetery', 'flowerbed']);
@@ -154,7 +155,8 @@ const cor = v => TINTA[v] ?? (/^#[0-9a-f]{6}$/i.test(v ?? '') ? v.toLowerCase() 
 const numero = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return n > 0 ? n : 0; };
 
 const mapa = { fonte: '© OpenStreetMap contributors, ODbL 1.0', data: respostas[0].osm3s?.timestamp_osm_base?.slice(0, 10),
-  ruas: [], predios: [], agua: [], canais: [], verde: [], patios: [], arvores: [], especies: '', muros: [], faixas: [], comidas: [], sinais: [], proibidas: [], onibus: [] };
+  ruas: [], predios: [], agua: [], canais: [], verde: [], patios: [], arvores: [], especies: '', muros: [], faixas: [], comidas: [], sinais: [], proibidas: [], onibus: [],
+  moveis: [], servicos: [], trilhos: [], travessias: [], lombadas: [], energia: [] };
 
 // Conversão proibida: o ponto de onde se vem, o cruzamento e o ponto para onde não se vai (`so`: o único para onde se vai).
 // shortcut: só as que passam por um ponto; tratar as que passam por uma via quando uma cidade precisar.
@@ -168,11 +170,23 @@ function proibir(e, t) {
 
 const MURO = { wall: 'muro', fence: 'grade' }, costa = [], muros = [], portoes = [], fileiras = [], correntes = [];
 const AGUA_CORRENTE = { river: 10, stream: 3, canal: 3, drain: 3 }; // largura, em metros, quando o OpenStreetMap só traz a linha
+const meioDe = v => [0, 1].map(k => v.reduce((s, p) => s + p[k], 0) / v.length);
 for (const e of elementos.values()) {
-  const t = e.tags ?? {};
+  const t = e.tags ?? {}, movel = movelDe(t), servico = servicoDe(t), lombada = lombadaDe(t);
+  if (movel || servico || lombada) {
+    const v = e.type === 'node' ? [metros(e)] : lombada ? e.geometry.map(metros) : contornos(e)[0], p = v && meioDe(v);
+    if (p && dentro(p)) {
+      if (movel) semRepetir(mapa.moveis, { t: movel, p: plano([p]) }, 0.5);
+      if (servico) semRepetir(mapa.servicos, { t: servico, p: plano([p]), a: servico === 'escola' && v.length > 2 ? plano(cortarPoligono(v, R)) : undefined }, 20);
+      if (lombada) semRepetir(mapa.lombadas, { t: lombada, p: plano([p]) }, 6);
+    }
+  }
+  if (e.type === 'way' && trilhoDe(t)) for (const l of cortarLinha(e.geometry.map(metros))) mapa.trilhos.push({ t: trilhoDe(t), p: plano(l) });
+  if (e.type === 'way' && t.power === 'line') for (const l of trechosDentro(e.geometry.map(metros), dentro)) mapa.energia.push(plano(l));
   if (e.type === 'node') {
     const p = metros(e);
     if (!dentro(p)) continue;
+    if (t.railway === 'level_crossing' && !mapa.travessias.some((x, i) => i % 2 === 0 && Math.hypot(x - p[0], mapa.travessias[i + 1] - p[1]) < 14)) mapa.travessias.push(...plano([p])); // uma por linha dupla
     if (['gate', 'lift_gate', 'swing_gate', 'entrance'].includes(t.barrier)) portoes.push([...p, 2.5]);
     if (t.natural === 'tree') { mapa.arvores.push(...plano([p])); mapa.especies += especieDe(t); }
     else if (SINAL[t.highway]) mapa.sinais.push({ t: SINAL[t.highway], p: plano([p]) });
@@ -191,7 +205,7 @@ for (const e of elementos.values()) {
   if (t.natural === 'tree_row' && e.type === 'way') { fileiras.push([e.geometry.map(metros), especieDe(t)]); continue; }
   if (t.highway && e.type === 'way') {
     const c = t.highway.replace(/_link$/, '');
-    if (!LARGURA[c] || t.tunnel === 'yes' || t.area === 'yes') continue;
+    if (!LARGURA[c] || t.tunnel === 'yes' || t.area === 'yes' || c === 'steps' && t.bridge) continue; // a escada da passarela não tem onde chegar
     const faixas = numero(t.lanes);
     const l = faixas && LARGURA[c] > 6 ? Math.max(6, Math.min(16, faixas * 3.4)) : LARGURA[c];
     const pts = e.geometry.map(metros);
@@ -240,6 +254,7 @@ if (construcoes === 'overture') {
   await acrescentar(mapa, [LAT, LON], R, ([lat, lon]) => metros({ lat, lon }));
   mapa.fonte = '© OpenStreetMap contributors, Overture Maps Foundation (Google, Microsoft), ODbL 1.0';
 }
+cobrirPostos(mapa); // antes da foto, que guarda um algarismo por construção
 // O satélite fica puro, numa camada só dele: a licença (CC BY) é outra. O jogo o mistura com os pátios ao abrir.
 const coordenada = (x, z) => [LAT - z / M_LAT, LON + x / M_LON];
 if (solo === 'worldcover') {
@@ -264,4 +279,4 @@ if (foto) {
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
   ? `[\n${v.map(i => JSON.stringify(i)).join(',\n')}\n]` : JSON.stringify(v)}`);
 await writeFile(new URL('mapa.json', pasta), `{${listas.join(',\n')}}\n`);
-console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores (${[...mapa.especies].filter(e => e !== '0').length} com espécie), ${mapa.muros.length} muros e grades, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.mar ? 'mar, ' : ''}${mapa.verde.filter(v => v.t === 'areia').length} praias, ${mapa.canais.length} canais, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus, ${mapa.patios.length} pátios, ${mapa.predios.filter(p => p.cor).length} prédios com cor`);
+console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores (${[...mapa.especies].filter(e => e !== '0').length} com espécie), ${mapa.muros.length} muros e grades, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.mar ? 'mar, ' : ''}${mapa.verde.filter(v => v.t === 'areia').length} praias, ${mapa.canais.length} canais, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus, ${mapa.patios.length} pátios, ${mapa.moveis.length} móveis, ${mapa.servicos.length} serviços, ${mapa.trilhos.length} trilhos, ${mapa.lombadas.length} lombadas, ${mapa.energia.length} linhas de energia, ${mapa.predios.filter(p => p.cor).length} prédios com cor`);

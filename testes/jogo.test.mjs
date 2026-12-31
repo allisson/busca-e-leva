@@ -19,7 +19,9 @@ import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharCons
 import { sorteDaCasa } from '../ferramentas/overture.mjs';
 import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
-import { Terreno, canteiros, pisoDaBeira, muretaDaMargem, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, VERDE, PATIO, semMarco } from '../src/terreno.js';
+import { Terreno, canteiros, pisoDaBeira, muretaDaMargem, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, VERDE, PATIO, CALCADA, semMarco } from '../src/terreno.js';
+import { criarDetalhes, criarLombadas, ligarServicos, partirNome, perfilDaLombada, placasDeEsquina } from '../src/detalhes.js';
+import { cobrirPostos, lombadaDe, movelDe, servicoDe, trechosDentro, trilhoDe } from '../ferramentas/detalhes.mjs';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -778,4 +780,66 @@ test('cachorro: para e senta de vez em quando, e fica feliz com o jogador a pé 
   assert.ok(quieto > 60 && quieto < 800, `${quieto}`);
   humor(c, { x: 2, z: 0, pe: true }, 0.05, sorte); assert.ok(c.feliz);
   humor(c, { x: 2, z: 0 }, 0.05, sorte); assert.ok(!c.feliz);
+});
+
+// ---- Detalhes: lugares do dia a dia, lombadas e placas ----
+const cidadezinha = extra => ({ ruas: [rua([-100, 0, 0, 0, 100, 0], { n: 'Rua Um' }), rua([0, -100, 0, 0, 0, 100], { n: 'Rua Dois' })], predios: [], agua: [], verde: [], arvores: [], ...extra });
+
+test('o móvel do mapa sai da rua e do prédio para o lugar livre mais perto, ou some', () => {
+  const predio = [20, 8, 60, 8, 60, 48, 20, 48], mapa = cidadezinha({ predios: [{ t: 'yes', p: predio }], moveis: [{ t: 'banco', p: [-40, 3] }, { t: 'banco', p: [40, 28] }] }), t = criarTerreno(mapa, 150), { moveis } = criarDetalhes(mapa, t);
+  assert.equal(moveis.length, 1, 'no meio do prédio não cabe banco');
+  assert.equal(t.em(moveis[0].x, moveis[0].z) & (RUA | SOLIDO), 0);
+  assert.ok(Math.abs(Math.abs(moveis[0].g) - Math.PI) < 0.01, 'de frente para a rua, que fica ao norte');
+});
+
+test('posto: bombas debaixo da cobertura do mapa, ou de uma nova, sem tapar a rua', () => {
+  for (const [predios, novas] of [[[], 1], [[{ t: 'roof', p: [30, 14, 46, 14, 46, 24, 30, 24], h: 5 }], 0]]) {
+    const mapa = cidadezinha({ predios, servicos: [{ t: 'posto', p: [38, 19] }] }), t = criarTerreno(mapa, 150), { moveis } = criarDetalhes(mapa, t), quantos = k => moveis.filter(m => m.tipo === k).length;
+    assert.deepEqual([quantos('cobertura'), quantos('bomba'), quantos('totem')], [novas, 2, 1]);
+    for (const m of moveis.filter(q => q.tipo === 'bomba')) assert.ok(t.em(m.x, m.z) & SOLIDO, 'a bomba barra a passagem');
+    const teto = moveis.find(m => m.tipo === 'cobertura') ?? { x: 38, z: 19 }, totem = moveis.find(m => m.tipo === 'totem');
+    assert.ok(Math.abs(totem.x - teto.x) > 6 || Math.abs(totem.z - teto.z) > 4, 'o totem não atravessa a cobertura');
+    for (let x = -99; x < 100; x++) assert.equal(t.em(x, 0) & SOLIDO, 0);
+  }
+});
+
+test('serviço: vai para o prédio que contém o ponto, o mais perto ou o maior da escola', () => {
+  const q = (x, z, l) => ({ p: [x, z, x + l, z, x + l, z + l, x, z + l] }), [a, b, c, d] = [q(0, 0, 10), q(20, 0, 10), q(100, 0, 5), q(110, 0, 20)];
+  const donos = ligarServicos([{ t: 'farmacia', p: [5, 5] }, { t: 'agencia', p: [25, 14] }, { t: 'escola', p: [102, 2], a: [95, -5, 140, -5, 140, 40, 95, 40] }, { t: 'igreja', p: [60, 60] }, { t: 'posto', p: [25, 5] }], [a, b, c, d]);
+  assert.deepEqual([donos.get(a), donos.get(b), donos.get(c), donos.get(d), donos.size], ['farmacia', 'agencia', undefined, 'escola', 3]);
+});
+
+test('lombada: sobe e desce, só na largura da rua, e o carro passa devagar por ela', () => {
+  const mapa = cidadezinha({ ruas: [rua([-300, 0, 300, 0], { c: 'primary', l: 14 })], lombadas: [{ t: 'lombada', p: [0, 0.5] }] }), nos = criarMalha(mapa.ruas), l = criarLombadas(nos, mapa);
+  assert.equal(l.lista.length, 1);
+  assert.ok(l.altura(0, 0) > 0.09 && l.altura(0, 6) > 0.09 && l.altura(1.6, 0) === 0 && l.altura(0, 7.5) === 0);
+  assert.ok(l.subida(-1, 0, Math.PI / 2) > 0 && l.subida(1, 0, Math.PI / 2) < 0 && l.subida(-1, 0, -Math.PI / 2) < 0);
+  assert.ok(perfilDaLombada('elevada', 0) === perfilDaLombada('elevada', 2) && perfilDaLombada('elevada', 3.3) === 0);
+  const t = criarTransito(nos, mapa, sorteio(3)), de = noMaisPerto(nos, -60, 0), vias = [];
+  for (let i = de; nos[i].x < 100;) { const v = nos[i].viz.find(q => nos[q.no].x > nos[i].x); vias.push(v); i = v.no; }
+  const a = { fora: false, de, vias, x: nos[de].x, z: 3, h: Math.PI / 2, v: 10, ritmo: 1, faixa: 0, espera: 0, aguarda: 0, ignora: 0, parado: 0, subindo: 0 }, longe = { x: 1e4, z: 1e4, v: 0, h: 0 };
+  let em = null, antes = 0;
+  for (let i = 0; i < 1200 && a.x < 60; i++) { t.andar(a, 1 / 60, i / 60, [a], longe); if (a.x < -30) antes = Math.max(antes, a.v); if (em === null && a.x >= 0) em = a.v; }
+  assert.ok(antes > 7 && em !== null && em < 6, `chegou a ${em} m/s`);
+});
+
+test('placa de esquina: na calçada, com as duas ruas; rua que só muda de nome não ganha', () => {
+  const mapa = cidadezinha(), nos = criarMalha(mapa.ruas), t = criarTerreno(mapa, 150), l = placasDeEsquina(nos.filter(n => n.viz.length > 2), nos, t);
+  assert.equal(l.length, 1);
+  assert.deepEqual(l[0].placas.map(p => p.nome).sort(), ['Rua Dois', 'Rua Um']);
+  assert.ok(t.em(l[0].x, l[0].z) & CALCADA && !(t.em(l[0].x, l[0].z) & RUA));
+  const reta = criarMalha([rua([-50, 0, 0, 0], { n: 'Rua A' }), rua([0, 0, 50, 0], { n: 'Rua B' }), rua([0, 0, 0, 40])]);
+  assert.equal(placasDeEsquina(reta, reta, t).length, 0);
+  assert.deepEqual([partirNome('Avenida Marechal Floriano Peixoto'), partirNome('Açude Velho')], [['Avenida', 'Marechal Floriano Peixoto'], ['', 'Açude Velho']]);
+});
+
+test('gerador: lê os lugares do OpenStreetMap, e a casa em cima do posto vira cobertura', () => {
+  assert.deepEqual([{ amenity: 'bench' }, { leisure: 'playground' }, { man_made: 'tower', 'tower:type': 'communication' }, { man_made: 'tower' }].map(movelDe), ['banco', 'brinquedos', 'antena', undefined]);
+  const culto = (religion, denomination) => servicoDe({ amenity: 'place_of_worship', religion, denomination });
+  assert.deepEqual([culto('christian', 'roman_catholic'), culto('christian', 'baptist'), culto('spiritist'), culto()], ['catolica', 'igreja', undefined, undefined]);
+  assert.deepEqual([trilhoDe({ railway: 'construction' }), trilhoDe({ railway: 'abandoned' }), lombadaDe({ traffic_calming: 'island' })], ['obra', undefined, undefined]);
+  const p = [0, 0, 12, 0, 12, 10, 0, 10], mapa = { predios: [], casas: [{ p }, { p: p.map(v => v + 40) }], servicos: [{ t: 'posto', p: [5, 5] }] };
+  cobrirPostos(mapa);
+  assert.deepEqual([mapa.casas.length, mapa.predios], [1, [{ t: 'roof', p, h: 5 }]]);
+  assert.deepEqual(trechosDentro([[0, 0], [1, 0], [9, 0], [2, 0], [3, 0], [9, 9], [1, 1]], ([x]) => x < 5), [[[0, 0], [1, 0]], [[2, 0], [3, 0]]]);
 });
