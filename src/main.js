@@ -7,8 +7,8 @@ import { criarConversa } from './curiosidades.js';
 import { alfineteEm, alfineteNaRua, alfineteNoMarco, chegouAoAlfinete, criarIndice, procurar } from './mapa.js';
 import { criarFundo, criarMapa } from './tela-do-mapa.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
-import { comandar } from './direcional.js';
-import { ajudar, atrasDe, criarAjuda, lembrar, pararEm, proximaCurva } from './ajuda.js';
+import { comandar, firmar, prontidao } from './direcional.js';
+import { atrasDe, pararEm, proximaCurva } from './ajuda.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { criarBando, criarCenas, criarPontos, cuidarDoBando, avesDe, humor, noAlto, ocupar, passe } from './vida.js';
 import { ONIBUS, PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, naSubida, partes, raspar } from './veiculos.js';
@@ -583,33 +583,25 @@ async function jogar(id, cidade, app, meu, hora) {
     pousarEm(o, o.position.x + (veiculo.x - o.position.x) * k, o.position.z + (veiculo.z - o.position.z) * k, o.rotation.y + Math.atan2(Math.sin(veiculo.h - o.rotation.y), Math.cos(veiculo.h - o.rotation.y)) * k, true);
     modelo.casco.rotation.z += (V.apoio - modelo.casco.rotation.z) * k;
   }
-  const CRUZEIRO = 11, ALCANCE = 14, VIRE = 30; // m/s, uns 40 km/h; a quantos metros da esquina o volante já a pega; e a quantos a placa manda virar
-  let ajuda, curva, auto;
-  function recomecar() { ajuda = criarAjuda(); curva = null; auto = { espera: 0, parado: 0, preso: 0, re: 0, freou: 0, meia: null, ignora: null, alvo: null }; }
+  const CRUZEIRO = 11, VIRE = 30; // m/s, uns 40 km/h; e a quantos metros da esquina a placa manda virar
+  let curva, auto;
+  function recomecar() { curva = null; auto = { espera: 0, parado: 0, preso: 0, re: 0, freou: 0, ignora: null, volante: {}, alvo: null }; }
   recomecar();
-  // O jogo acelera, para no lugar e, sem dedo na tela, mantém a faixa; virar e frear são do jogador
-  function guiarPorToque(dt, gira) {
-    const lado = volante, alvo = passeio ? null : pedido.lugar, a = auto;
+  // O jogo acelera e para no lugar; o volante e o freio são só do jogador
+  function guiarPorToque(dt) {
+    const lado = volante, alvo = passeio ? null : pedido.lugar, a = auto, vira = firmar(a.volante, lado, dt);
     if (a.alvo !== alvo) Object.assign(a, { alvo, ignora: null, parado: 0 });
     if (freio !== null) {
-      a.espera = 1.5; a.meia = null; a.freou = eu.v < 0.3 ? a.freou + dt : 0; // parou, espera um instante para dar tempo de tocar em Descer
-      return { baixo: a.freou > 0.7, vira: lado, max: 0 }; // segurar mais dá ré
+      a.espera = 1.5; a.freou = eu.v < 0.3 ? a.freou + dt : 0; // parou, espera um instante para dar tempo de tocar em Descer
+      return { baixo: a.freou > 0.7, vira, max: 0 }; // segurar mais dá ré
     }
     a.freou = 0;
     if (a.re > 0) { a.re -= dt; return { baixo: true, vira: -lado, max: 0 }; }
     if (!seguindo()) return { vira: 0, max: 0 };
     if (lado) { a.espera = 0; if (a.parado) a.ignora = alvo; }
     if (a.espera > 0) { a.espera -= dt; return { vira: 0, max: 0 }; }
-    let r, solto = true;
-    if (lado && curva?.volta && !a.meia) a.meia = { lado, h: eu.h + Math.PI };
-    if (a.meia) {
-      r = { vira: a.meia.lado, max: 3 };
-      if (Math.abs(Math.atan2(Math.sin(a.meia.h - eu.h), Math.cos(a.meia.h - eu.h))) < 0.7) { a.meia = null; curva = null; }
-    } else {
-      const placa = curva?.m < VIRE ? curva : null, l = lembrar(ajuda, lado, { curva, vire: !!placa, livre: !pedido.ativo }, dt);
-      r = ajudar(ajuda, malha, eu, { baixo: false, vira: l, para: l * Math.PI / 2, alcance: ALCANCE, placa, fila: a.fila > 0, solto: !lado }, gira, dt) ?? { vira: lado, max: Infinity };
-    }
-    let max = Math.min(r.max, atrasDe(a, eu, carros.filter(c => !c.fora && Math.abs(c.y - eu.y) < 3), V.comp, dt));
+    let solto = true;
+    let max = atrasDe(a, eu, carros.filter(c => !c.fora && Math.abs(c.y - eu.y) < 3), V.comp, dt);
     if (max < 1) solto = false;
     if (alvo && a.ignora !== alvo && Math.hypot(alvo.x - eu.x, alvo.z - eu.z) < 20 && caminhoLivre(terreno, eu, alvo)) {
       const ate = pararEm(eu, alvo, corrida ? 8.5 : 12);
@@ -619,16 +611,16 @@ async function jogar(id, cidade, app, meu, hora) {
     } else a.parado = 0;
     a.preso = solto && Math.abs(eu.v) < 0.5 ? a.preso + dt : 0;
     if (a.preso > 1.2) { a.preso = 0; a.re = 0.8; }
-    return { vira: r.vira, max };
+    return { vira, max };
   }
   function pilotar(dt) {
-    const gira = V.vira - Math.abs(eu.v) * 0.055, ajudado = porToque() ? guiarPorToque(dt, gira) : null, { cima, baixo, forca, vira } = ajudado ? { cima: !ajudado.baixo, baixo: !!ajudado.baixo, forca: CRUZEIRO / V.max, vira: ajudado.vira } : comando();
+    const gira = V.vira - Math.abs(eu.v) * 0.055, ajudado = porToque() ? guiarPorToque(dt) : null, { cima, baixo, forca, vira } = ajudado ? { cima: !ajudado.baixo, baixo: !!ajudado.baixo, forca: CRUZEIRO / V.max, vira: ajudado.vira } : comando();
     const ch = eu.sobe > 0.5 ? RUA : terreno.em(eu.x, eu.z), rampa = terreno.viadutos.piso(eu.x, eu.z, eu.y).rampa, sobe = rampa[0] * Math.sin(eu.h) + rampa[1] * Math.cos(eu.h), max = (ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9) * naSubida(sobe) * forca * (1 - 0.4 * Math.abs(eu.giro)), limite = Math.min(max, ajudado?.max ?? Infinity), acelera = cima ? 1 : 0;
     if (pedido.passeio?.espera) eu.v = 0; // o passageiro está entrando
     else if (baixo) eu.v = Math.max(-3.5, eu.v - (eu.v > 0 ? 20 : 6) * dt);
     else if (acelera && eu.v < limite) eu.v = Math.min(limite, eu.v + (eu.v < 0 ? 20 : V.acelera * naSubida(sobe)) * dt);
     else eu.v -= Math.sign(eu.v) * Math.min(Math.abs(eu.v), (eu.v > limite ? 12 : toque ? 9 : 4) * dt);
-    eu.giro += (vira - eu.giro) * Math.min(1, dt * 7);
+    eu.giro += (vira - eu.giro) * Math.min(1, dt * prontidao(vira, eu.giro, !!ajudado));
     const manobra = acelera ? 0.45 : 0; // acelerando contra a parede ainda dá para virar e sair
     const lugar = pedido.passeio?.espera ? null : ajeitar(terreno, V, { x: eu.x, z: eu.z, h: eu.h + eu.giro * dt * (eu.v < 0 && !acelera ? -1 : 1) * Math.max(manobra, Math.min(1, Math.abs(eu.v) / 4)) * gira });
     if (lugar) Object.assign(eu, lugar);
@@ -705,11 +697,10 @@ async function jogar(id, cidade, app, meu, hora) {
   const mini = criarMiniMapa(fundo, mundo.lugares, V.icone), m4 = new T.Matrix4(), q4 = new T.Quaternion(), r4 = new T.Euler(), UM = new T.Vector3(1, 1, 1), MEIO = new T.Vector3(0.45, 1, 0.45);
   // A placa da próxima curva, a seta grande na esquina e o botão que pisca na hora de virar
   function avisarCurva() {
-    if (quadros % 6 === 0 && !(curva && (ajuda.curva || auto.meia))) curva = !eu.pe && toque && seguindo() && pedido.ativo && guia.campo && !guia.campo.aPe ? proximaCurva(malha, guia.campo, eu) : null;
+    if (quadros % 6 === 0) curva = !eu.pe && toque && seguindo() && pedido.ativo && guia.campo && !guia.campo.aPe ? proximaCurva(malha, guia.campo, eu) : null;
     escolhida.visible = !!curva && !curva.volta; $('curva').hidden = !curva;
     const ja = curva && curva.m < VIRE;
-    const aceso = volante || ajuda.pedida?.lado; // o botão fica aceso até a curva pedida
-    for (const [id, lado] of [['esq', 1], ['dir', -1]]) { $(id).classList.toggle('agora', !!ja && curva.lado === lado && aceso !== lado); $(id).classList.toggle('uso', aceso === lado); }
+    for (const [id, lado] of [['esq', 1], ['dir', -1]]) { $(id).classList.toggle('agora', !!ja && curva.lado === lado && volante !== lado); $(id).classList.toggle('uso', volante === lado); }
     if (!curva) return;
     if (!curva.volta) { escolhida.position.set(curva.x, terreno.viadutos.piso(curva.x, curva.z, eu.y).y + 0.05, curva.z); escolhida.rotation.y = curva.h; }
     $('curvaSeta').textContent = curva.volta ? '↶' : curva.lado > 0 ? '↰' : '↱';
