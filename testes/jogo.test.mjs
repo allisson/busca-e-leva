@@ -5,6 +5,7 @@ import { comandar, firmar, prontidao } from '../src/direcional.js';
 import { atrasDe, pararEm, proximaCurva } from '../src/ajuda.js';
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
+import { MOTORES, criarOuvido, daqui, emVolta, tomDoMotor } from '../src/som.js';
 import { avesDe, criarBando, criarPontos, cuidarDoBando, humor, ocupar, passe } from '../src/vida.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { alfineteEm, alfineteNaRua, alfineteNoMarco, chegouAoAlfinete, criarIndice, procurar } from '../src/mapa.js';
@@ -842,4 +843,33 @@ test('gerador: lê os lugares do OpenStreetMap, e a casa em cima do posto vira c
   cobrirPostos(mapa);
   assert.deepEqual([mapa.casas.length, mapa.predios], [1, [{ t: 'roof', p, h: 5 }]]);
   assert.deepEqual(trechosDentro([[0, 0], [1, 0], [9, 0], [2, 0], [3, 0], [9, 9], [1, 1]], ([x]) => x < 5), [[[0, 0], [1, 0]], [[2, 0], [3, 0]]]);
+});
+
+test('som do motor: sobe na marcha, cai na troca, não passa do teto e não oscila na velocidade do toque', () => {
+  for (const m of Object.values(MOTORES)) {
+    assert.ok(tomDoMotor(m, m.marchas[0] - 0.1) > tomDoMotor(m, 1));
+    for (const v of m.marchas.slice(0, -1)) { assert.ok(tomDoMotor(m, v + 0.01) < tomDoMotor(m, v - 0.01)); assert.ok(Math.abs(v - 11) > 1); }
+    assert.equal(tomDoMotor(m, 60), m.alto);
+  }
+  assert.ok(tomDoMotor(MOTORES.moto, 11) > tomDoMotor(MOTORES.carro, 11));
+});
+
+test('som da cidade: vem do lado certo, some ao longe, e a água só soa perto dela', () => {
+  // De frente para o norte, o leste fica à direita; de frente para o sul, à esquerda
+  assert.ok(daqui(10, 0, Math.PI, 40).lado > 0.7 && daqui(10, 0, 0, 40).lado < -0.7);
+  assert.ok(daqui(5, 0, 0, 40).vol > daqui(20, 0, 0, 40).vol); assert.equal(daqui(50, 0, 0, 40).vol, 0);
+  const lago = { em: x => x > 20 ? 2 : 0 }, a = emVolta(lago, { x: 0, z: 0 }, Math.PI), b = emVolta(lago, { x: 18, z: 0 }, Math.PI);
+  assert.ok(a.agua.lado > 0.5 && b.agua.vol > a.agua.vol && a.agua.vol > 0); assert.equal(emVolta(lago, { x: -60, z: 0 }, 0).agua.vol, 0);
+});
+
+test('ouvido: passarinho de dia e grilo de noite, latido só na chegada e freio de ônibus uma vez', () => {
+  const mato = { em: () => 4 }, seco = { em: () => 0 }, eu = { x: 0, z: 0 }, tipos = r => r.toques.map(q => q.tipo);
+  assert.deepEqual(tipos(criarOuvido(mato, false, () => 0)(eu, 0, [], [], 0.1)), ['passaro']);
+  assert.deepEqual(tipos(criarOuvido(mato, true, () => 0)(eu, 0, [], [], 0.1)), ['grilo']);
+  const ouvir = criarOuvido(seco, false, () => 0.99), cao = { x: 3, z: 0, feliz: true }, bus = { x: 10, z: 0, v: 8 };
+  assert.deepEqual(tipos(ouvir(eu, 0, [bus], [cao], 0.1)), ['latido']);
+  assert.deepEqual(tipos(ouvir(eu, 0, [bus], [cao], 4)), []);
+  bus.v = 0.2; assert.deepEqual(tipos(ouvir(eu, 0, [bus], [cao], 0.1)), ['freio']);
+  const parado = ouvir(eu, 0, [bus], [cao], 0.1); assert.deepEqual(tipos(parado), []); assert.ok(parado.onibus.vol > 0);
+  assert.equal(ouvir(eu, 0, [{ x: 1e6, z: 0, v: 9 }], [], 0.1).onibus.vol, 0);
 });

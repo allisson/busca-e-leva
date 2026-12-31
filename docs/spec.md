@@ -284,7 +284,11 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua. Ninguém estaciona no viaduto nem na faixa colada na rampa dele.
 - Personagens adultos. Quem usa moto está sempre de capacete, e o jogador continua com ele a pé.
 - **Dia ou noite,** escolhido na tela de início. Começa em dia, a escolha não fica salva e a hora não passa durante a partida. É só visual: regras, trânsito e pagamento são iguais. De noite há lua e estrelas, parte das janelas e vitrines fica acesa, os postes iluminam o chão, e o veículo do jogador e os do trânsito andam de farol aceso. A noite é clara, para a criança ver a rua e as pessoas.
-- Som sintetizado e discreto, com botão para desligar.
+- Som sintetizado e discreto, com botão para desligar. Nada é gravação.
+  - O motor tem marchas, e o da moto é mais agudo que o do carro. A lombada dá duas batidas, uma por eixo.
+  - A cidade soa em volta do jogador, e cada som vem do lado em que está: água do açude ou ondas do mar, o ônibus mais perto e o freio dele ao parar, e cachorro, que late quando o jogador chega a pé.
+  - De dia cantam passarinhos e, de noite, grilos, mais vezes onde há verde.
+  - Com o Celular, a Garagem ou o mapa aberto, a cidade e o motor se calam.
 
 ## 6. Requisitos técnicos
 
@@ -318,6 +322,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Dia ou noite | pronto |
+| Som da cidade e motores | pronto, falta ouvir no celular e com criança |
 | Visual dos marcos de Campina Grande | os seis de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
 | Passeio e mapa | prontos, falta testar com criança |
 | Lugares do dia a dia, praças, trilhos, lombadas e placas de rua | prontos em Campina Grande, medidos no A54, falta conferir com moradores; os mapas de João Pessoa ainda não foram gerados com eles |
