@@ -16,3 +16,14 @@ export function comandar(dedo, norte = null, v = 0) {
   const baixo = Math.abs(a) > ATRAS, lado = Math.min(1, Math.max(0, Math.abs(dedo.x) - RETO) / (0.95 - RETO));
   return { cima: !baixo, baixo, vira: -Math.sign(dedo.x) * lado ** 1.6 || 0, forca };
 }
+
+// O volante dos botões ◀ e ▶: começa leve, para corrigir na reta, e firma enquanto se segura, para fazer a esquina.
+// `lado`: 1 é a esquerda. `volante` guarda há quanto tempo o mesmo lado está apertado.
+const LEVE = 0.35, FIRMA = 0.5; // parte da força no começo do toque, e segundos até a força toda
+export function firmar(volante, lado, dt) {
+  volante.seg = lado && lado === volante.lado ? volante.seg + dt : 0;
+  volante.lado = lado;
+  return lado * (LEVE + (1 - LEVE) * Math.min(1, volante.seg / FIRMA));
+}
+// Quão rápido o guidão chega aonde se pede. No toque ele endireita depressa: sem isso, o Veículo segue girando depois de soltar.
+export const prontidao = (vira, giro, noToque) => noToque && (!vira || vira * giro < 0) ? 20 : 7;

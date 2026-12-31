@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta, ruaEm } from '../src/rotas.js';
-import { comandar } from '../src/direcional.js';
+import { comandar, firmar, prontidao } from '../src/direcional.js';
 import { ajudar, atrasDe, criarAjuda, lembrar, pararEm, proximaCurva } from '../src/ajuda.js';
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
@@ -680,6 +680,23 @@ test('o direcional anda, vira, freia e aponta para o rumo na vista que não gira
 });
 
 // Um Veículo sem paredes, com a mesma conta de giro do jogo
+test('nos botões de virar, toque curto corrige pouco e segurar faz a esquina', () => {
+  // Quantos graus o Veículo vira com o botão apertado por `seg`, a 11 m/s
+  const graus = (seg, V = VEICULOS.carro) => {
+    const volante = {}, dt = 1 / 60; let giro = 0, h = 0;
+    for (let t = 0; t < 3; t += dt) { const vira = firmar(volante, t < seg ? 1 : 0, dt); giro += (vira - giro) * dt * prontidao(vira, giro, true); h += giro * dt * (V.vira - 11 * 0.055); }
+    return h * 180 / Math.PI;
+  };
+  for (const V of [VEICULOS.moto, VEICULOS.carro]) {
+    assert.ok(graus(0.1, V) > 1 && graus(0.1, V) < 3, `toque curto virou ${graus(0.1, V)}`);
+    assert.ok(graus(1.8, V) > 80, `segurar virou ${graus(1.8, V)}`);
+  }
+  const volante = {}; for (let i = 0; i < 60; i++) firmar(volante, 1, 1 / 60);
+  assert.equal(firmar(volante, 1, 1 / 60), 1);
+  assert.equal(firmar(volante, -1, 1 / 60), -0.35, 'trocar de lado começa leve outra vez');
+  assert.equal(prontidao(0, 1, false), 7, 'no teclado nada muda');
+});
+
 function dirigirCom(malha, eu, pede, segundos, V = VEICULOS.moto, ajuda = criarAjuda()) {
   const dt = 1 / 30, trilha = [];
   let giro = 0;
