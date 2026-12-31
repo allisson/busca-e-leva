@@ -517,7 +517,7 @@ async function jogar(id, cidade, app, meu, hora) {
   $('som').onclick = () => { const l = som.alternar(); $('som').textContent = l ? '🔊' : '🔇'; $('som').setAttribute('aria-pressed', l); $('som').blur(); };
 
   const vago = (x, z) => cabe(terreno, eu.pe ? PESSOA : V, { x, z, h: eu.h });
-  let susto = 0, vaga = null;
+  let susto = 0, vaga = null, ressalto = 0;
   // Guarda em que nível o jogador está: no chão ou na pista do viaduto
   const nivelar = p => { eu.y = terreno.y = p.y; eu.sobe = terreno.sobe = p.sobe; };
   nivelar(terreno.viadutos.piso(eu.x, eu.z));
@@ -650,7 +650,9 @@ async function jogar(id, cidade, app, meu, hora) {
       eu.v *= 0.4;
       if (susto <= 0) { susto = 2.5; som.buzina(); avisar('Opa! 😅', 'Cuidado com os carros', 1300); }
     }
-    nivelar(pousarEm(modelo.objeto, eu.x, eu.z, eu.h, true, eu.y));
+    const antes = eu.y; nivelar(pousarEm(modelo.objeto, eu.x, eu.z, eu.h, true, eu.y));
+    if (Math.abs(eu.y - antes) > 0.12) ressalto = antes - eu.y; // subiu na beirada da rampa: o veículo sobe aos poucos, e não de um quadro para o outro
+    modelo.objeto.position.y += ressalto *= Math.exp(-9 * dt);
     modelo.casco.rotation.z = -eu.giro * Math.min(1, Math.abs(eu.v) / 10) * V.inclina;
     for (const r of modelo.rodas) r.rotation.x += eu.v * dt / 0.34;
     som.motor(1 + Math.abs(eu.v));

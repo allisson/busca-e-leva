@@ -625,6 +625,28 @@ test('ao lado da rampa, carro e pedestre não entram na parede dela', () => {
   assert.ok(v.porCima(mapa.ruas[0]) && v.porCima(mapa.ruas[1]) && !v.porCima(mapa.ruas[3]), 'a rua que sobe para a ponte também anda por cima');
 });
 
+test('ninguém estaciona no viaduto nem colado na rampa, e a borda não dá degrau onde a largura muda', () => {
+  const { ruas } = comViaduto(); ruas[2].l = 12; // a rua que continua a ponte é mais larga
+  const v = criarViadutos(ruas, criarRelevo({ agua: [] }));
+  assert.ok(!v.estaciona(0, 3) && !v.estaciona(-110, 6), 'na pista e na faixa ao lado da rampa');
+  assert.ok(v.estaciona(-110, 12) && v.estaciona(0, 60), 'longe dela, sim');
+  const pontas = v.trechos.flatMap(t => [[t.a, t.ma], [t.b, t.mb]]).filter(([q]) => q[0] === 100);
+  assert.deepEqual(pontas.map(([, m]) => m), [5, 5]);
+});
+
+test('na ladeira, quem passa pela ponta da rampa sai para a rua do lado sem degrau nem parede invisível', () => {
+  const lado = 30, borda = 330, linhas = Array.from({ length: 23 }, (_, j) => Array.from({ length: 23 }, () => 5000 - j * 300)); // cai 10% para o sul, de lado para a avenida
+  const mapa = comViaduto(); Object.assign(mapa, { relevo: { lado, borda, linhas } });
+  mapa.ruas[2].l = mapa.ruas[1].l = mapa.ruas[0].l = 10;
+  const t = criarTerreno(mapa, 320), eixo = x => { const p = t.viadutos.piso(x, 0, 1e4); return p.y - t.relevo.em(x, 0); };
+  let x = -290; while (eixo(x + 1) < 0.3) x++; // o último ponto em que a rampa ainda está rente ao chão
+  const p = t.viadutos.piso(x, 4.5, 1e4);
+  assert.ok(Math.abs(p.sobe - eixo(x)) < 0.05, `beirada a ${p.sobe} m do chão`);
+  Object.assign(t, { y: p.y, sobe: p.sobe });
+  assert.ok(!t.barrado(x, 7), 'dá para sair de lado');
+  assert.ok(Math.abs(t.viadutos.piso(0, 4, 1e4).y - t.viadutos.piso(0, -4, 1e4).y) < 1e-9, 'no alto a pista é plana');
+});
+
 test('no viaduto a borda segura, embaixo se passa, e a rota não troca de nível', () => {
   const mapa = comViaduto(), t = criarTerreno(mapa, 320), malha = criarMalha(mapa.ruas);
   t.viadutos.marcar(malha);
