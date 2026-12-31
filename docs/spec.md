@@ -320,7 +320,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Dia ou noite | pronto |
 | Visual dos marcos de Campina Grande | os seis de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
 | Passeio e mapa | prontos, falta testar com criança |
-| Lugares do dia a dia, praças, trilhos, lombadas e placas de rua | prontos em Campina Grande, falta medir no A54 e conferir com moradores; os mapas de João Pessoa ainda não foram gerados com eles |
+| Lugares do dia a dia, praças, trilhos, lombadas e placas de rua | prontos em Campina Grande, medidos no A54, falta conferir com moradores; os mapas de João Pessoa ainda não foram gerados com eles |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | no ar desde 2026-12-26 |
 
