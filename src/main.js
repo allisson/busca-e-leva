@@ -17,6 +17,7 @@ import { criarMundo, fotografarCeu, LUZ, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarOnibus, criarCachorro, criarAves, criarBolas, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, criarFarois, apagar, refletir } from './personagens.js';
 import { inclinar } from './relevo.js';
 import { criarDetalhes, criarLombadas } from './detalhes.js';
+import { criarOuvido, criarSom } from './som.js';
 import { criarTexturas, texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
@@ -374,7 +375,7 @@ async function jogar(id, cidade, app, meu, hora) {
     if (tela.open) return tela.close();
     if (pausado() || !fone.oferta && !fone.trabalho) return;
     if (!podeAbrir(eu)) return avisar('✋ Pare primeiro', `Celular só com ${V.parado}`, 1500);
-    soltar(); som.motor(0); mostrarOferta(); tela.showModal();
+    soltar(); som.calar(); mostrarOferta(); tela.showModal();
   }
   function mostrarOferta() {
     const o = fone.oferta ?? fone.trabalho, nova = !!fone.oferta;
@@ -402,7 +403,7 @@ async function jogar(id, cidade, app, meu, hora) {
     if (garagem.open) return garagem.close();
     if (pausado()) return;
     if (aBordo()) return avisar('🔧 Garagem fechada', 'Termine o trabalho primeiro', 1800);
-    soltar(); som.motor(0); tinta = placar.veiculos[meu].cor; mostrarGaragem(); garagem.showModal();
+    soltar(); som.calar(); tinta = placar.veiculos[meu].cor; mostrarGaragem(); garagem.showModal();
   }
   function mostrarGaragem() {
     const { velocidade, espaco, cor } = placar.veiculos[meu];
@@ -459,7 +460,7 @@ async function jogar(id, cidade, app, meu, hora) {
   function abrirMapa() {
     if (atlas.open) return atlas.close();
     if (pausado()) return;
-    soltar(); som.motor(0); $('busca').value = ''; $('achados').replaceChildren(); legenda(); atlas.showModal(); $('cidade').focus(); noMapa.abrir();
+    soltar(); som.calar(); $('busca').value = ''; $('achados').replaceChildren(); legenda(); atlas.showModal(); $('cidade').focus(); noMapa.abrir();
   }
   function sugerir() {
     const achados = procurar(indice, $('busca').value);
@@ -485,7 +486,7 @@ async function jogar(id, cidade, app, meu, hora) {
   for (const [tipo, v] of [['keydown', true], ['keyup', false]]) addEventListener(tipo, e => { if (!pausado() && MAPA[e.code] && document.activeElement !== $('som')) { tecla[MAPA[e.code]] = v; e.preventDefault(); } });
   const soltar = () => { for (const k in tecla) tecla[k] = false; largar(); soltarVolante(); };
   addEventListener('blur', soltar);
-  document.addEventListener('visibilitychange', () => { soltar(); if (document.hidden) som.motor(0); });
+  document.addEventListener('visibilitychange', () => { soltar(); if (document.hidden) som.calar(); });
   // O direcional nasce onde o dedo encosta e vai atrás dele, para ninguém precisar olhar para o botão
   const area = $('direcional'), base = $('base'), RAIO = 60;
   let dono = null, dedo = null, meioX = 0, meioY = 0;
@@ -515,11 +516,12 @@ async function jogar(id, cidade, app, meu, hora) {
   const porToque = () => toque && !Object.values(tecla).some(Boolean), seguindo = () => porToque() && !eu.pe && (passeio || pedido.ativo);
   const comando = () => dedo && eu.pe ? comandar(dedo, norte(), eu.v)
     : { cima: tecla.cima, baixo: tecla.baixo, vira: (tecla.esq ? 1 : 0) - (tecla.dir ? 1 : 0), forca: 1 };
-  const som = criarSom();
+  const som = criarSom(meu, !!mapa.mar?.length), ouvido = criarOuvido(terreno, noite), frota = carros.filter(a => a.onibus), caes = pessoas.filter(a => a.cao);
+  for (const tipo of ['pointerup', 'keydown']) addEventListener(tipo, som.acordar, true); // o navegador só libera o som num gesto, e pode suspendê-lo depois, como numa ligação
   $('som').onclick = () => { const l = som.alternar(); $('som').textContent = l ? '🔊' : '🔇'; $('som').setAttribute('aria-pressed', l); $('som').blur(); };
 
   const vago = (x, z) => cabe(terreno, eu.pe ? PESSOA : V, { x, z, h: eu.h });
-  let susto = 0, vaga = null, ressalto = 0;
+  let susto = 0, vaga = null, ressalto = 0, naLombada = false;
   // Guarda em que nível o jogador está: no chão ou na pista do viaduto
   const nivelar = p => { eu.y = terreno.y = p.y; eu.sobe = terreno.sobe = p.sobe; };
   nivelar(terreno.viadutos.piso(eu.x, eu.z));
@@ -543,7 +545,7 @@ async function jogar(id, cidade, app, meu, hora) {
     largar(); soltarVolante(); recomecar(); jeitoDoToque();
     jogador.visible = eu.pe; if (modelo.piloto) modelo.piloto.visible = !eu.pe;
     jogador.userData.segurar(!corrida && !!pedido.levando);
-    som.notas(eu.pe ? [440, 392] : [392, 440]); som.motor(0);
+    som.notas(eu.pe ? [440, 392] : [392, 440]); som.desligar();
     oferecer(true);
   }
   // O botão só aparece quando dá para usar
@@ -649,7 +651,10 @@ async function jogar(id, cidade, app, meu, hora) {
     modelo.objeto.position.y += ressalto *= Math.exp(-9 * dt);
     modelo.casco.rotation.z = -eu.giro * Math.min(1, Math.abs(eu.v) / 10) * V.inclina;
     for (const r of modelo.rodas) r.rotation.x += eu.v * dt / 0.34;
-    som.motor(1 + Math.abs(eu.v));
+    som.motor(Math.abs(eu.v));
+    const alto = eu.sobe > 0.5 ? 0 : lombadas.altura(eu.x, eu.z);
+    if (alto && !naLombada && Math.abs(eu.v) > 1.5) som.lombada(Math.abs(eu.v), V.comp);
+    naLombada = alto > 0;
   }
 
   const olho = new T.Vector3(), mira = new T.Vector3();
@@ -774,6 +779,7 @@ async function jogar(id, cidade, app, meu, hora) {
     if (quadros % 3 === 1) fundo.completar(1);
     if (quadros++ % 3 === 0) mini(eu, rota, alvoDoMapa(), paradasDoMapa(), eu.pe && veiculo, CAMERAS[vista].alto ? hCam : eu.h);
     if (quadros % 20 === 0) nomeDaRua();
+    if (quadros % 6 === 0) som.cidade(ouvido(eu, CAMERAS[vista].alto ? hCam : eu.h, frota, caes, dt * 6));
     render.render(cena, camera);
   }
   mostrarPlacar(); if (passeio) cartao(); else tocar(); filmar(0);
@@ -836,24 +842,5 @@ function criarMiniMapa(fundo, lugares, icone) {
     x.restore();
     x.translate(R, R); x.rotate(giro - eu.h);
     x.beginPath(); x.moveTo(0, -15); x.lineTo(10, 11); x.lineTo(0, 5); x.lineTo(-10, 11); x.closePath(); x.fillStyle = '#d8322a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
-  };
-}
-
-function criarSom() {
-  const c = new AudioContext(), geral = c.createGain(), ronco = c.createOscillator(), filtro = c.createBiquadFilter(), g = c.createGain();
-  geral.connect(c.destination);
-  ronco.type = 'sawtooth'; filtro.type = 'lowpass'; filtro.frequency.value = 260; g.gain.value = 0;
-  ronco.connect(filtro).connect(g).connect(geral); ronco.start();
-  let ligado = true;
-  const nota = (f, em, dur, tipo = 'triangle', vol = 0.16) => {
-    const o = c.createOscillator(), v = c.createGain(), t = c.currentTime + em;
-    o.type = tipo; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(v).connect(geral); o.start(t); o.stop(t + dur);
-  };
-  return {
-    motor: v => { ronco.frequency.setTargetAtTime(42 + v * 5.5, c.currentTime, 0.1); g.gain.setTargetAtTime(v ? 0.035 + v * 0.0015 : 0, c.currentTime, 0.1); },
-    notas: l => l.forEach((f, i) => nota(f, i * 0.12, 0.4)),
-    buzina: () => { nota(420, 0, 0.14, 'square', 0.05); nota(420, 0.2, 0.2, 'square', 0.05); },
-    alternar: () => { ligado = !ligado; geral.gain.value = ligado ? 1 : 0; return ligado; },
   };
 }
