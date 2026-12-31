@@ -1,13 +1,13 @@
-// Ajuda na direção, só no toque: mantém o Veículo na faixa e completa a curva na esquina. Sem tela.
+// Ajuda na direção, só no toque: sem dedo, mantém o Veículo na faixa; na curva da Placa, completa a esquina. No resto, o dedo manda. Sem tela.
 import { passos, pistas, ruaEm } from './rotas.js';
 
 const LEVE = 0.06, FORTE = 0.3; // quanto volante desvia dentro da rua, e quanto pede a esquina
-const LIVRE = 3; // m/s: mais devagar que isso, dá para virar para fora da rua
+const VOLTA = 8; // m da beira da rua: até essa distância, soltar o dedo traz o Veículo de volta, mesmo atravessado
 const NA_CURVA = 5, FREIA = 10; // m/s na esquina, e quanto ele reduz para chegar nela
 const angulo = a => Math.atan2(Math.sin(a), Math.cos(a));
 const prende = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export const criarAjuda = () => ({ curva: null, solta: 0, preso: 0, vai: [], feita: -1, pedida: null });
+export const criarAjuda = () => ({ curva: null, solta: 0, virou: 0, dedo: 0, preso: 0, vai: [], feita: -1, pedida: null });
 
 const trecho = (nos, de, v) => { const a = nos[de], b = nos[v.no]; return { de, v, x: a.x, z: a.z, ux: (b.x - a.x) / v.d, uz: (b.z - a.z) / v.d }; };
 // Quanto se vira, para a esquerda, para passar de um trecho ao outro
@@ -116,10 +116,11 @@ function esquina(nos, atual, andou, para, v, ate = 12 + v * 2, placa) {
 
 // Um toque basta, sem segurar o botão: a curva que a Placa mostra fica pedida até ele chegar nela, e tocar no outro lado desiste.
 // `curva`: a que a Placa mostra. `vire`: já é hora. `livre`: anda sem caminho a seguir, e o toque vale para a esquina que vier logo.
-const LEMBRA = 1.5; // segundos
+const LEMBRA = 1.5, TOQUE = 0.3; // segundos: quanto o toque vale, e até quanto apertar ainda é um toque
 export function lembrar(ajuda, lado, { curva, vire, livre }, dt) {
   const no = curva?.no ?? null;
-  if (lado) { ajuda.pedida = livre || no !== null && curva.lado === lado ? { lado, no, resta: LEMBRA } : null; return lado; }
+  ajuda.dedo = lado ? ajuda.dedo + dt : 0;
+  if (lado) { ajuda.pedida = (livre ? ajuda.dedo < TOQUE : no !== null && curva.lado === lado) ? { lado, no, resta: LEMBRA } : null; return lado; }
   const p = ajuda.pedida;
   if (!p) return 0;
   if (p.no === null ? !livre || !ajuda.curva && (p.resta -= dt) <= 0 : no !== null && no !== p.no) ajuda.pedida = null;
@@ -127,7 +128,7 @@ export function lembrar(ajuda, lado, { curva, vire, livre }, dt) {
 }
 
 // `vira`: o volante, de -1 a 1. `para`: o ângulo da saída pedida. `alcance`: a quantos metros a esquina já vale. `placa`: a curva que a Placa mostra, se já é hora de virar. `fila`: parado atrás de alguém. `solto`: o lado vem de um toque que já acabou. `eu`: x, z, h, v e sobe. Devolve quanto virar e a velocidade máxima, ou null quando
-// a virada é toda do jogador: sem rua por perto, de ré, ou bem devagar com o dedo todo para um lado que não tem esquina.
+// a virada é toda do jogador: sem rua por perto, de ré, ou com o dedo num lado que não é o da curva da Placa.
 export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa, fila, solto }, gira, dt) {
   const lado = Math.abs(vira) > FORTE ? Math.sign(vira) : 0;
   ajuda.preso = lado && !fila && !solto && Math.abs(eu.v) < 0.5 ? ajuda.preso + dt : 0;
@@ -138,20 +139,22 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa, 
   if (c) {
     const { d, s } = naLinha(c.pts, eu, c.s), falta = c.esquina - s;
     c.s = Math.max(c.s, s);
-    if (falta < -3 && d < 1.5 && Math.abs(angulo(c.rumo - eu.h)) < 0.45) { ajuda.curva = null; ajuda.solta = 1.5; ajuda.pedida = null; ajuda.vai = c.vai; ajuda.feita = c.no; } // o dedo ainda está de lado: não emenda outra curva
+    if (falta < -3 && d < 1.5 && Math.abs(angulo(c.rumo - eu.h)) < 0.45) { ajuda.curva = null; ajuda.solta = 1.5; ajuda.virou = c.lado; ajuda.pedida = null; ajuda.vai = c.vai; ajuda.feita = c.no; } // o dedo ainda está de lado: não emenda outra curva
     else if (d > 12 || lado === -c.lado || !lado && falta > 6) ajuda.curva = null;
     else return naCurva(c, eu, gira);
   }
 
+  if (lado && !solto && placa?.lado !== lado && !(ajuda.solta > 0 && ajuda.virou === lado)) { ajuda.solta = 0; ajuda.vai = []; return null; }
+
   const rumo = q => q.ux * Math.sin(eu.h) + q.uz * Math.cos(eu.h);
   // Logo depois de uma divisão os dois ramos estão perto, e o outro pode ser o mais próximo: vale o que ele já seguia, ou o do caminho da Placa para quem aperta o lado dela
   const longe = q => q.d - rumo(q) * 2 - ((placa?.lado === lado ? placa.vias.includes(q.v) : (!lado || ajuda.solta > 0) && ajuda.vai.includes(q.v)) ? 4 : 0);
-  const q = ruaEm(nos, eu.x, eu.z, true, eu.sobe).filter(q => rumo(q) > 0.3 && q.d < q.v.rua.l / 2 + 2.5).sort((a, b) => longe(a) - longe(b))[0];
+  const q = ruaEm(nos, eu.x, eu.z, true, eu.sobe).filter(q => rumo(q) > (lado ? 0.3 : -0.2) && q.d < q.v.rua.l / 2 + (lado ? 2.5 : VOLTA)).sort((a, b) => longe(a) - longe(b))[0];
   if (!q) return null;
   const atual = { de: nos[q.v.no].viz.find(v => nos[v.no].viz.includes(q.v)).no, v: q.v, x: q.px - q.ux * q.t, z: q.pz - q.uz * q.t, ux: q.ux, uz: q.uz };
   const desvio = (eu.z - q.pz) * q.ux - (eu.x - q.px) * q.uz, daFaixa = maisPerto(faixas(atual), desvio);
 
-  let beira = false; // sem esquina, o dedo todo para o lado só encosta na beira da rua
+  let beira = false; // até chegar na curva da Placa, o dedo encosta na beira da rua
   if (lado && (ajuda.solta <= 0 || placa?.lado === lado && placa.no !== ajuda.feita)) { // duas curvas seguidas para o mesmo lado, sem soltar o botão
     const e = esquina(nos, atual, q.t, lado * Math.abs(para), eu.v, alcance, placa);
     if (e) {
@@ -163,7 +166,6 @@ export function ajudar(ajuda, nos, eu, { baixo, vira, para = 0, alcance, placa, 
       if (e.m < 0) ajuda.curva.pts = linha(depois, desvios.slice(1), 0);
       return naCurva(ajuda.curva, eu, gira);
     }
-    if (eu.v < LIVRE && !solto && placa?.lado !== lado) return null;
     beira = !solto;
   }
   // Pouco dedo desloca dentro da rua; sem ele, volta para o meio da faixa
