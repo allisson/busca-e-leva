@@ -543,18 +543,21 @@ test('entre a ciclovia, o calçadão e o açude é tudo piso, e longe da água n
   assert.equal(alcance(-100), null);
 });
 
+const pedacosDaMureta = (...a) => muretaDaMargem(...a).flatMap(({ linha, fechada }) => linha.slice(fechada ? 0 : 1).map((b, i) => [fechada ? linha.at(i - 1) : linha[i], b]));
 test('a mureta do açude contorna o calçadão rente à água e só abre na ponte', () => {
   const acude = [[-30, -30], [30, -30], [30, 30], [-30, 30]];
   for (const v of [acude, [...acude].reverse()]) {
     const terreno = new Terreno(60);
     terreno.poligono(v.flat(), AGUA);
-    const inteira = muretaDaMargem(v, terreno).length;
+    const inteira = pedacosDaMureta(v, terreno).length;
     terreno.linha([-30, -45, -30, 45], 1.2, RUA); // calçadão em cima da margem oeste
-    const comCalcadao = muretaDaMargem(v, terreno), oeste = comCalcadao.filter(p => p.every(([x, z]) => x < -25 && Math.abs(z) < 25));
+    const comCalcadao = pedacosDaMureta(v, terreno), oeste = comCalcadao.filter(p => p.every(([x, z]) => x < -25 && Math.abs(z) < 25));
     assert.ok(oeste.length >= 16 && oeste.flat().every(([x]) => x >= -29 && x < -27.5), 'do lado da água do calçadão');
     assert.ok(comCalcadao.length >= inteira - 3, `${comCalcadao.length} de ${inteira}`);
+    assert.ok(muretaDaMargem(v, terreno).length === 1 && muretaDaMargem(v, terreno)[0].fechada, 'uma linha só, sem emenda');
+    assert.ok(!pedacosDaMureta(v, terreno, [[-5, 25, 5, 25, 5, 40, -5, 40]]).flat().some(([x, z]) => z > 25 && Math.abs(x) < 5), 'a boca do canal fica aberta');
     terreno.linha([0, 0, 50, 0], 2, RUA); // ponte na margem leste
-    assert.ok(!muretaDaMargem(v, terreno).some(([a, b]) => a[0] > 25 && b[0] > 25 && Math.min(a[1], b[1]) < 1.9 && Math.max(a[1], b[1]) > -1.9), 'a ponte fica aberta');
+    assert.ok(!pedacosDaMureta(v, terreno).some(([a, b]) => a[0] > 25 && b[0] > 25 && Math.min(a[1], b[1]) < 1.9 && Math.max(a[1], b[1]) > -1.9), 'a ponte fica aberta');
   }
 });
 
