@@ -183,6 +183,25 @@ export function pisoDaBeira(mapa, max = 10, beira = 60) {
   return faixas;
 }
 
+// Mureta da margem, em pedaços [a, b] de até 3 m. O calçadão que corre rente à água não a interrompe: ela passa pelo lado de dentro dele.
+// Só abre onde a rua segue água adentro, como numa ponte.
+export function muretaDaMargem(v, terreno, fundo = 2.5) {
+  const p = v.flatMap((a, i) => { const b = v[(i + 1) % v.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+  const n = p.length, giro = Math.sign(v.reduce((s, a, i) => { const b = v[(i + 1) % v.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0));
+  const dentroDaAgua = p.map((_, i) => { const a = p[(i + n - 1) % n], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * giro, (b[0] - a[0]) / l * giro]; });
+  const em = (i, d) => [p[i][0] + dentroDaAgua[i][0] * d, p[i][1] + dentroDaAgua[i][1] * d];
+  const recuo = p.map((_, i) => {
+    if (!(terreno.em(...p[i]) & RUA)) return 0;
+    for (let d = 0.25; d <= fundo; d += 0.25) if ((terreno.em(...em(i, d)) & (AGUA | RUA)) === AGUA) return d;
+    return null;
+  });
+  // O recuo do vizinho também conta, para a mureta não fazer zigue-zague
+  const pontos = recuo.map((r, i) => r === null ? null : em(i, Math.max(r, recuo[(i + n - 1) % n] ?? 0, recuo[(i + 1) % n] ?? 0)));
+  // Caminho estreito cabe entre dois pontos: olha o meio também, e 1 m água adentro, porque na curva o calçadão só roça ali
+  const atravessa = (a, b, i) => [0, 1].every(d => terreno.em((a[0] + b[0]) / 2 + dentroDaAgua[i][0] * d, (a[1] + b[1]) / 2 + dentroDaAgua[i][1] * d) & RUA);
+  return pontos.flatMap((a, i) => { const b = pontos[(i + 1) % n]; return a && b && !atravessa(a, b, i) ? [[a, b]] : []; });
+}
+
 // O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
 // A foto do INPE é mais fina e mais nova que a cobertura da ESA; só não distingue mata de mato.
 // O satélite manda onde vê mato; onde ele vê construção, vale o uso que o OpenStreetMap dá ao lugar.

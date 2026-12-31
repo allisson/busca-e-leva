@@ -7,7 +7,7 @@ import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
 import { distancia } from './relevo.js';
-import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira } from './terreno.js';
+import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira, muretaDaMargem } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
 const NEVOEIRO = 900, VISTA = 1900; // até onde as quadras são preparadas na abertura (além disso a névoa já é forte) e, uma por quadro, durante o jogo (até onde a câmera enxerga)
@@ -298,7 +298,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     for (const [i, j, k] of T.ShapeUtils.triangulateShape(v.map(q => new T.Vector2(...q)), [])) repartirChao(v[i], v[j], v[k], 30, (...p) => m.tri(p.map(q => [q[0], 0, q[1]]), CIMA, NADA, [BRANCO, BRANCO, BRANCO]));
     const o = new T.Mesh(m.geometria(false), mapa.mar?.includes(a) ? mar : agua);
     o.renderOrder = -50; cena.add(o);
-    if (!mapa.mar?.includes(a)) mureta(muretas.parte, v, terreno);
+    if (!mapa.mar?.includes(a)) for (const [p, q] of muretaDaMargem(v, terreno)) bloco(muretas.parte('tinta', p[0], p[1]), p, q, 0, 0.5, 0.17);
   }
   for (const [k, m] of muretas.partes) { const o = new T.Mesh(m.geometria(), mats[k]); o.castShadow = o.receiveShadow = true; cena.add(o); }
 
@@ -648,9 +648,6 @@ function vagas(mapa, malha, terreno, sorte) {
   return l;
 }
 
-function mureta(parte, v, terreno) { // em pedaços curtos: acompanha o morro e abre onde a rua passa
-  for (const [a, b] of pedacos([...v, v[0]], 3)) if (![a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].some(p => terreno.em(...p) & RUA)) bloco(parte('tinta', a[0], a[1]), a, b, 0, 0.5, 0.17);
-}
 // Caixa comprida de `a` a `b`, do chão ou de `y0` até `y1`, sem as pontas
 const Z4 = [[0, 0], [1, 0], [1, 1], [0, 1]];
 function bloco(m, a, b, y0, y1, meia, tom = '#e8e2d2', baixo = '#c9c1ae') {
