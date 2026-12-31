@@ -322,7 +322,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Dia ou noite | pronto |
-| Som da cidade e motores | pronto, falta ouvir no celular e com criança |
+| Som da cidade e motores | pronto, falta testar com criança, com fone e num iPhone |
 | Visual dos marcos de Campina Grande | os seis de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
 | Passeio e mapa | prontos, falta testar com criança |
 | Lugares do dia a dia, praças, trilhos, lombadas e placas de rua | prontos em Campina Grande, medidos no A54, falta conferir com moradores; os mapas de João Pessoa ainda não foram gerados com eles |
