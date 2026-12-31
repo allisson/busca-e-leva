@@ -263,16 +263,13 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo, que é a inicial. Tudo que é visual precisa funcionar nas três.
 - **A pé, no toque,** um direcional só faz tudo: para cima anda, para o lado anda virando, para baixo anda para trás. Ele aparece onde o dedo encosta, em qualquer ponto da parte de baixo da tela, e acompanha o dedo. Pouco dedo anda devagar e vira pouco. Na câmera de cima, o jogador vai para onde o dedo aponta na tela.
 - **No Veículo, no toque,** o jogo acelera até uns 40 km/h 🎚️, e o jogador vira e freia:
-  - **◀ e ▶** viram na hora, como um volante, em qualquer ponto da rua. A exceção é a curva que a placa mostra, que espera a esquina. Vale tocar em qualquer ponto da metade de baixo da tela, à esquerda ou à direita. Com dois dedos, vale o último, e soltar um devolve a vez ao outro.
-  - **Um toque basta.** Tocar no lado que a placa da curva mostra deixa a curva pedida: o botão fica aceso, e o Veículo vira quando chega nela. Tocar no outro lado desiste. No Passeio sem Alfinete, um toque de até 0,3 segundo 🎚️ vale também para a esquina que vier em até 1,5 segundo 🎚️.
+  - **◀ e ▶** viram na hora, em qualquer ponto da rua, e só enquanto se aperta. Vale tocar em qualquer ponto da metade de baixo da tela, à esquerda ou à direita. Com dois dedos, vale o último, e soltar um devolve a vez ao outro.
+  - **Começa leve e firma.** O volante sai com 35% da força e chega à força toda em meio segundo 🎚️: um toque curto corrige na reta, e segurar faz a esquina. Ao soltar, ele endireita depressa.
   - **✋** freia. Depois de soltar, o Veículo espera um instante antes de andar, para dar tempo de tocar em Descer. Parado, segurar dá ré.
   - Ele para sozinho em frente à retirada e ao destino, e atrás do carro da frente. Virar é o jeito de ir embora sem parar ali. Não para no semáforo.
   - Sem Trabalho aceito ele não anda, para dar tempo de atender o Celular. No Passeio, anda sempre.
-- **Ajuda na direção:** só no toque, no Veículo e nas três câmeras. Ela age sem o dedo na tela e na curva da placa. No resto, o dedo manda.
-  - Sem apertar nada, o Veículo volta para a rua se estiver a até 8 m da beira 🎚️, mesmo atravessado, e segue o meio da faixa mais próxima, no sentido em que já anda. Na divisão da rua, segue o ramo mais reto e não troca de ramo no meio.
-  - Na curva pedida, ele encosta naquele lado da rua. A menos de 14 m da esquina 🎚️, reduz sozinho, entra na rua e sai na faixa. Quem demora a soltar o botão tem 1,5 segundo 🎚️ antes de virar de novo.
-  - Vale também na contramão, que continua permitida e com o aviso. Entre duas pistas de uma avenida, ela prefere a da mão certa.
-- **Placa da curva,** no toque: mostra o lado e a distância da próxima curva do caminho. A 30 m 🎚️ ela diz "Vire!", e o botão daquele lado pisca. Enquanto ele pisca, o botão faz a curva que a placa mostra, e não outra rua que venha antes. Na divisão em Y, ela avisa quando o caminho não é o ramo por onde o Veículo seguiria sozinho. Se o caminho ficou para trás, diz "Volte", e segurar o botão faz a meia-volta. Sem destino, como no Passeio sem Alfinete, não há placa.
+- **Quem vira é o jogador.** No toque, sem apertar nada, o Veículo segue reto, mesmo que saia da rua. O jogo não mantém a faixa, não completa a esquina, não reduz para ela e não dá a meia-volta sozinho.
+- **Placa da curva,** no toque: mostra o lado e a distância da próxima curva do caminho. A 30 m 🎚️ ela diz "Vire!", e o botão daquele lado pisca. Na divisão em Y, ela avisa quando o caminho não é o ramo mais reto. Se o caminho ficou para trás, diz "Volte". Sem destino, como no Passeio sem Alfinete, não há placa.
 - No toque, as setas do chão preferem o caminho à frente, e só mandam voltar quando isso poupa mais de 80 m 🎚️.
 - Na curva, o Veículo perde até 40% da velocidade máxima sozinho 🎚️, no toque e no teclado.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
