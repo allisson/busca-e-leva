@@ -643,7 +643,7 @@ function vagas(mapa, malha, terreno, sorte) {
   for (const r of mapa.ruas) {
     if (!deCarro(r) || !r.m || r.l < 6.8 || r.c === 'service') continue;
     for (const { x, z, ux, uz } of andar(r, 6.5)) {
-      if (sorte() > 0.2 || cruzes.some(n => Math.hypot(n.x - x, n.z - z) < 14) || faixas.some(f => Math.hypot(f[0] - x, f[1] - z) < 8)) continue;
+      if (sorte() > 0.2 || !terreno.viadutos.estaciona(x + uz * (r.l / 2 - 1.05), z - ux * (r.l / 2 - 1.05)) || cruzes.some(n => Math.hypot(n.x - x, n.z - z) < 14) || faixas.some(f => Math.hypot(f[0] - x, f[1] - z) < 8)) continue;
       const o = r.l / 2 - 1.05, cx = x + uz * o, cz = z - ux * o, canto = (a, b) => [cx + ux * a - uz * b, cz + uz * a + ux * b];
       if ([[2.2, 0], [-2.2, 0]].some(([a, b]) => terreno.em(...canto(a, b)) & (SOLIDO | AGUA)) || [-2, -0.7, 0.7, 2].some(a => eixo(...canto(a, 0)) < 2.2)) continue;
       terreno.poligono([canto(2, -0.8), canto(2, 0.8), canto(-2, 0.8), canto(-2, -0.8)].flat(), SOLIDO);
@@ -1209,37 +1209,47 @@ function mobiliar({ cena, mapa, moveis: { mat, matSolto, matFio, modelos, acesos
 
 // Viadutos: pista, laje, mureta, faixas e pilares. Têm espessura de verdade, porque se passa por cima e por baixo.
 function erguer(cena, terreno, mats, ruas) {
-  const { trechos, pista, altas } = terreno.viadutos;
+  const { trechos, pista, altas, altura } = terreno.viadutos;
   if (!trechos.length) return;
-  const asfalto = new Malha(), concreto = new Malha(), tinta = new Malha(), c = rgb('#b7b3aa'), escuro = rgb('#8a867d'), baixo = rgb('#a9b6cf'), k4 = [c, c, c, c], branca = rgb('#dcdad0');
+  const asfalto = new Malha(), concreto = new Malha(), tinta = new Malha(), c = rgb('#b7b3aa'), escuro = rgb('#8a867d'), baixo = rgb('#a9b6cf'), k4 = [c, c, c, c], branca = rgb('#dcdad0'), amarela = rgb('#d9a93a');
   // `baixo` é azulado para sair cinza: a luz que vem do chão é laranja.
-  // Direção para o lado em cada ponto, esticada na curva para a pista não abrir. Trecho seguinte é o que começa onde este acaba, na mesma rua.
+  // Direção para o lado em cada ponto, esticada na curva para a pista não abrir. O vizinho pode ser de outra rua, e estar no sentido contrário; na bifurcação não há um só, e a ponta fica reta.
   const lado = t => { const l = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]); return [-(t.b[1] - t.a[1]) / l, (t.b[0] - t.a[0]) / l]; };
   const entre = (n, m) => { if (!m) return n; const k = 1 / Math.max(0.6, 1 + n[0] * m[0] + n[1] * m[1]); return [(n[0] + m[0]) * k, (n[1] + m[1]) * k]; };
+  const juntas = new Map(); for (const t of trechos) for (const q of [t.a, t.b]) juntas.set(q, [...juntas.get(q) ?? [], t]);
+  const garfos = [...juntas].filter(([, l]) => l.length > 2).map(([q]) => q);
+  const vizinho = (t, q) => { const l = juntas.get(q), o = l.length === 2 && l.find(v => v !== t); return o ? lado(o).map(v => (o.a === q) === (t.a === q) ? -v : v) : null; };
   const embaixo = ruas.filter(r => deCarro(r) && !altas.has(r));
+  // Este ponto cai na parte da rua de baixo por onde se anda? Na mão única, é a metade da direita: na ponta da rampa as duas se juntam ali
+  const emFaixa = (x, z) => embaixo.some(({ p, l, m }) => { for (let k = 2; k < p.length; k += 2) { const [ax, az, bx, bz] = p.slice(k - 2, k + 2), dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), s = ((x - ax) * dx + (z - az) * dz) / d, o = ((z - az) * dx - (x - ax) * dz) / d; if (s >= 0 && s <= d && o < l / 2 && o > (m ? -0.3 : -l / 2)) return true; } return false; });
   let metros = 0;
   trechos.forEach((t, i) => {
-    const l = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]), ant = trechos[i - 1], prox = trechos[i + 1], n = lado(t), A = entre(n, ant?.b === t.a ? lado(ant) : null), B = entre(n, prox?.a === t.b ? lado(prox) : null);
+    const l = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]), ant = trechos[i - 1], n = lado(t), A = entre(n, vizinho(t, t.a)), B = entre(n, vizinho(t, t.b));
     if (ant?.b !== t.a) metros = 0;
     metros += l;
     if (!t.ponte && Math.max(t.ha - t.ga, t.hb - t.gb) < 0.05) return; // na rua que continua a ponte, o chão já está pintado
-    const em = (ponta, o, y) => ponta ? [t.b[0] + B[0] * o, t.hb + y, t.b[1] + B[1] * o] : [t.a[0] + A[0] * o, t.ha + y, t.a[1] + A[1] * o], m = t.meia;
-    const uv = q => [q[0] / 11, q[2] / 11], topo = [em(0, m, 0), em(1, m, 0), em(1, -m, 0), em(0, -m, 0)];
-    asfalto.quad(topo, CIMA, topo.map(uv), [BRANCO, BRANCO, BRANCO, BRANCO]);
-    const alto = Math.min(t.ha - t.ga, t.hb - t.gb) > 3, fundo = ponta => alto ? -0.9 : (ponta ? t.gb - t.hb : t.ga - t.ha) - 0.5;
+    // `s` é o lado e `o`, quanto se entra a partir da borda
+    const pontas = [[t.a, A, t.ha, t.ga, t.ma], [t.b, B, t.hb, t.gb, t.mb]].map(([p, N, h, g, m]) => ({ p, N, m, bordas: [-m, m].map(k => altura(h, g, p[0] + N[0] * k, p[1] + N[1] * k)) }));
+    const em = (ponta, s, o, y) => { const { p, N, m, bordas: [e, d] } = pontas[ponta], k = s * (m - o); return [p[0] + N[0] * k, e + (d - e) * (k + m) / (2 * m) + y, p[1] + N[1] * k]; }, m = (t.ma + t.mb) / 2;
+    const uv = q => [q[0] / 11, q[2] / 11], TIRAS = 6; // em tiras: na ladeira o quadrilátero é torcido, e inteiro ele cobriria a tinta
+    for (let k = 0; k < TIRAS; k++) { const [e, d] = [k, k + 1].map(v => ponta => em(ponta, 1, 2 * pontas[ponta].m * v / TIRAS, 0)), topo = [e(0), e(1), d(1), d(0)]; asfalto.quad(topo, CIMA, topo.map(uv), [BRANCO, BRANCO, BRANCO, BRANCO]); }
+    const alto = Math.min(t.ha - t.ga, t.hb - t.gb) > 3, fundo = ponta => alto ? -0.9 : (ponta ? t.gb - t.hb : t.ga - t.ha) - 1;
+    const junta = s => pista(...[0, 1].map(k => (t.a[k] + t.b[k]) / 2 + n[k] * (m + 0.6) * s));
     for (const s of [1, -1]) {
       const fora = [n[0] * s, 0, n[1] * s];
-      concreto.quad([em(0, m * s, fundo(0)), em(1, m * s, fundo(1)), em(1, m * s, 0), em(0, m * s, 0)], fora, NADA, [escuro, escuro, c, c]);
-      // Mureta, aberta onde outra pista se junta a esta
-      const meio = [0, 1].map(k => (t.a[k] + t.b[k]) / 2 + n[k] * (m + 0.6) * s);
-      if (Math.max(t.ha - t.ga, t.hb - t.gb) < 0.5 || pista(...meio)) continue;
+      concreto.quad([em(0, s, 0, fundo(0)), em(1, s, 0, fundo(1)), em(1, s, 0, 0), em(0, s, 0, 0)], fora, NADA, [escuro, escuro, c, c]);
+      // Mureta, aberta onde outra pista se junta a esta. Começa a 0,3 m do chão, onde as faixas da rua do lado já desviam da rampa
+      const menor = Math.min(t.ha - t.ga, t.hb - t.gb), baixa = menor < 0.7;
+      if (menor < 0.3 || junta(s) || baixa && [0, 1].some(k => { const [x, , z] = em(k, s, 0, 0); return emFaixa(x, z); })) continue;
+      // Na ponta baixa o jogo ainda conta o carro como no chão, e só a pista alta segura a borda: ali a mureta é parede
+      if (baixa) { const [p, q] = [em(0, s, 0.11, 0), em(1, s, 0.11, 0)]; terreno.linha([p[0], p[2], q[0], q[2]], 0.4, SOLIDO); }
       const d = 0.22, dentro = fora.map(v => -v);
-      concreto.quad([em(0, m * s, 0), em(1, m * s, 0), em(1, m * s, 0.8), em(0, m * s, 0.8)], fora, NADA, k4);
-      concreto.quad([em(0, (m - d) * s, 0), em(1, (m - d) * s, 0), em(1, (m - d) * s, 0.8), em(0, (m - d) * s, 0.8)], dentro, NADA, k4);
-      concreto.quad([em(0, m * s, 0.8), em(1, m * s, 0.8), em(1, (m - d) * s, 0.8), em(0, (m - d) * s, 0.8)], CIMA, NADA, k4);
+      concreto.quad([em(0, s, 0, 0), em(1, s, 0, 0), em(1, s, 0, 0.8), em(0, s, 0, 0.8)], fora, NADA, k4);
+      concreto.quad([em(0, s, d, 0), em(1, s, d, 0), em(1, s, d, 0.8), em(0, s, d, 0.8)], dentro, NADA, k4);
+      concreto.quad([em(0, s, 0, 0.8), em(1, s, 0, 0.8), em(1, s, d, 0.8), em(0, s, d, 0.8)], CIMA, NADA, k4);
     }
     if (alto) {
-      concreto.quad([em(0, m, -0.9), em(1, m, -0.9), em(1, -m, -0.9), em(0, -m, -0.9)], [0, -1, 0], NADA, [baixo, baixo, baixo, baixo]);
+      concreto.quad([em(0, 1, 0, -0.9), em(1, 1, 0, -0.9), em(1, -1, 0, -0.9), em(0, -1, 0, -0.9)], [0, -1, 0], NADA, [baixo, baixo, baixo, baixo]);
       if (metros > 24 && !(terreno.em(...t.a) & AGUA) && embaixo.every(r => r.l / 2 + 1.5 < distancia(r.p, ...t.a))) { // pilar, fora da rua de baixo
         metros = 0;
         const [x, z] = t.a, r = 0.7, q = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
@@ -1247,7 +1257,11 @@ function erguer(cena, terreno, mats, ruas) {
         terreno.poligono(q.flat(), SOLIDO);
       }
     }
-    if (i % 2) for (const [o, larg] of [[m - 0.5, 0.12], [0.5 - m, 0.12], [0, 0.13]]) if (o || l > 2) tinta.quad([em(0, o - larg / 2, 0.02), em(1, o - larg / 2, 0.02), em(1, o + larg / 2, 0.02), em(0, o + larg / 2, 0.02)], CIMA, NADA, [branca, branca, branca, branca]);
+    // Pintura como a das ruas do chão: borda contínua, uma linha tracejada entre as faixas e nada na bifurcação
+    if (garfos.some(q => [t.a, t.b].some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < m + 6))) return;
+    const { n: faixas } = pistas(t.rua), risco = (s, a, b, larg, cor) => tinta.quad([em(0, s, a + larg / 2, 0.02), em(1, s, b + larg / 2, 0.02), em(1, s, b - larg / 2, 0.02), em(0, s, a - larg / 2, 0.02)], CIMA, NADA, [cor, cor, cor, cor]);
+    for (const s of [1, -1]) if (!junta(s)) risco(s, 0.5, 0.5, 0.12, branca);
+    if (i % 2 && l > 2) for (let k = 1; k < faixas; k++) risco(1, 2 * t.ma * k / faixas, 2 * t.mb * k / faixas, 0.13, !t.rua.m && k * 2 === faixas ? amarela : branca);
   });
   const abrir = mat => { const antes = mat.onBeforeCompile; mat.onBeforeCompile = s => { antes?.call(mat, s); s.uniforms.motoVista = MOTO_VISTA; s.fragmentShader = ('uniform vec3 motoVista;\n' + s.fragmentShader).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${ABRIR.replace('smoothstep(5., 9., length(vViewPosition))', '1.').replace('RENTE', '2.5')}`); }; mat.customProgramCacheKey = () => 'viaduto'; return mat; };
   for (const [m, mat, ordem] of [[asfalto, mats.asfalto.clone(), 0], [concreto, new T.MeshLambertMaterial({ vertexColors: true }), 0], [tinta, new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), 1]]) {

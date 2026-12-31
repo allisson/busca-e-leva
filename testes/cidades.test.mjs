@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, partida, projecao, rumoCerto, trajeto } from '../src/rotas.js';
 import { criarRelevo } from '../src/relevo.js';
+import { criarViadutos } from '../src/viadutos.js';
 import { criarTransito } from '../src/transito.js';
 import { caminhoLivre, encostar, desembarque, chegou, parouPerto, podeSubir } from '../src/pessoa.js';
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
@@ -159,5 +160,20 @@ for (const id of indice) test(`cidade ${id}`, async () => {
       assert.ok(p.tam.flat(2).every(Number.isFinite) && p.pos.length === 3 && (!p.brilho || p.brilho.length === 2 && p.brilho.every(v => v >= 0 && v <= 1)), m.nome);
       assert.match(p.cor, /^#[0-9a-f]{6}$/i);
     }
+  }
+});
+
+test('cada cabo do Viaduto Elpídio de Almeida acaba no topo da mureta', async () => {
+  const [c, mapa, marcos] = await Promise.all(['cidade', 'mapa', 'marcos'].map(a => ler(`campina-grande/${a}.json`)));
+  const relevo = criarRelevo(mapa), { trechos, pista } = criarViadutos(mapa.ruas, relevo), m = marcos.find(q => q.nome === 'Viaduto Elpídio de Almeida'), [X, Z] = projecao(c.centro)(m.em);
+  const cabos = m.pecas.filter(p => p.forma === 'tubo').map(p => p.tam[1]);
+  assert.equal(cabos.length, 28);
+  for (const [cx, cy, cz] of cabos) {
+    const x = X + cx, z = Z + cz, y = relevo.em(X, Z) + cy;
+    assert.ok(trechos.some(t => {
+      const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], s = Math.max(0, Math.min(1, ((x - t.a[0]) * dx + (z - t.a[1]) * dz) / (dx * dx + dz * dz)));
+      const borda = t.ma + (t.mb - t.ma) * s - Math.hypot(t.a[0] + dx * s - x, t.a[1] + dz * s - z), alto = y - pista(x, z).h;
+      return Math.min(t.ha - t.ga, t.hb - t.gb) >= 0.3 && borda > 0 && borda < 0.22 && alto > 0.7 && alto < 0.82; // a mureta só existe onde a pista já subiu
+    }), `cabo solto em ${cx}, ${cz}`);
   }
 });

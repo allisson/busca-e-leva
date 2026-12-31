@@ -276,7 +276,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 - No toque, as setas do chão preferem o caminho à frente, e só mandam voltar quando isso poupa mais de 80 m 🎚️.
 - Na curva, o Veículo perde até 40% da velocidade máxima sozinho 🎚️, no toque e no teclado.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
-- Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
+- Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua. Ninguém estaciona no viaduto nem na faixa colada na rampa dele.
 - Personagens adultos. Quem usa moto está sempre de capacete, e o jogador continua com ele a pé.
 - **Dia ou noite,** escolhido na tela de início. Começa em dia, a escolha não fica salva e a hora não passa durante a partida. É só visual: regras, trânsito e pagamento são iguais. De noite há lua e estrelas, parte das janelas e vitrines fica acesa, os postes iluminam o chão, e o veículo do jogador e os do trânsito andam de farol aceso. A noite é clara, para a criança ver a rua e as pessoas.
 - Som sintetizado e discreto, com botão para desligar.
