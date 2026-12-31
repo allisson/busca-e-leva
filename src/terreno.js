@@ -183,6 +183,42 @@ export function pisoDaBeira(mapa, max = 10, beira = 60) {
   return faixas;
 }
 
+// Mureta da margem, em linhas com um ponto a cada 3 m, no máximo; `margem` guarda o ponto da margem de onde cada um saiu. `fechada`: dá a volta toda.
+// O calçadão que corre rente à água não a interrompe: ela passa pelo lado da água dele. Só abre onde a rua segue água adentro, como numa ponte,
+// e onde do lado de fora também há água (`outras`), como na boca de um canal.
+export function muretaDaMargem(v, terreno, outras = [], fundo = 4) {
+  const p = v.flatMap((a, i) => { const b = v[(i + 1) % v.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+  const n = p.length, giro = Math.sign(v.reduce((s, a, i) => { const b = v[(i + 1) % v.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0));
+  const dentroDaAgua = p.map((_, i) => { const a = p[(i + n - 1) % n], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * giro, (b[0] - a[0]) / l * giro]; });
+  const em = (i, d) => [p[i][0] + dentroDaAgua[i][0] * d, p[i][1] + dentroDaAgua[i][1] * d];
+  const recuo = p.map((q, i) => {
+    let r = 0;
+    for (let d = 0; d <= fundo && d - r <= 1; d += 0.25) if (terreno.em(...em(i, d)) & RUA) r = d + 0.25; // com 1 m de água livre, acabou: no canal, adiante já é a outra margem
+    return r <= fundo ? r : terreno.em(...q) & RUA ? null : 0;
+  });
+  const molhada = (i, q) => outras.some(o => dentro(o, q[0] - dentroDaAgua[i][0] * 0.6, q[1] - dentroDaAgua[i][1] * 0.6));
+  // Do ponto seco `i` até o molhado `j`: onde a outra água começa
+  const ateAgua = (i, j) => { let a = 0, b = 1; const q = k => [p[i][0] + (p[j][0] - p[i][0]) * k, p[i][1] + (p[j][1] - p[i][1]) * k]; for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (molhada(i, q(c))) b = c; else a = c; } return q(a); };
+  // O maior recuo da vizinhança e depois a média: a mureta contorna o calçadão numa curva só, sem dentes
+  const perto = i => [-3, -2, -1, 0, 1, 2, 3].map(k => (i + k + n * 3) % n), maior = recuo.map((_, i) => Math.max(...perto(i).map(k => recuo[k] ?? 0)));
+  const pontos = recuo.map((r, i) => r === null || molhada(i, p[i]) ? null : em(i, perto(i).reduce((s, k) => s + maior[k], 0) / 7));
+  // Caminho estreito cabe entre dois pontos: olha o meio também, e 1 m água adentro, porque na curva o calçadão só roça ali
+  const atravessa = (a, b, i) => [0, 1].every(d => terreno.em((a[0] + b[0]) / 2 + dentroDaAgua[i][0] * d, (a[1] + b[1]) / 2 + dentroDaAgua[i][1] * d) & RUA);
+  const segue = pontos.map((a, i) => { const b = pontos[(i + 1) % n]; return !!a && !!b && !atravessa(a, b, i); });
+  const corte = segue.indexOf(false);
+  if (corte < 0) return [{ linha: pontos, margem: p, fechada: true }];
+  const linhas = [];
+  for (let k = 1, atual = null; k <= n; k++) {
+    const i = (corte + k) % n, j = (i + 1) % n, boca = !segue[i] && !pontos[i] !== !pontos[j] && recuo[i] !== null && recuo[j] !== null;
+    const m = boca && (pontos[i] ? ateAgua(i, j) : ateAgua(j, i));
+    if (!segue[i] && (!boca || atravessa(pontos[i] ?? m, pontos[j] ?? m, i))) { atual = null; continue; }
+    if (!atual) linhas.push(atual = { linha: [pontos[i] ?? m], margem: [pontos[i] ? p[i] : m], fechada: false });
+    atual.linha.push(pontos[j] ?? m); atual.margem.push(pontos[j] ? p[j] : m);
+    if (!pontos[j]) atual = null;
+  }
+  return linhas;
+}
+
 // O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
 // A foto do INPE é mais fina e mais nova que a cobertura da ESA; só não distingue mata de mato.
 // O satélite manda onde vê mato; onde ele vê construção, vale o uso que o OpenStreetMap dá ao lugar.

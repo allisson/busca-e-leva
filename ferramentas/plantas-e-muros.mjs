@@ -25,9 +25,14 @@ export function fileira(linha, passo = 7) {
   return l;
 }
 
-// Tira do muro as aberturas: em volta dos portões ([x, z], meia largura) e onde uma rua ({ p, l }) o atravessa. Devolve os pedaços que sobram.
+// Tira do muro as aberturas: em volta dos portões ([x, z], meia largura) e onde uma rua ({ p, l, m }) o atravessa. Devolve os pedaços que sobram.
 export function abrir(linha, portoes, ruas) {
-  const pedacos = [];
+  const pedacos = [], lado = ([px, pz], [qx, qz], x, z) => (qx - px) * (z - pz) - (qz - pz) * (x - px);
+  const cruza = (a, b) => linha.some((d, i) => i && lado(a, b, ...linha[i - 1]) * lado(a, b, ...d) <= 0 && lado(linha[i - 1], d, ...a) * lado(linha[i - 1], d, ...b) <= 0);
+  const ateRua = ([x, z], p, k) => { // distância do ponto ao trecho da rua
+    const ex = p[k] - p[k - 2], ez = p[k + 1] - p[k - 1], t = Math.max(0, Math.min(1, ((x - p[k - 2]) * ex + (z - p[k - 1]) * ez) / (ex * ex + ez * ez)));
+    return Math.hypot(p[k - 2] + ex * t - x, p[k - 1] + ez * t - z);
+  };
   let atual = null;
   for (let i = 1; i < linha.length; i++) {
     const [a, b] = [linha[i - 1], linha[i]], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz), vaos = [];
@@ -36,7 +41,12 @@ export function abrir(linha, portoes, ruas) {
       const s = ((x - a[0]) * dx + (z - a[1]) * dz) / d, t = Math.max(0, Math.min(d, s));
       if (Math.hypot(a[0] + dx * t / d - x, a[1] + dz * t / d - z) < 1) vaos.push([s - meia, s + meia]);
     }
-    for (const { p, l } of ruas) for (let k = 2; k < p.length; k += 2) {
+    for (const { p, l, m } of ruas) for (let k = 2; k < p.length; k += 2) {
+      // o trecho que invade a pista dos carros sai
+      const na = m === 0 || l < 3 ? [] : Array.from({ length: Math.ceil(d / 0.5) + 1 }, (_, i) => Math.min(d, i * 0.5)).filter(q => ateRua([a[0] + dx * q / d, a[1] + dz * q / d], p, k) < l / 2 - 0.7);
+      if (na.length) vaos.push([na[0] - 0.5, na.at(-1) + 0.5]);
+      // quem só acompanha o muro cruza o prolongamento dele, não ele: não abre vão
+      if (!cruza([p[k - 2], p[k - 1]], [p[k], p[k + 1]])) continue;
       const ex = p[k] - p[k - 2], ez = p[k + 1] - p[k - 1], n = dx * ez - dz * ex;
       if (Math.abs(n) < 1e-6) continue;
       const ox = p[k - 2] - a[0], oz = p[k - 1] - a[1], t = (ox * ez - oz * ex) / n, u = (ox * dz - oz * dx) / n;

@@ -233,7 +233,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - O mato que o OpenStreetMap marca é chão aberto, não gramado: tem moita e, onde a foto vê planta, uma ou outra árvore inventada. O minimapa e o mapa grande pintam mato, mata, cimento e terra, para um terreno vazio de verdade não parecer pedaço que falta.
 - Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap, a Overture, a ESA nem o INPE.
 - Sem construções da Overture, o jogo cria Lotes inventados onde faltam prédios, iguais em todos os aparelhos.
-- A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões e onde uma rua os atravessa. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas. Na beira de um açude ou lagoa, o chão entre a ciclovia, o calçadão e a água é todo de piso.
+- A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões, onde uma rua os atravessa e no trecho que invade a pista dos carros. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas. Na beira de um açude ou lagoa, o chão entre a ciclovia, o calçadão e a água é todo de piso. A mureta segue a margem inteira numa linha contínua, pelo lado da água do calçadão, e só abre onde uma ponte ou um caminho a atravessa e onde outra água encosta, como na boca de um canal.
 - Fotos de rua do Mapillary só servem para melhorar o OpenStreetMap, nunca direto no jogo. As anotações de Campina Grande estão em [fotos-campina-grande.md](fotos-campina-grande.md).
 - As regras e os controles são os mesmos em todas as cidades.
 - Com `"relevo": "gedtm30"`, o gerador acrescenta a altitude do chão pela OpenLandMap GEDTM30 v1.2, com um ponto a cada 30 m, sem prédios nem árvores. Fica numa camada separada (CC BY 4.0). O jogo a suaviza e deixa planos a água, a margem e o chão dos marcos grandes. Cidade sem relevo é plana.
@@ -296,7 +296,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 
 | Parte | Situação |
 |---|---|
-| Campina Grande, 5 km, com sete marcos | pronta |
+| Campina Grande, 5 km, com 15 marcos | pronta |
 | João Pessoa, Centro e Orla, 5 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
@@ -313,7 +313,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Dia ou noite | pronto |
-| Visual dos marcos | os sete aprovados; falta alguém da cidade conferir |
+| Visual dos marcos de Campina Grande | os seis de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
 | Passeio e mapa | prontos, falta testar com criança |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | no ar desde 2026-12-26 |

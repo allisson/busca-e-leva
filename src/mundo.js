@@ -7,7 +7,7 @@ import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
 import { distancia } from './relevo.js';
-import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira } from './terreno.js';
+import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira, muretaDaMargem } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
 const NEVOEIRO = 900, VISTA = 1900; // até onde as quadras são preparadas na abertura (além disso a névoa já é forte) e, uma por quadro, durante o jogo (até onde a câmera enxerga)
@@ -292,14 +292,19 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
       }`,
   });
   const agua = aguaDe(0.02, 0.16, 0.18), mar = aguaDe(0.03, 0.3, 0.3);
-  const muretas = juntador();
-  for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) {
+  const muretas = juntador(), aguas = [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []], beira = chaoNovo(), ateMureta = beira.camada(-49, 'calcada', 5, '#f1d9c4');
+  for (const a of aguas) {
     const m = Object.assign(new Malha(), { base: null, chao: relevo }), v = pares(a);
     for (const [i, j, k] of T.ShapeUtils.triangulateShape(v.map(q => new T.Vector2(...q)), [])) repartirChao(v[i], v[j], v[k], 30, (...p) => m.tri(p.map(q => [q[0], 0, q[1]]), CIMA, NADA, [BRANCO, BRANCO, BRANCO]));
     const o = new T.Mesh(m.geometria(false), mapa.mar?.includes(a) ? mar : agua);
     o.renderOrder = -50; cena.add(o);
-    if (!mapa.mar?.includes(a)) mureta(muretas.parte, v, terreno);
+    if (!mapa.mar?.includes(a)) for (const { linha, margem, fechada } of muretaDaMargem(v, terreno, aguas.filter(o => o !== a))) {
+      murete(muretas.parte('tinta', ...linha[0]), linha, fechada, 0.5, 0.17);
+      // Entre a margem e a mureta afastada dela, piso: ali apareceria água do lado de dentro
+      for (let i = fechada ? 0 : 1; i < linha.length; i++) { const k = (i || linha.length) - 1; ateMureta.quad(margem[k], margem[i], linha[i], linha[k]); }
+    }
   }
+  for (const _ of beira.pousarEm(cena));
   for (const [k, m] of muretas.partes) { const o = new T.Mesh(m.geometria(), mats[k]); o.castShadow = o.receiveShadow = true; cena.add(o); }
 
   // ---- Marcos feitos à mão ----
@@ -372,7 +377,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     let vizinho;
     for (const c of q.casas) { parte.base = nivelDe(c, relevo); vizinho = casa(parte, c, s, vizinho, telhados); yield; }
     parte.base = null;
-    for (const m of q.muros) (m.t === 'muro' ? muro : grade)(parte, m);
+    for (const m of q.muros) (m.t === 'muro' ? muro : gradil)(parte, m);
     yield;
     for (const [k, m] of partes) {
       const [mat, i, j] = k.split('|'), o = new T.Mesh(m.geometria(mat !== 'detalhe'), mats[mat]);
@@ -648,9 +653,6 @@ function vagas(mapa, malha, terreno, sorte) {
   return l;
 }
 
-function mureta(parte, v, terreno) { // em pedaços curtos: acompanha o morro e abre onde a rua passa
-  for (const [a, b] of pedacos([...v, v[0]], 3)) if (![a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].some(p => terreno.em(...p) & RUA)) bloco(parte('tinta', a[0], a[1]), a, b, 0, 0.5, 0.17);
-}
 // Caixa comprida de `a` a `b`, do chão ou de `y0` até `y1`, sem as pontas
 const Z4 = [[0, 0], [1, 0], [1, 1], [0, 1]];
 function bloco(m, a, b, y0, y1, meia, tom = '#e8e2d2', baixo = '#c9c1ae') {
@@ -658,13 +660,28 @@ function bloco(m, a, b, y0, y1, meia, tom = '#e8e2d2', baixo = '#c9c1ae') {
   for (const s of [1, -1]) m.quad([[a[0] + nx * s, y0, a[1] + nz * s], [b[0] + nx * s, y0, b[1] + nz * s], [b[0] + nx * s, y1, b[1] + nz * s], [a[0] + nx * s, y1, a[1] + nz * s]], [nx * s / meia, 0, nz * s / meia], Z4, [sombra, sombra, cor, cor]);
   m.quad([[a[0] + nx, y1, a[1] + nz], [b[0] + nx, y1, b[1] + nz], [b[0] - nx, y1, b[1] - nz], [a[0] - nx, y1, a[1] - nz]], CIMA, Z4, [cor, cor, cor, cor]);
 }
+// Mureta contínua: nas quinas os dois lados se encontram, sem fresta
+function murete(m, linha, fechada, h, meia, tom = '#e8e2d2', baixo = '#c9c1ae') {
+  const n = linha.length, cor = rgb(tom), sombra = rgb(baixo), normal = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  const lados = linha.map((q, i) => {
+    const a = fechada || i ? normal(linha[(i + n - 1) % n], q) : null, b = fechada || i < n - 1 ? normal(q, linha[(i + 1) % n]) : a, u = a ?? b, k = meia / Math.max(0.5, 1 + u[0] * b[0] + u[1] * b[1]);
+    return [1, -1].map(s => [q[0] + (u[0] + b[0]) * k * s, q[1] + (u[1] + b[1]) * k * s]);
+  });
+  const parede = (a, b, nor) => m.quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]]], nor, Z4, [sombra, sombra, cor, cor]);
+  for (let i = fechada ? 0 : 1; i < n; i++) {
+    const k = (i + n - 1) % n, [a, c] = lados[k], [b, d] = lados[i], [x, z] = normal(linha[k], linha[i]);
+    parede(a, b, [x, 0, z]); parede(c, d, [-x, 0, -z]);
+    m.quad([[a[0], h, a[1]], [b[0], h, b[1]], [d[0], h, d[1]], [c[0], h, c[1]]], CIMA, Z4, [cor, cor, cor, cor]);
+  }
+  if (!fechada) for (const [i, k] of [[0, 1], [n - 1, n - 2]]) { const [x, z] = normal(linha[k], linha[i]); parede(...lados[i], [z, 0, -x]); }
+}
 // Parte uma linha em segmentos de até `max` metros
 const pedacos = (v, max) => v.slice(1).flatMap((b, i) => { const a = v[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / max), em = k => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]; return Array.from({ length: n }, (_, k) => [em(k), em(k + 1)]); });
 function muro(parte, { a, b, h = 2.4 }) {
   const m = parte('tinta', a[0], a[1]);
   bloco(m, a, b, 0, h, 0.1, '#e6dfcf', '#b9ae99'); bloco(m, a, b, h, h + 0.08, 0.16, '#c4bba8', '#a89f8d');
 }
-function grade(parte, { a, b, h = 2 }) {
+function gradil(parte, { a, b, h = 2 }) {
   const m = parte('tinta', a[0], a[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, FERRO = '#4c6257', em = s => [a[0] + ux * s, a[1] + uz * s];
   bloco(m, a, b, 0, 0.25, 0.1); bloco(m, a, b, h - 0.12, h - 0.05, 0.03, FERRO, FERRO); bloco(m, a, b, 0.4, 0.46, 0.03, FERRO, FERRO);
   for (let s = 0.05; s < l; s += 2.4) bloco(m, em(s - 0.05), em(s + 0.05), 0, h, 0.05, FERRO, FERRO);

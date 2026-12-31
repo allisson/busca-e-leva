@@ -19,7 +19,7 @@ import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharCons
 import { sorteDaCasa } from '../ferramentas/overture.mjs';
 import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
-import { Terreno, canteiros, pisoDaBeira, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, VERDE, PATIO, semMarco } from '../src/terreno.js';
+import { Terreno, canteiros, pisoDaBeira, muretaDaMargem, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, VERDE, PATIO, semMarco } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -380,6 +380,11 @@ test('mapa: a espécie vira tipo de árvore, a fileira vira árvores e o muro ab
   const linha = [[0, 0], [40, 0], [40, 20]], pedacos = abrir(linha, [[10, 0.2, 2.5]], [{ p: [25, -10, 25, 10], l: 6 }]);
   assert.deepEqual(pedacos.map(p => p.map(q => q.map(Math.round))), [[[0, 0], [8, 0]], [[13, 0], [21, 0]], [[29, 0], [40, 0], [40, 20]]]);
   assert.deepEqual(abrir(linha, [], [{ p: [25, 5, 25, 10], l: 6 }]), [linha], 'rua que não chega ao muro não abre vão');
+  assert.deepEqual(abrir(linha, [], [{ p: [0, -1, 41, -0.5], l: 2.4 }, { p: [41, -0.5, 41, 20], l: 2.4 }]), [linha], 'a calçada que contorna o muro não abre vão');
+  assert.deepEqual(abrir(linha, [], [{ p: [44, -1, 80, 5], l: 7 }]), [linha], 'a rua quase paralela não abre vão');
+  assert.deepEqual(abrir(linha, [], [{ p: [10, 1, 20, 1], l: 7 }]).map(p => p.map(q => q.map(Math.round))), [[[0, 0], [7, 0]], [[23, 0], [40, 0], [40, 20]]], 'o muro sai de dentro da pista');
+  assert.deepEqual(abrir(linha, [], [{ p: [10, 1, 20, 1], l: 5, m: 0 }]), [linha], 'na rua de pedestres ele fica');
+  assert.equal(abrir(linha, [], [{ p: [25, -5, 25, 5], l: 2.4 }]).length, 2, 'a calçada que atravessa abre');
   const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], muros: [{ t: 'muro', p: [-10, 0, 10, 0] }] }, 20);
   assert.ok(!livre(t, 0, 0, 0.35) && livre(t, 0, 2, 0.35) && livre(t, 12, 0, 0.35));
 });
@@ -536,6 +541,24 @@ test('entre a ciclovia, o calçadão e o açude é tudo piso, e longe da água n
   assert.deepEqual(alcance(-7), [-7, 0]); // vai até a água, e não passa para o lado da rua
   assert.deepEqual(alcance(-30), [-4, 0]); // água longe: vai só até o calçadão
   assert.equal(alcance(-100), null);
+});
+
+const pedacosDaMureta = (...a) => muretaDaMargem(...a).flatMap(({ linha, fechada }) => linha.slice(fechada ? 0 : 1).map((b, i) => [fechada ? linha.at(i - 1) : linha[i], b]));
+test('a mureta do açude contorna o calçadão rente à água e só abre na ponte', () => {
+  const acude = [[-30, -30], [30, -30], [30, 30], [-30, 30]];
+  for (const v of [acude, [...acude].reverse()]) {
+    const terreno = new Terreno(60);
+    terreno.poligono(v.flat(), AGUA);
+    const inteira = pedacosDaMureta(v, terreno).length;
+    terreno.linha([-30, -45, -30, 45], 1.2, RUA); // calçadão em cima da margem oeste
+    const comCalcadao = pedacosDaMureta(v, terreno), oeste = comCalcadao.filter(p => p.every(([x, z]) => x < -25 && Math.abs(z) < 25));
+    assert.ok(oeste.length >= 16 && oeste.flat().every(([x]) => x >= -29 && x < -27.5), 'do lado da água do calçadão');
+    assert.ok(comCalcadao.length >= inteira - 3, `${comCalcadao.length} de ${inteira}`);
+    assert.ok(muretaDaMargem(v, terreno).length === 1 && muretaDaMargem(v, terreno)[0].fechada, 'uma linha só, sem emenda');
+    assert.ok(!pedacosDaMureta(v, terreno, [[-5, 25, 5, 25, 5, 40, -5, 40]]).flat().some(([x, z]) => z > 25 && Math.abs(x) < 5), 'a boca do canal fica aberta');
+    terreno.linha([0, 0, 50, 0], 2, RUA); // ponte na margem leste
+    assert.ok(!pedacosDaMureta(v, terreno).some(([a, b]) => a[0] > 25 && b[0] > 25 && Math.min(a[1], b[1]) < 1.9 && Math.max(a[1], b[1]) > -1.9), 'a ponte fica aberta');
+  }
 });
 
 test('o marco toma o lugar da casa que contém o ponto dele, e só dela', () => {
@@ -776,7 +799,7 @@ test('um toque curto basta: a curva fica pedida até a esquina, e tocar no outro
     for (const onde of [60, 29, 20, 10]) assert.ok(vai(x => x > -onde && x < 2 - onde ? lado : 0, -200 * lado, V).z * -lado > 20, `toque a ${onde} m, lado ${lado}`);
     assert.ok(vai(x => x > -25 && x < -23 ? lado : 0, 0, V).z * -lado > 20, 'sem caminho a seguir, vale para a esquina que vier logo');
     assert.ok(vai(x => x > -80 && x < -78 ? lado : 0, 0, V).x > 20, 'sem caminho a seguir, o toque de longe não vale');
-    assert.ok(vai(x => x > -29 && x < -27 ? lado : x > -25 && x < -23 ? -lado : 0, -200 * lado, V).x > 20, 'o outro lado desiste');
+    assert.ok(vai(x => x >= -29 && x < -27 ? lado : x > -25 && x < -23 ? -lado : 0, -200 * lado, V).x > 20, 'o outro lado desiste');
   }
   const ajuda = criarAjuda(), livre = { curva: null, vire: false, livre: true };
   for (let i = 0; i < 12; i++) assert.equal(lembrar(ajuda, 1, livre, 1 / 30), 1);
