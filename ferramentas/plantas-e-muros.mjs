@@ -27,7 +27,12 @@ export function fileira(linha, passo = 7) {
 
 // Tira do muro as aberturas: em volta dos portões ([x, z], meia largura) e onde uma rua ({ p, l }) o atravessa. Devolve os pedaços que sobram.
 export function abrir(linha, portoes, ruas) {
-  const pedacos = [];
+  const pedacos = [], lado = ([px, pz], [qx, qz], x, z) => (qx - px) * (z - pz) - (qz - pz) * (x - px);
+  const cruza = (a, b) => linha.some((d, i) => i && lado(a, b, ...linha[i - 1]) * lado(a, b, ...d) <= 0 && lado(linha[i - 1], d, ...a) * lado(linha[i - 1], d, ...b) <= 0);
+  const ateRua = ([x, z], p, k) => { // distância do ponto ao trecho da rua
+    const ex = p[k] - p[k - 2], ez = p[k + 1] - p[k - 1], t = Math.max(0, Math.min(1, ((x - p[k - 2]) * ex + (z - p[k - 1]) * ez) / (ex * ex + ez * ez)));
+    return Math.hypot(p[k - 2] + ex * t - x, p[k - 1] + ez * t - z);
+  };
   let atual = null;
   for (let i = 1; i < linha.length; i++) {
     const [a, b] = [linha[i - 1], linha[i]], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz), vaos = [];
@@ -41,6 +46,8 @@ export function abrir(linha, portoes, ruas) {
       if (Math.abs(n) < 1e-6) continue;
       const ox = p[k - 2] - a[0], oz = p[k - 1] - a[1], t = (ox * ez - oz * ex) / n, u = (ox * dz - oz * dx) / n;
       const meia = (l / 2 + 0.6) * d * Math.hypot(ex, ez) / Math.abs(n); // na diagonal o vão é maior
+      // quem só acompanha o muro cruza o prolongamento dele, não ele: abre vão se atravessa de verdade ou se a pista cobre a ponta
+      if (!cruza([p[k - 2], p[k - 1]], [p[k], p[k + 1]]) && (l < 3 || Math.min(ateRua(a, p, k), ateRua(b, p, k)) > l / 2)) continue;
       if (t * d > -meia && t * d < d + meia && u >= 0 && u <= 1) vaos.push([t * d - meia, t * d + meia]);
     }
     let s = 0;

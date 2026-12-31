@@ -296,7 +296,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 
 | Parte | Situação |
 |---|---|
-| Campina Grande, 5 km, com 14 marcos | pronta |
+| Campina Grande, 5 km, com 15 marcos | pronta |
 | João Pessoa, Centro e Orla, 5 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
@@ -313,7 +313,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Dia ou noite | pronto |
-| Visual dos marcos de Campina Grande | os cinco de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
+| Visual dos marcos de Campina Grande | os seis de 2026-12-31 esperam aprovação; falta alguém da cidade conferir todos |
 | Passeio e mapa | prontos, falta testar com criança |
 | Ladeiras e viadutos | prontos, falta conferir com moradores |
 | Publicação | no ar desde 2026-12-26 |

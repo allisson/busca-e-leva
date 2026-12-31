@@ -372,7 +372,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, tex, reflexo, ma
     let vizinho;
     for (const c of q.casas) { parte.base = nivelDe(c, relevo); vizinho = casa(parte, c, s, vizinho, telhados); yield; }
     parte.base = null;
-    for (const m of q.muros) (m.t === 'muro' ? muro : grade)(parte, m);
+    for (const m of q.muros) (m.t === 'muro' ? muro : gradil)(parte, m);
     yield;
     for (const [k, m] of partes) {
       const [mat, i, j] = k.split('|'), o = new T.Mesh(m.geometria(mat !== 'detalhe'), mats[mat]);
@@ -661,7 +661,7 @@ function muro(parte, { a, b, h = 2.4 }) {
   const m = parte('tinta', a[0], a[1]);
   bloco(m, a, b, 0, h, 0.1, '#e6dfcf', '#b9ae99'); bloco(m, a, b, h, h + 0.08, 0.16, '#c4bba8', '#a89f8d');
 }
-function grade(parte, { a, b, h = 2 }) {
+function gradil(parte, { a, b, h = 2 }) {
   const m = parte('tinta', a[0], a[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, FERRO = '#4c6257', em = s => [a[0] + ux * s, a[1] + uz * s];
   bloco(m, a, b, 0, 0.25, 0.1); bloco(m, a, b, h - 0.12, h - 0.05, 0.03, FERRO, FERRO); bloco(m, a, b, 0.4, 0.46, 0.03, FERRO, FERRO);
   for (let s = 0.05; s < l; s += 2.4) bloco(m, em(s - 0.05), em(s + 0.05), 0, h, 0.05, FERRO, FERRO);
