@@ -382,6 +382,8 @@ test('mapa: a espécie vira tipo de árvore, a fileira vira árvores e o muro ab
   assert.deepEqual(abrir(linha, [], [{ p: [25, 5, 25, 10], l: 6 }]), [linha], 'rua que não chega ao muro não abre vão');
   assert.deepEqual(abrir(linha, [], [{ p: [0, -1, 41, -0.5], l: 2.4 }, { p: [41, -0.5, 41, 20], l: 2.4 }]), [linha], 'a calçada que contorna o muro não abre vão');
   assert.deepEqual(abrir(linha, [], [{ p: [44, -1, 80, 5], l: 7 }]), [linha], 'a rua quase paralela não abre vão');
+  assert.deepEqual(abrir(linha, [], [{ p: [10, 1, 20, 1], l: 7 }]).map(p => p.map(q => q.map(Math.round))), [[[0, 0], [7, 0]], [[23, 0], [40, 0], [40, 20]]], 'o muro sai de dentro da pista');
+  assert.deepEqual(abrir(linha, [], [{ p: [10, 1, 20, 1], l: 5, m: 0 }]), [linha], 'na rua de pedestres ele fica');
   assert.equal(abrir(linha, [], [{ p: [25, -5, 25, 5], l: 2.4 }]).length, 2, 'a calçada que atravessa abre');
   const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], muros: [{ t: 'muro', p: [-10, 0, 10, 0] }] }, 20);
   assert.ok(!livre(t, 0, 0, 0.35) && livre(t, 0, 2, 0.35) && livre(t, 12, 0, 0.35));
